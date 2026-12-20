@@ -1,0 +1,287 @@
+<style>
+  .mq-wrap {
+    --mq-green: rgba(27, 83, 82, 1);
+    --mq-grey: rgba(131, 131, 133, 1);
+    --mq-black: rgba(50, 53, 55, 1);
+    --mq-white: rgba(255, 255, 255, 1);
+    font-family: Arial, sans-serif;
+    font-size: 11pt;
+    color: var(--mq-black);
+    background: var(--mq-white);
+    line-height: 1.6;
+    max-width: 800px;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+
+  .mq-wrap *, .mq-wrap *::before, .mq-wrap *::after {
+    box-sizing: border-box;
+  }
+
+  .mq-wrap .mq-header {
+    text-align: center;
+    background: var(--mq-green);
+    color: var(--mq-white);
+    border-radius: 50px;
+    padding: 0.35em 1em;
+    margin: 0.8em 0 0.4em 0;
+    font-size: 20pt;
+    font-weight: bold;
+  }
+
+  .mq-wrap .mq-subtitle {
+    text-align: center;
+    font-size: 12pt;
+    font-weight: bold;
+    color: var(--mq-black);
+    background: #eef5f5;
+    border: 1px solid rgba(27, 83, 82, 0.25);
+    border-radius: 8px;
+    padding: 0.45em 0.9em;
+    margin: 0.5em auto 0.6em auto;
+    max-width: 620px;
+  }
+
+  .mq-wrap .mq-stage {
+    width: 100%;
+    height: 240px;
+    overflow: hidden;
+    position: relative;
+    margin: 0 auto 1.5em auto;
+  }
+
+  .mq-wrap .mq-carousel {
+    margin: 80px auto 0 auto;
+    width: 176px;
+    height: 136px;
+    position: relative;
+    perspective: 1200px;
+    perspective-origin: center 150%;
+  }
+
+  .mq-wrap .mq-ring {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    transform-style: preserve-3d;
+    animation: mq-rotation 55s infinite linear;
+  }
+
+  .mq-wrap .mq-ring:hover {
+    animation-play-state: paused;
+  }
+
+  .mq-wrap .mq-slide,
+  .mq-wrap .mq-back {
+    display: block;
+    position: absolute;
+    width: 156px;
+    height: 116px;
+    left: 10px;
+    top: 10px;
+    border: none;
+    background-color: var(--mq-black);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .mq-wrap .mq-slide {
+    padding: 2px;
+    text-decoration: none;
+    transition: background-color 0.25s ease;
+  }
+
+  .mq-wrap .mq-slide:hover {
+    background-color: var(--mq-green);
+  }
+
+  .mq-wrap .mq-back {
+    pointer-events: none;
+  }
+
+  .mq-wrap .mq-inner {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: 4px;
+    background-color: var(--mq-white);
+    overflow: hidden;
+  }
+
+  .mq-wrap .mq-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    transition: transform 0.3s ease;
+  }
+
+  .mq-wrap .mq-slide:hover img {
+    transform: scale(1.08);
+  }
+
+  .mq-wrap .mq-label {
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: rgba(27, 83, 82, 0.92);
+    color: var(--mq-white);
+    font-weight: bold;
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+
+  .mq-wrap .mq-shop-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background-color: var(--mq-green);
+    color: var(--mq-white);
+    padding: 8px;
+  }
+
+  .mq-wrap .mq-shop-brand {
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 0.4px;
+    margin-bottom: 4px;
+  }
+
+  .mq-wrap .mq-shop-cta {
+    font-size: 9.5px;
+    line-height: 1.3;
+    opacity: 0.92;
+  }
+
+  .mq-wrap .mq-desc {
+    padding: 0 0.75em 1em 0.75em;
+  }
+
+  .mq-wrap .mq-desc h3 {
+    color: var(--mq-green);
+    font-size: 13pt;
+    font-weight: bold;
+    margin: 1.4em 0 0.5em 0;
+    padding-bottom: 4px;
+    border-bottom: 2px solid rgba(27, 83, 82, 0.22);
+  }
+
+  .mq-wrap .mq-desc p {
+    margin: 0 0 0.9em 0;
+  }
+
+  .mq-wrap .mq-desc ul {
+    margin: 0.4em 0 0.9em 0;
+    padding-left: 1.3em;
+  }
+
+  .mq-wrap .mq-desc li {
+    margin-bottom: 0.35em;
+  }
+
+  .mq-wrap .mq-desc hr {
+    margin: 1.5em 0;
+    border: none;
+    border-top: 1px solid var(--mq-grey);
+  }
+
+  .mq-wrap .mq-highlights {
+    background: #f2f7f7;
+    border-left: 4px solid var(--mq-green);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 0 0 1.4em 0;
+  }
+
+  .mq-wrap .mq-highlights h3 {
+    margin-top: 0;
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .mq-wrap .mq-highlights ul {
+    margin-bottom: 0;
+  }
+
+  .mq-wrap .mq-specs {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.6em 0 1.3em 0;
+    font-size: 10.5pt;
+  }
+
+  .mq-wrap .mq-specs th,
+  .mq-wrap .mq-specs td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e5e6;
+    vertical-align: top;
+  }
+
+  .mq-wrap .mq-specs th {
+    width: 36%;
+    background: #f6f8f8;
+    color: var(--mq-green);
+    font-weight: bold;
+  }
+
+  .mq-wrap .mq-note {
+    background: #f7f7f8;
+    border: 1px solid #e0e0e2;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 9.5pt;
+    color: #55585b;
+    margin-top: 1.2em;
+  }
+
+  @keyframes mq-rotation {
+    from { transform: rotateY(0deg); }
+    to   { transform: rotateY(360deg); }
+  }
+
+  @media (max-width: 720px) {
+    .mq-wrap {
+      font-size: 10.5pt;
+    }
+    .mq-wrap .mq-header {
+      font-size: 16pt;
+    }
+    .mq-wrap .mq-stage {
+      height: 145px;
+    }
+    .mq-wrap .mq-carousel {
+      margin-top: 48px;
+      transform: scale(0.55);
+      transform-origin: center top;
+    }
+    .mq-wrap .mq-desc {
+      padding: 0 0.4em 0.8em 0.4em;
+    }
+    .mq-wrap .mq-specs th,
+    .mq-wrap .mq-specs td {
+      padding: 7px 8px;
+      font-size: 10pt;
+    }
+  }
+</style>
+
+<div class="mq-wrap">
+  <div class="mq-header">MerQonn</div>
+  {{KARUSSELL_BLOCK}}
+
+  <div class="mq-desc">
+    <!-- Hier fügt der Trelawney Hub automatisch 'Online-Beschreibung' aus flour ein -->
+    {{ONLINE_BESCHREIBUNG}}
+  </div>
+</div>

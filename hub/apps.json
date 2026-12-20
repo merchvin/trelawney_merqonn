@@ -1,0 +1,26 @@
+[
+  {
+    "id": "importer",
+    "name": "Lieferanten- & Artikel-Importer",
+    "icon": "📦",
+    "description": "PDF-Rechnungen & Lieferanten-CSV prüfen, zuerst Lieferanten-CSV (65 Spalten) und danach Artikel-CSV (50 Spalten) für flour erzeugen.",
+    "port": 5001,
+    "workdir": "../apps/importer",
+    "command": [
+      "/home/trelawney_f/trelawney/apps/fotostudio/venv/bin/python",
+      "app.py"
+    ]
+  },
+  {
+    "id": "fotostudio",
+    "name": "MerQonn Fotostudio",
+    "icon": "📸",
+    "description": "Geführter 13-Schritte-Workflow: EAN-Prüfung, iPhone-Kamera, KI-Szenen, Text, 1&1 & eBay.",
+    "port": 5000,
+    "workdir": "../apps/fotostudio",
+    "command": [
+      "./venv/bin/python",
+      "app.py"
+    ]
+  }
+]

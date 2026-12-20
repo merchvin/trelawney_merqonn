@@ -1,0 +1,43 @@
+# Geheimdaten & Konfigurationen
+shared/config/
+*.pem
+*.key
+.env
+.env.*
+*secret*
+*password*
+*credentials*
+
+# Python & Logs & Backups
+**/venv/
+**/__pycache__/
+*.pyc
+hub/logs/
+*.log
+*.bak*
+
+# Große Nutzdaten, Bilder, Datenbanken, Exporte
+shared/latest_flour.csv
+shared/csv_backups/
+shared/imports/
+shared/articles/
+shared/clean_main/
+shared/catalogs/
+snapshots/
+*.csv
+*.db
+*.sqlite*
+*.pdf
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.stl
+*.blend1
+
+# Archive
+*.tar
+*.tar.gz
+*.tgz
+*.7z

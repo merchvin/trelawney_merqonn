@@ -1,0 +1,4282 @@
+{
+  "suppliers": {
+    "ust:DE315989400": {
+      "nr": "70000",
+      "firma": "HOPEG GmbH"
+    },
+    "iban:DE23370502990329555074": {
+      "nr": "70000",
+      "firma": "HOPEG GmbH"
+    },
+    "fp:hopeg|538": {
+      "nr": "70000",
+      "firma": "HOPEG GmbH"
+    },
+    "fp:kundestandard|": {
+      "nr": "",
+      "firma": "Kunde Standard"
+    },
+    "ust:DE812323635": {
+      "nr": "70012",
+      "firma": "Global Partner Import von Nonfood - Waren GmbH"
+    },
+    "iban:DE25640700850122483100": {
+      "nr": "70012",
+      "firma": "Global Partner Import von Nonfood - Waren GmbH"
+    },
+    "fp:globalpartnerimportvonnonfoodwaren|72406": {
+      "nr": "70012",
+      "firma": "Global Partner Import von Nonfood - Waren GmbH"
+    },
+    "ust:DE259149044": {
+      "nr": "70013",
+      "firma": "Humbert & Brandt GmbH"
+    },
+    "iban:DE66160500003661022546": {
+      "nr": "70013",
+      "firma": "Humbert & Brandt GmbH"
+    },
+    "fp:humbertbrandt|15745": {
+      "nr": "70013",
+      "firma": "Humbert & Brandt GmbH"
+    },
+    "ust:DE114195897": {
+      "nr": "70014",
+      "firma": "OSMA-Werm GmbH"
+    },
+    "iban:DE31790200760001499130": {
+      "nr": "70014",
+      "firma": "OSMA-Werm GmbH"
+    },
+    "fp:osmawerm|97783": {
+      "nr": "70014",
+      "firma": "OSMA-Werm GmbH"
+    },
+    "ust:DE134873842": {
+      "nr": "70015",
+      "firma": "Wilckens Farben GmbH"
+    },
+    "iban:DE47200100200004182206": {
+      "nr": "70015",
+      "firma": "Wilckens Farben GmbH"
+    },
+    "fp:wilckensfarben|25348": {
+      "nr": "70015",
+      "firma": "Wilckens Farben GmbH"
+    },
+    "ust:DE814466892": {
+      "nr": "70016",
+      "firma": "Bahama Warenvertriebs GmbH"
+    },
+    "iban:DE05100900007244391014": {
+      "nr": "70016",
+      "firma": "Bahama Warenvertriebs GmbH"
+    },
+    "fp:bahamawarenvertriebs|12057": {
+      "nr": "70016",
+      "firma": "Bahama Warenvertriebs GmbH"
+    },
+    "ust:DE811326275": {
+      "nr": "70017",
+      "firma": "Zeller Present"
+    },
+    "fp:zellerpresent|63939": {
+      "nr": "70017",
+      "firma": "Zeller Present"
+    },
+    "ust:FR62101715316": {
+      "nr": "70018",
+      "firma": "re3dline"
+    },
+    "fp:re3dline|44350": {
+      "nr": "70018",
+      "firma": "re3dline"
+    },
+    "ust:DE815831282": {
+      "nr": "70019",
+      "firma": "Habermaass GmbH & Co. KG"
+    },
+    "fp:habermaass|96476": {
+      "nr": "70019",
+      "firma": "Habermaass GmbH & Co. KG"
+    },
+    "ust:DE329224451": {
+      "nr": "70020",
+      "firma": "puremetics GmbH"
+    },
+    "fp:puremetics|30916": {
+      "nr": "70020",
+      "firma": "puremetics GmbH"
+    },
+    "ust:DE316276825": {
+      "nr": "70021",
+      "firma": "Pica-Marker GmbH"
+    },
+    "fp:picamarker|91356": {
+      "nr": "70021",
+      "firma": "Pica-Marker GmbH"
+    },
+    "ust:DE319777124": {
+      "nr": "70022",
+      "firma": "ProNa GmbH & Co. KG"
+    },
+    "fp:prona|48739": {
+      "nr": "70022",
+      "firma": "ProNa GmbH & Co. KG"
+    },
+    "ust:DE117889750": {
+      "nr": "70023",
+      "firma": "Diedrich Filmer GmbH"
+    },
+    "fp:diedrichfilmer|26316": {
+      "nr": "70023",
+      "firma": "Diedrich Filmer GmbH"
+    },
+    "ust:B63624506": {
+      "nr": "70024",
+      "firma": "Bywood"
+    },
+    "fp:bywood|08243": {
+      "nr": "70024",
+      "firma": "Bywood"
+    },
+    "ust:NL004787615B05": {
+      "nr": "70025",
+      "firma": "Dippy"
+    },
+    "fp:dippy|5144": {
+      "nr": "70025",
+      "firma": "Dippy"
+    },
+    "ust:45715043": {
+      "nr": "70026",
+      "firma": "Nordtrice"
+    },
+    "fp:nordtrice|2860": {
+      "nr": "70026",
+      "firma": "Nordtrice"
+    },
+    "fp:ciret|42107": {
+      "nr": "70027",
+      "firma": "Ciret GmbH"
+    }
+  },
+  "articles_ean": {
+    "4059222062927": {
+      "nr": "10011",
+      "bez": "Klemmträger \"Basic\" 2er Pack für Cafehausstange Weiß"
+    },
+    "4059222064914": {
+      "nr": "10012",
+      "bez": "Klemmträger \"Basic\" 2er Pack für Vitragestangen Weiß"
+    },
+    "4035179117163": {
+      "nr": "10013",
+      "bez": "Vorhangschienen Weiß 1-Lauf 90cm"
+    },
+    "4035179117170": {
+      "nr": "10014",
+      "bez": "Vorhangschienen Weiß 1-Lauf 120cm"
+    },
+    "4035179117255": {
+      "nr": "10015",
+      "bez": "Rundbogen 1-Lauf, 2er ( Weiß )"
+    },
+    "4035179117194": {
+      "nr": "10017",
+      "bez": "Vorhangschienen Weiß 2-Lauf 90cm"
+    },
+    "4035179117200": {
+      "nr": "10018",
+      "bez": "Vorhangschienen Weiß 2-Lauf 120cm"
+    },
+    "4035179117286": {
+      "nr": "10019",
+      "bez": "Rundbogen, 2-Lauf, 2er ( Weiß )"
+    },
+    "4035179117439": {
+      "nr": "10020",
+      "bez": "Seitendeckel 2-Lauf 2er ( Weiß )"
+    },
+    "4035179107911": {
+      "nr": "10021",
+      "bez": "Befestigungsset für Vorhangschiene, Schrauben, Dübel"
+    },
+    "4035179138595": {
+      "nr": "10022",
+      "bez": "Schleuderstab Acryl 100cm"
+    },
+    "4035179137307": {
+      "nr": "10023",
+      "bez": "Schlaufenschalgleiter, 8x ( Weiß )"
+    },
+    "4035179137314": {
+      "nr": "10024",
+      "bez": "Schlaufenschalgleiter, 8x ( Transparent )"
+    },
+    "4035179118627": {
+      "nr": "10025",
+      "bez": "Klickgleiter für Innenlauf 6-6,5mm 20stk. im Beutel"
+    },
+    "4035179071106": {
+      "nr": "10026",
+      "bez": "Gardinenröllchen, 100x weiß"
+    },
+    "4035179137390": {
+      "nr": "10027",
+      "bez": "Gardinenröllchen 50er Pack"
+    },
+    "4035179103210": {
+      "nr": "10028",
+      "bez": "Vorhang - Gleiter, 11x10mm, 50x weiß"
+    },
+    "4035179103203": {
+      "nr": "10029",
+      "bez": "Vorhang - Gleiter, Ø 7mm, 50x weiß"
+    },
+    "4035179092408": {
+      "nr": "10030",
+      "bez": "Endfeststeller 6er Pack"
+    },
+    "4035179088111": {
+      "nr": "10031",
+      "bez": "Zwischenfeststeller f.Gardinen-Schiene"
+    },
+    "4035179119280": {
+      "nr": "10032",
+      "bez": "Stilgarnitur \"Modern\", ausziehbar weiß 115-200cm"
+    },
+    "4035179111284": {
+      "nr": "10033",
+      "bez": "Ringe mit Faltenleghaken für Stilgarnituren bis 16mm 20 Teile ( Weiß )"
+    },
+    "4035179107782": {
+      "nr": "10034",
+      "bez": "Ringe mit Faltenleghaken, schwarz"
+    },
+    "4035179088142": {
+      "nr": "10035",
+      "bez": "Ringe mit Faltenleghaken für Stilgarnituren bis 16mm 20 Teile ( Silber )"
+    },
+    "4035179111291": {
+      "nr": "10036",
+      "bez": "Ringe mit Faltenleghaken, weiß"
+    },
+    "4035179119235": {
+      "nr": "10037",
+      "bez": "Ringe mit Faltenleghaken, chrom-matt ca. Ø 41x57 mm"
+    },
+    "4035179119228": {
+      "nr": "10038",
+      "bez": "Ringe mit Faltenleghaken, schwarz ca. Ø 41x57 mm"
+    },
+    "4035179091333": {
+      "nr": "10039",
+      "bez": "Faltenleghaken für Ringe von der 16mm Stilgarnitur, 10x ( Transparent )"
+    },
+    "4035179137321": {
+      "nr": "10040",
+      "bez": "Faltenleghaken für Ringe der 28mm Stilgarnitur, 10x ( Transparent )"
+    },
+    "4035179111857": {
+      "nr": "10041",
+      "bez": "Faltenlegehaken, Öse 10mm ( Beige )"
+    },
+    "4035179111840": {
+      "nr": "10042",
+      "bez": "Faltenleghaken für Ringe von der 28mm Stilgarnitur, 10x ( Weiß )"
+    },
+    "4035179025987": {
+      "nr": "10043",
+      "bez": "Cafehausstangen weiß, 50/75 cm"
+    },
+    "4035179028636": {
+      "nr": "10044",
+      "bez": "Cafehausstangen weiß, 75/125 cm"
+    },
+    "4035179025918": {
+      "nr": "10045",
+      "bez": "Cafehausstangen weiß, 125/225 cm"
+    },
+    "4035179123621": {
+      "nr": "10046",
+      "bez": "Cafèhaus-Stangen mit Klemmfixträger Weiß-Ø12mm/55-85cm"
+    },
+    "4035179123638": {
+      "nr": "10047",
+      "bez": "Cafèhaus-Stangen mit Klemmfixträger Weiß-Ø12mm/85-135cm"
+    },
+    "4035179123645": {
+      "nr": "10048",
+      "bez": "Cafèhaus-Stangen mit Klemmfixträger Weiß-Ø12mm/120-200cm"
+    },
+    "4035179117811": {
+      "nr": "10049",
+      "bez": "Ersatzträger f. Cafehausstangen, L 3,5/2,5 cm, 10 Teile, weiß"
+    },
+    "4035179105740": {
+      "nr": "10050",
+      "bez": "Klemmstange mit Schraubtechnik 40-60cm ( Weiß )"
+    },
+    "4035179105757": {
+      "nr": "10051",
+      "bez": "Klemmstange mit Schraubtechnik 60-90cm ( Weiß )"
+    },
+    "4035179105764": {
+      "nr": "10052",
+      "bez": "Klemmstange mit Schraubtechnik 80-120cm ( Weiß )"
+    },
+    "4035179121696": {
+      "nr": "10053",
+      "bez": "Vitragestangen 2er, 40/60cm, weiß"
+    },
+    "4035179121702": {
+      "nr": "10054",
+      "bez": "Vitragestangen 2er,60/90cm,weiß"
+    },
+    "4035179121719": {
+      "nr": "10055",
+      "bez": "Vitragestangen 2er, 80/120cm,weiß"
+    },
+    "4035179121726": {
+      "nr": "10056",
+      "bez": "Vitragestange 2er, 100-150cm, weiß"
+    },
+    "4035179008522": {
+      "nr": "10057",
+      "bez": "Selbstklebehaken für Vitragestangen, 4er ( Transparent )"
+    },
+    "4035179071090": {
+      "nr": "10058",
+      "bez": "Selbstklebehaken für Vitragestangen, 4er ( Weiß )"
+    },
+    "4035179137338": {
+      "nr": "10059",
+      "bez": "Selbstklebehaken, 4er ( Chrom Matt )"
+    },
+    "4035179117798": {
+      "nr": "10060",
+      "bez": "Selbstklebehaken, 4er ( Braun )"
+    },
+    "4035179140970": {
+      "nr": "10061",
+      "bez": "Selbstklebehaken, 4er ( Schwarz )"
+    },
+    "4035179140383": {
+      "nr": "10062",
+      "bez": "Raffhaken 2er Pack, weiß"
+    },
+    "4035179107812": {
+      "nr": "10063",
+      "bez": "Tür- und Fensterhaken, 2x Transparent"
+    },
+    "4035179107805": {
+      "nr": "10064",
+      "bez": "Tür- und Fensterhaken, 2x Weiß"
+    },
+    "4035179107799": {
+      "nr": "10065",
+      "bez": "Duschvorhangringe ( Farbe: Transparent )"
+    },
+    "4035179111307": {
+      "nr": "10066",
+      "bez": "Duschvorhangringe ( Farbe: Weiß )"
+    },
+    "4035179113196": {
+      "nr": "10067",
+      "bez": "Saumband zum Säumen ohne Nähen ca. 5m x 3cm"
+    },
+    "4035179113233": {
+      "nr": "10068",
+      "bez": "Klett-/Flauschband selbstklebend 1,5m lang 2cm Weiß"
+    },
+    "4035179113240": {
+      "nr": "10069",
+      "bez": "Klett-/Flauschband selbstklebend 1,5m x 2cm Schwarz"
+    },
+    "4035179123171": {
+      "nr": "10070",
+      "bez": "Spannstangen 60-90cm Ø16/19mm weiß"
+    },
+    "4035179123201": {
+      "nr": "10071",
+      "bez": "Spannstangen 80-125cm Ø16/19mm weiß"
+    },
+    "4035179123232": {
+      "nr": "10072",
+      "bez": "Spannstangen 120-210cm Ø16/19mm weiß"
+    },
+    "4035179117422": {
+      "nr": "10150",
+      "bez": "Seitendeckel 1-Lauf 2er ( Weiß )"
+    },
+    "4030681021779": {
+      "nr": "10151",
+      "bez": "Pokerkarten 2er Set"
+    },
+    "4030681013040": {
+      "nr": "10152",
+      "bez": "Senioren-Rommé-Spielkartenset"
+    },
+    "4030681015297": {
+      "nr": "10154",
+      "bez": "Senioren-Skat-Spielkarten, 2er Pack"
+    },
+    "4042677700360": {
+      "nr": "10155",
+      "bez": "Tarock Schafkopf Spielkarten"
+    },
+    "4030681029409": {
+      "nr": "10156",
+      "bez": "Mandala-Malbuch, 40 Blatt"
+    },
+    "4030681029591": {
+      "nr": "10157",
+      "bez": "Straßenkreide, 5er Pack"
+    },
+    "4030681029201": {
+      "nr": "10158",
+      "bez": "Handtuchhalter, 5er Pack"
+    },
+    "4030681029638": {
+      "nr": "10159",
+      "bez": "Leuchtsterne drei unterschiedliche Größen in einer Packung - 15tlg."
+    },
+    "4030681028815": {
+      "nr": "10160",
+      "bez": "Glas-Trinkhalme 4er Pack + Reinigungsbürste"
+    },
+    "4030681022837": {
+      "nr": "10161",
+      "bez": "Verschluss-Clips 10er Pack"
+    },
+    "4030681013590": {
+      "nr": "10162",
+      "bez": "Montageband, 2mtr."
+    },
+    "4030681103659": {
+      "nr": "10163",
+      "bez": "Gartenabfallsäcke 120ltr., 4er Pack"
+    },
+    "4007749700280": {
+      "nr": "10164",
+      "bez": "Müllbeutel 60ltr, 10er Pack"
+    },
+    "4030681029768": {
+      "nr": "10165",
+      "bez": "Keramik-Küchenmesser"
+    },
+    "4030681023711": {
+      "nr": "10166",
+      "bez": "Senioren-Würfel, 3er Pack"
+    },
+    "4030681015464": {
+      "nr": "10167",
+      "bez": "Senioren Knobel Block A5"
+    },
+    "4030681010919": {
+      "nr": "10168",
+      "bez": "Spielblock für Knobelspiele"
+    },
+    "4030681025302": {
+      "nr": "10169",
+      "bez": "Küchenhaken, 6er Pack"
+    },
+    "4030681022912": {
+      "nr": "10170",
+      "bez": "Kochfeldschaber"
+    },
+    "4030681019134": {
+      "nr": "10171",
+      "bez": "Pfannenwender, 2er Pack"
+    },
+    "4030681024077": {
+      "nr": "10172",
+      "bez": "Pillenbox für 7 Tage - 2x täglich"
+    },
+    "4030681005885": {
+      "nr": "10173",
+      "bez": "Topfuntersetzer Kork"
+    },
+    "4030681029126": {
+      "nr": "10174",
+      "bez": "Natur-Buntstifte 6er Pack"
+    },
+    "4030681029423": {
+      "nr": "10175",
+      "bez": "Jumbo-Dreiecksbuntstifte 3er Pack"
+    },
+    "4030681022950": {
+      "nr": "10176",
+      "bez": "Steckdosensicherung, 4er Pack"
+    },
+    "4030681028129": {
+      "nr": "10177",
+      "bez": "Teleskop-Fliegenklatsche"
+    },
+    "4030681029751": {
+      "nr": "10178",
+      "bez": "Edelstahl-Klebehaken, 3er Pack"
+    },
+    "4030681015587": {
+      "nr": "10179",
+      "bez": "Heftzwecken im 80er Pack"
+    },
+    "4030681029164": {
+      "nr": "10180",
+      "bez": "Zahnbürsten, 3er Set"
+    },
+    "4030681005830": {
+      "nr": "10181",
+      "bez": "Wäschenetz 30x40cm"
+    },
+    "4030681023193": {
+      "nr": "10182",
+      "bez": "Vorhängeschloss, 24mm"
+    },
+    "4030681023209": {
+      "nr": "10183",
+      "bez": "Vorhängeschloss, 30mm"
+    },
+    "4030681015235": {
+      "nr": "10184",
+      "bez": "Microfasertücher, 2er Set"
+    },
+    "4037684399003": {
+      "nr": "10185",
+      "bez": "Toilettenbürste, weiße Borste Griff 27 cm, Kopf 10 cm"
+    },
+    "4037684399058": {
+      "nr": "10186",
+      "bez": "Toilettenbürste mit Randreiniger, weiß, Griff 27cm, Kopf ca. 10 cm"
+    },
+    "4037684640020": {
+      "nr": "10187",
+      "bez": "Haushaltsschere 19 cm, Kunststoffgriff, 2 Farben sort."
+    },
+    "4037684642925": {
+      "nr": "10188",
+      "bez": "Klebefilm, Klebeband 33 m x 18 mm, mit Abroller"
+    },
+    "4030681026859": {
+      "nr": "10189",
+      "bez": "Mikrofaser-Reinigungsschwamm"
+    },
+    "4000590030780": {
+      "nr": "10190",
+      "bez": "Renolin Wand & Decken Farbe matt 10 l"
+    },
+    "4000590031305": {
+      "nr": "10191",
+      "bez": "Renolin Superweiß matt 10 Liter"
+    },
+    "4000590031473": {
+      "nr": "10192",
+      "bez": "Renolin Fassadenfarbe Weiß matt 10 Liter"
+    },
+    "4000590074166": {
+      "nr": "10193",
+      "bez": "Feste Farbe weiß 2,5 Liter"
+    },
+    "4000590030506": {
+      "nr": "10195",
+      "bez": "Renolin Vorstreichfarbe weiß matt 750 ml"
+    },
+    "4000590030513": {
+      "nr": "10196",
+      "bez": "Renolin Vorstreichfarbe weiß matt 2 Liter"
+    },
+    "4000590030520": {
+      "nr": "10197",
+      "bez": "Renolin Weißlack hochglänzend 750 ml"
+    },
+    "4000590030537": {
+      "nr": "10198",
+      "bez": "Renolin Weisslack hochglänzend 2 Liter"
+    },
+    "4000590030551": {
+      "nr": "10199",
+      "bez": "Renolin Weißlack seidenmatt 750 ml"
+    },
+    "4000590030568": {
+      "nr": "10200",
+      "bez": "Renolin Weißlack seidenmatt 2 Liter"
+    },
+    "4000590078027": {
+      "nr": "10201",
+      "bez": "Renolin Weißlack 2in1 seidenmatt 750 ml"
+    },
+    "4000590078034": {
+      "nr": "10202",
+      "bez": "Renolin Weisslack 2in1 seidenmatt 2 Liter"
+    },
+    "4000590038281": {
+      "nr": "10203",
+      "bez": "Bodenbeschichtung Flüssig-Kunststoff RAL7001 seidenmatt 5 Liter"
+    },
+    "4000590038250": {
+      "nr": "10204",
+      "bez": "Bodenbeschichtung Flüssig-Kunststoff RAL7016 seidenmatt 5 Liter"
+    },
+    "4000590038298": {
+      "nr": "10205",
+      "bez": "Bodenbeschichtung Flüssig-Kunststoff RAL7032 seidenmatt 5 Liter"
+    },
+    "4000590038267": {
+      "nr": "10206",
+      "bez": "Bodenbeschichtung Flüssig-Kunststoff RAL7035 seidenmatt 5 Liter"
+    },
+    "4000590252014": {
+      "nr": "10207",
+      "bez": "Wilckens PUR-Langzeitlasur Kiefer 5 Liter"
+    },
+    "4000590252045": {
+      "nr": "10208",
+      "bez": "Wilckens PUR-Langzeitlasur Anthrazitgrau 5 Liter"
+    },
+    "4000590252021": {
+      "nr": "10209",
+      "bez": "Wilckens PUR-Langzeitlasur Nussbaum 5 Liter"
+    },
+    "4000590252007": {
+      "nr": "10210",
+      "bez": "Wilckens PUR-Langzeitlasur Palisander 5 Liter"
+    },
+    "4000590252038": {
+      "nr": "10211",
+      "bez": "Wilckens PUR-Langzeitlasur Teak 5 Liter"
+    },
+    "4000590210007": {
+      "nr": "10212",
+      "bez": "Dekor Langzeitlasur Kiefer 5 Liter"
+    },
+    "4000590210021": {
+      "nr": "10213",
+      "bez": "Dekor Langzeitlasur Nussbaum 5 Liter"
+    },
+    "4000590210045": {
+      "nr": "10214",
+      "bez": "Dekor Langzeitlasur Eiche 5 Liter"
+    },
+    "4000590210038": {
+      "nr": "10215",
+      "bez": "Dekor Langzeitlasur Palisander 5 Liter"
+    },
+    "4000590210014": {
+      "nr": "10216",
+      "bez": "Dekor Langzeitlasur Teak 5 Liter"
+    },
+    "4005666003507": {
+      "nr": "10217",
+      "bez": "B.-Carbolin Lasur Pflanzenölbasis Holzbraun 10 Liter"
+    },
+    "4000590211462": {
+      "nr": "10218",
+      "bez": "Premium Wandweiss Ausbesserungsfarbe 100 ml"
+    },
+    "4000590211417": {
+      "nr": "10219",
+      "bez": "Premium Schnell Spachtel Weiß innen 400 g"
+    },
+    "4000590211448": {
+      "nr": "10220",
+      "bez": "Premium Raufaser Spachtel innen weiß 400 g"
+    },
+    "4000590211486": {
+      "nr": "10221",
+      "bez": "Premium Holz-Reparaturspachtel innen und außen weiß 400 g"
+    },
+    "4003230005346": {
+      "nr": "10222",
+      "bez": "MultiGips Füll-&Spachtelmasse außen 1,5 kg"
+    },
+    "4005941000672": {
+      "nr": "10223",
+      "bez": "Terpentinersatz 500 ml"
+    },
+    "4005941000191": {
+      "nr": "10224",
+      "bez": "Nitro-Universal-Verdünner 500 ml"
+    },
+    "4000590040611": {
+      "nr": "10225",
+      "bez": "Pinselreiniger 500 ml"
+    },
+    "4000590040918": {
+      "nr": "10226",
+      "bez": "Reinigungsbenzin 1 Liter"
+    },
+    "4008688005160": {
+      "nr": "10227",
+      "bez": "Brennspiritus Till 1 Liter"
+    },
+    "4000590404802": {
+      "nr": "10228",
+      "bez": "Aceton 1 Liter"
+    },
+    "4000590039301": {
+      "nr": "10229",
+      "bez": "Leinölfirnis 1 Liter"
+    },
+    "4000590039509": {
+      "nr": "10230",
+      "bez": "Salzsäure 1 Liter"
+    },
+    "4016369461334": {
+      "nr": "10231",
+      "bez": "Lacalut Zahncreme 100ml Aktiv"
+    },
+    "4030681026095": {
+      "nr": "10232",
+      "bez": "Würfelbecher Größe: ca. 6,8cm ø (oben) x 8,8cm hoch"
+    },
+    "4030681029782": {
+      "nr": "10233",
+      "bez": "Haushaltsschere ca. 22cm lang"
+    },
+    "4030681025005": {
+      "nr": "10234",
+      "bez": "Heizkörper-Entlüftungsschlüssel, 2er Pack"
+    },
+    "4030681029546": {
+      "nr": "10235",
+      "bez": "Klebefilm, kristallklar - 3er Pack"
+    },
+    "4030681029867": {
+      "nr": "10236",
+      "bez": "Klebefilmabroller"
+    },
+    "4030681021366": {
+      "nr": "10237",
+      "bez": "Nagelbürste mit Griff"
+    },
+    "4030681029690": {
+      "nr": "10238",
+      "bez": "Spülbürste ca. 23,5cm lang"
+    },
+    "4030681029843": {
+      "nr": "10239",
+      "bez": "Türstopper selbstklebend ca. 6 cm ø, 1 cm hoch"
+    },
+    "4030681028419": {
+      "nr": "10240",
+      "bez": "Klebehaken, 6er Pack Größe: je ca. 2,0 x 2,5 cm"
+    },
+    "4030681023759": {
+      "nr": "10241",
+      "bez": "Klebehaken, verchromt - 3er Pack"
+    },
+    "4030681020109": {
+      "nr": "10242",
+      "bez": "Klebehaken, 2er Set verchromt"
+    },
+    "4030681022554": {
+      "nr": "10243",
+      "bez": "Packschnur, dick 30 Meter"
+    },
+    "4030681028198": {
+      "nr": "10244",
+      "bez": "Trichter ca. 11cm ø, ca. 11,5cm hoch"
+    },
+    "4016479317408": {
+      "nr": "10245",
+      "bez": "Wundverband 100cm atmungsaktiv (4x25cm)x6cm"
+    },
+    "4005800280023": {
+      "nr": "10246",
+      "bez": "Hansastrip Universal 20er Wasserfest"
+    },
+    "4005800280009": {
+      "nr": "10247",
+      "bez": "Hansastrip Universal 40er Wasserfest"
+    },
+    "3661075389291": {
+      "nr": "10248",
+      "bez": "Hello Kitty Set: 20 Pickel-Patches 24er"
+    },
+    "4326470620835": {
+      "nr": "10249",
+      "bez": "Pillen-/ Tablettenbox für 7 Tage 15x3x2cm"
+    },
+    "4006671002011": {
+      "nr": "10250",
+      "bez": "Scholl Hornhautentferner Pflaster 4St."
+    },
+    "4006671031011": {
+      "nr": "10251",
+      "bez": "Scholl Hühneraugenpflaster 4 St"
+    },
+    "4260206626275": {
+      "nr": "10252",
+      "bez": "Wundverb. Wärme Pflaster 19x13cm XXL"
+    },
+    "4260206626732": {
+      "nr": "10253",
+      "bez": "Wundverb. Wärme Pflaster 22x9cm f. Regelschmerzen"
+    },
+    "4016479317033": {
+      "nr": "10254",
+      "bez": "Wundverband 100x6cm Luftdurchlässig"
+    },
+    "4260206623663": {
+      "nr": "10255",
+      "bez": "Wundverband Blasenpflaster & Druckstellenschutz"
+    },
+    "4016479317392": {
+      "nr": "10256",
+      "bez": "Wundverband Kinder 10er Strips Zoo Motive"
+    },
+    "7610108056316": {
+      "nr": "10257",
+      "bez": "Aronal Zahncreme 75ml Normal"
+    },
+    "8718951249981": {
+      "nr": "10258",
+      "bez": "Colgate Zahncreme 75ml Max White Charcoal"
+    },
+    "8718951312432": {
+      "nr": "10259",
+      "bez": "Colgate Zahncreme 75ml Sensation White"
+    },
+    "8718951271234": {
+      "nr": "10260",
+      "bez": "Elmex Kinderzahncreme 50ml"
+    },
+    "4007965015007": {
+      "nr": "10261",
+      "bez": "Elmex Zahncreme 75ml normal"
+    },
+    "8718951568808": {
+      "nr": "10262",
+      "bez": "Elmex Zahncreme 75ml Professional Karies"
+    },
+    "7610108059249": {
+      "nr": "10263",
+      "bez": "Elmex Zahncreme 75ml Sensitive"
+    },
+    "8714789899299": {
+      "nr": "10264",
+      "bez": "Elmex Zahncreme 75ml Sensitive Sanftes Weiss"
+    },
+    "7610108059461": {
+      "nr": "10265",
+      "bez": "Meridol Zahncreme 75ml"
+    },
+    "5054563193445": {
+      "nr": "10266",
+      "bez": "Odol Med3 Zahncreme 50ml Milchzahn 0-6 Jahre"
+    },
+    "5054563193414": {
+      "nr": "10267",
+      "bez": "Odol Med3 Zahncreme 75ml Juniorzahn 6-13 Jahre"
+    },
+    "4326470639196": {
+      "nr": "10268",
+      "bez": "Zahnbürste Elina Double Color"
+    },
+    "8717825618588": {
+      "nr": "10269",
+      "bez": "Zahnbürste Sence Fresh Super Clean Medium"
+    },
+    "8720604318098": {
+      "nr": "10270",
+      "bez": "Zahnbürste Sence Fresh Super Clean Medium pink"
+    },
+    "8720604318104": {
+      "nr": "10271",
+      "bez": "Zahnbürste Sence Fresh Super Clean Medium lila"
+    },
+    "4326470624925": {
+      "nr": "10272",
+      "bez": "Zahnseide Sticks Elina 25er 8cm im Zipp-Beutel"
+    },
+    "4326470636089": {
+      "nr": "10273",
+      "bez": "Zahnbürste Elina 1er CleanPlus Sensitive Medium"
+    },
+    "4326470662613": {
+      "nr": "10274",
+      "bez": "Zahnseide Elina Dent 75m gewachst Minzgeschmack"
+    },
+    "4326470641618": {
+      "nr": "10275",
+      "bez": "Dusch Gel Elina med 100ml Hair & Body 2in1"
+    },
+    "4326470603449": {
+      "nr": "10276",
+      "bez": "Elina Aloe Vera Dusch Gel 100ml"
+    },
+    "4326470614711": {
+      "nr": "10277",
+      "bez": "Elina Olive Dusch Gel 100ml"
+    },
+    "4326470600165": {
+      "nr": "10278",
+      "bez": "Elina Olive Dusch Gel 250ml"
+    },
+    "4326470609786": {
+      "nr": "10279",
+      "bez": "Dusch Gel Elina Wellness 250ml Frucht"
+    },
+    "4326470609793": {
+      "nr": "10280",
+      "bez": "Dusch Gel Elina Wellness 250ml for Men"
+    },
+    "4326470609809": {
+      "nr": "10281",
+      "bez": "Dusch Gel Elina Wellness 250ml Ocean"
+    },
+    "4326470609816": {
+      "nr": "10282",
+      "bez": "Dusch Gel Elina Wellness 250ml Sport"
+    },
+    "4326470609830": {
+      "nr": "10283",
+      "bez": "Dusch Gel Elina Wellness 250ml Vital"
+    },
+    "4326470628947": {
+      "nr": "10284",
+      "bez": "Dusch Gel Elina med 250ml Hair & Body 2in1"
+    },
+    "4326470639837": {
+      "nr": "10285",
+      "bez": "Dusch Gel Elina med 250ml Sensitiv"
+    },
+    "4008233128009": {
+      "nr": "10286",
+      "bez": "Kneipp Badekristalle Hab Dich lieb 60g"
+    },
+    "4008233176628": {
+      "nr": "10287",
+      "bez": "Kneipp Badekristalle Fit durch den Winter 60g"
+    },
+    "4008233176451": {
+      "nr": "10288",
+      "bez": "Kneipp Badekristalle Winterliebling 60g"
+    },
+    "4008233150963": {
+      "nr": "10289",
+      "bez": "Kneipp Badekristalle Tiefenenstspannung 60g"
+    },
+    "4326470193704": {
+      "nr": "10290",
+      "bez": "Bad Schaumbad Elina 1000ml Blütenzauber"
+    },
+    "4326470425430": {
+      "nr": "10291",
+      "bez": "Deospray Elina 150ml for men Active Fresh"
+    },
+    "4326470456540": {
+      "nr": "10292",
+      "bez": "Deo-Roller Elina 50ml Unisex Active"
+    },
+    "4326470456557": {
+      "nr": "10293",
+      "bez": "Deo-Roller Elina 50ml for men Cool"
+    },
+    "4326470545053": {
+      "nr": "10294",
+      "bez": "Deo-Roller Elina 50ml for women Sensual Care"
+    },
+    "4326470677082": {
+      "nr": "10295",
+      "bez": "Feuchttücher 20er Elina Baby Aloe Vera 20x21cm"
+    },
+    "4326470524072": {
+      "nr": "10296",
+      "bez": "Dusch Gel Elina Kids 250ml 2in1 Pirateninsel"
+    },
+    "4326470524089": {
+      "nr": "10297",
+      "bez": "Dusch Gel Elina Kids 250ml 2in1 Prinzessin"
+    },
+    "4326470603784": {
+      "nr": "10298",
+      "bez": "Haarbürste Skelett schwarz 21x3x2cm"
+    },
+    "4326470616760": {
+      "nr": "10299",
+      "bez": "Haarbürste Massage Oval 22cm mit Gummigriff"
+    },
+    "4326470682468": {
+      "nr": "10300",
+      "bez": "Badeschwamm Duschknäul 50g farbig sort. 12cm"
+    },
+    "4326470402936": {
+      "nr": "10301",
+      "bez": "Badeschwamm Duschknäul Tierform 10cm 4fach sort."
+    },
+    "4326470609632": {
+      "nr": "10302",
+      "bez": "Zahnputzbecher 9x6,5cm ca. 250ml"
+    },
+    "4326470608086": {
+      "nr": "10303",
+      "bez": "Seifenablage oval aus Gummi 12x8cm"
+    },
+    "4326470677648": {
+      "nr": "10304",
+      "bez": "Spülmittel 500ml CLEAN Zitrone"
+    },
+    "4326470677341": {
+      "nr": "10305",
+      "bez": "Spülmittel 500ml CLEAN original Limette"
+    },
+    "4015200035765": {
+      "nr": "10306",
+      "bez": "Somat Spülmaschinensalz 1,2kg"
+    },
+    "4015200036281": {
+      "nr": "10307",
+      "bez": "Somat Klarspüler mit Extra-Trocken-Effekt 750ml"
+    },
+    "4326470665287": {
+      "nr": "10308",
+      "bez": "Microfaser Wundertuch 30x37cm 2 Farben"
+    },
+    "4326470674647": {
+      "nr": "10309",
+      "bez": "Kehrschaufel und Besen Set 20,5x14cm"
+    },
+    "4326470403162": {
+      "nr": "10310",
+      "bez": "Scheibenabzieher 24cm bicolor farbig sortiert"
+    },
+    "4326470427397": {
+      "nr": "10311",
+      "bez": "WC Tabs Blauspüler 3x50g für Wasserkasten"
+    },
+    "4326470435347": {
+      "nr": "10312",
+      "bez": "Haken S Form Edelstahl-Look 13er a.Karte 3 Größen"
+    },
+    "4032037442894": {
+      "nr": "10313",
+      "bez": "Saughaken 24er Set, 2cm Ø im Blister"
+    },
+    "4326470537508": {
+      "nr": "10314",
+      "bez": "Antirutschmatte 150x30cm 200gsm 3Fb sortiert"
+    },
+    "4326470686206": {
+      "nr": "10315",
+      "bez": "Wäscheklammern 7x0,9cm 24er Natur aus Kiefernholz"
+    },
+    "4326470538130": {
+      "nr": "10316",
+      "bez": "Kabelbinder 100er 4,0x200mm schwarz/weiß sortiert"
+    },
+    "4326470538154": {
+      "nr": "10317",
+      "bez": "Kabelbinder 50er 4,6x350mm schwarz/weiß sort."
+    },
+    "4326470639332": {
+      "nr": "10318",
+      "bez": "Seifenblasen Kugelspiel Pirat 60ml sort.i.Disp"
+    },
+    "4326470639356": {
+      "nr": "10319",
+      "bez": "Seifenblasen Kugelspiel Prinzessin 60ml i.Disp"
+    },
+    "4006000192307": {
+      "nr": "10320",
+      "bez": "Nivea Shampoo 250ml 2in1 Pflege Express"
+    },
+    "42429166": {
+      "nr": "10321",
+      "bez": "Nivea Dusch 50ml Creme Soft"
+    },
+    "4250293358333": {
+      "nr": "10322",
+      "bez": "LED Lampe E-14 Kerzenform 6 Watt - kaltweiß (6500 K)"
+    },
+    "4250293350054": {
+      "nr": "10323",
+      "bez": "Spraybrause mit Schlauch 1,2 m \"CHROM\""
+    },
+    "4250293358302": {
+      "nr": "10324",
+      "bez": "LED Lampe E-27 Birnenform 9 Watt - kaltweiß (6500 K)"
+    },
+    "4250293358296": {
+      "nr": "10325",
+      "bez": "LED Lampe E-27 Birnenform 9 Watt - neutralweiß (4000 K)"
+    },
+    "4250293358289": {
+      "nr": "10326",
+      "bez": "LED Lampe E-27 Birnenform 9 Watt - warmweiß (3000 K)"
+    },
+    "4250293358319": {
+      "nr": "10327",
+      "bez": "LED Lampe E-14 Kerzenform 6 Watt - warmweiß (3000 K)"
+    },
+    "4250293359156": {
+      "nr": "10328",
+      "bez": "LED Lampe E-14 Tropfenform 6 Watt - warmweiß (3000 K)"
+    },
+    "4250293363122": {
+      "nr": "10329",
+      "bez": "USB Lade-/Datenkabel 1.5m (PREMIUM LINE) - USB zu Lightning (iPhone kompatibel)"
+    },
+    "4250293363115": {
+      "nr": "10330",
+      "bez": "USB Lade-/Datenkabel 1.5m (PREMIUM LINE) - USB zu USB-C"
+    },
+    "4250293363184": {
+      "nr": "10331",
+      "bez": "Schnell-Ladeadapter 230V Netzteil mit 1 USB + 1 USB-C Port (BASIC LINE) - 3.0A"
+    },
+    "4250293363139": {
+      "nr": "10332",
+      "bez": "USB Lade-/Datenkabel 1.5m (PREMIUM LINE) - USB-C zu USB-C"
+    },
+    "4250293360381": {
+      "nr": "10333",
+      "bez": "Headset In-Ear mit USB-C-Anschluss - (BASIC LINE)"
+    },
+    "4250293361111": {
+      "nr": "10334",
+      "bez": "KFZ Ladeadapter 12V Netzteil mit 1 USB + 1 USB-C Port (BASIC LINE) - 3.1A"
+    },
+    "4250293359514": {
+      "nr": "10335",
+      "bez": "Steckdosenleiste 3-fach mit Schalter (TÜV/GS)"
+    },
+    "4250293360336": {
+      "nr": "10336",
+      "bez": "Steckdosenleiste 3-fach ohne Schalter (TÜV/GS)"
+    },
+    "4250293363344": {
+      "nr": "10337",
+      "bez": "Kabellose Kopfhörer Bluetooth Headset In-Ear mit Ladecase - (BASIC LINE)"
+    },
+    "4250293359576": {
+      "nr": "10338",
+      "bez": "Verlängerungskabel Strom - 5m (TÜV/GS)"
+    },
+    "4250293359552": {
+      "nr": "10339",
+      "bez": "Zwischenstecker 3-fach mit Schalter - Schuko + 2x Euro (TÜV/CE)"
+    },
+    "4250293359538": {
+      "nr": "10340",
+      "bez": "Steckdosenleiste 8-fach mit Schalter (TÜV/GS)"
+    },
+    "4250293359569": {
+      "nr": "10341",
+      "bez": "Verlängerungskabel Strom - 3m (TÜV/GS)"
+    },
+    "4250293362569": {
+      "nr": "10342",
+      "bez": "Aufbewahrungsbox mit integriertem Deckel - 50 Liter - FOLDY -"
+    },
+    "4250293362538": {
+      "nr": "10343",
+      "bez": "Aufbewahrungsbox mit integriertem Deckel - 33 Liter - FOLDY -"
+    },
+    "4250293362552": {
+      "nr": "10344",
+      "bez": "Aufbewahrungsbox mit integriertem Deckel - 26 Liter - FOLDY -"
+    },
+    "4250293362514": {
+      "nr": "10345",
+      "bez": "Aufbewahrungsbox mit integriertem Deckel - 10 Liter - FOLDY -"
+    },
+    "4250293362057": {
+      "nr": "10346",
+      "bez": "Vorratsbehälter Schüttdose Cerealien Box - 1800 ml - SMART -"
+    },
+    "4250293362040": {
+      "nr": "10347",
+      "bez": "Vorratsbehälter Schüttdose Cerealien Box - 1250 ml - SMART -"
+    },
+    "4250293359613": {
+      "nr": "10348",
+      "bez": "LED Strahler GU10 - 5 Watt - kaltweiß (6500 K)"
+    },
+    "4250293359606": {
+      "nr": "10349",
+      "bez": "LED Strahler GU10 - 5 Watt - neutralweiß (4000 K)"
+    },
+    "4250293359590": {
+      "nr": "10350",
+      "bez": "LED Strahler GU10 - 5 Watt - warmweiß (3000 K)"
+    },
+    "4250293361777": {
+      "nr": "10351",
+      "bez": "Batterie Alkaline (1) 6LF22 9V Block-Blister"
+    },
+    "4250293361739": {
+      "nr": "10352",
+      "bez": "Batterie Alkaline (4) LR03 AAA Micro-Blister"
+    },
+    "4250293361753": {
+      "nr": "10353",
+      "bez": "Batterie Alkaline (4) LR6 AA Mignon-Blister"
+    },
+    "4250293361791": {
+      "nr": "10354",
+      "bez": "Batterie Alkaline (5) AG13 Knopfzelle-Blister"
+    },
+    "4250293363160": {
+      "nr": "10355",
+      "bez": "Batterie Alkaline (5) AG4 Knopfzelle-Blister"
+    },
+    "4250293363153": {
+      "nr": "10356",
+      "bez": "Batterie Lithium (5) CR2025 Knopfzelle-Blister"
+    },
+    "4250293361784": {
+      "nr": "10357",
+      "bez": "Batterie Lithium (5) CR2032 Knopfzelle-Blister"
+    },
+    "4250293361746": {
+      "nr": "10358",
+      "bez": "Batterie Super Heavy Duty (16) R03 AAA Micro-Blister"
+    },
+    "4250293361760": {
+      "nr": "10359",
+      "bez": "Batterie Super Heavy Duty (16) R6 AA Mignon-Blister"
+    },
+    "4003368189444": {
+      "nr": "10360",
+      "bez": "Zahnputzbecher \"Zement\", Hellgrau Ca. Ø 7 x 10,2 cm"
+    },
+    "4003368189871": {
+      "nr": "10361",
+      "bez": "Zahnputzbecher Polyresin Schwarz"
+    },
+    "4003368189925": {
+      "nr": "10362",
+      "bez": "Zahnputzbecher Keramik Mocca Ca. Ø 8,4 x 10,8 cm"
+    },
+    "4003368189475": {
+      "nr": "10363",
+      "bez": "Zahnputzbecher Stripes Polyresin Salbei Grün Ca. Ø 8 x 11 cm"
+    },
+    "4003368189987": {
+      "nr": "10364",
+      "bez": "Zahnputzbecher Keramik Grau Ca. Ø 8,4 x 10,8 cm"
+    },
+    "4003368189413": {
+      "nr": "10365",
+      "bez": "Zahnputzbecher Keramik Schwarz Ca. Ø 7,7 x 12 cm"
+    },
+    "4003368189437": {
+      "nr": "10366",
+      "bez": "Seifenspender Zement Hellgrau Ca. Ø 7,2 x 18 cm"
+    },
+    "4003368188812": {
+      "nr": "10367",
+      "bez": "Zahnputzbecher Polyresin/Kunstleder creme ca. Ø 7,6 x 10 cm"
+    },
+    "4003368186863": {
+      "nr": "10368",
+      "bez": "Zahnputzbecher Akazie Natur Ca. Ø 7,2 x 11 cm"
+    },
+    "4003368189451": {
+      "nr": "10369",
+      "bez": "Wc-Bürste Zement Hellgrau Standard"
+    },
+    "4003368189420": {
+      "nr": "10370",
+      "bez": "Wc-Bürste Keramik Schwarz Standard"
+    },
+    "4003368189406": {
+      "nr": "10371",
+      "bez": "Seifenspender Keramik Schwarz Ca. Ø 7,7 x 14,4 cm"
+    },
+    "4003368189468": {
+      "nr": "10372",
+      "bez": "Seifenspender Stripes Polyresin Salbei Grün Ca. Ø 8 x 13,5 cm"
+    },
+    "4003368188911": {
+      "nr": "10373",
+      "bez": "Seifenspender Dark Stone Polyresin Schwarz Ca. Ø 7,1 x 15,7 cm"
+    },
+    "4003368189642": {
+      "nr": "10374",
+      "bez": "Kosmetikeimer 3 Liter Metall/Kunststoff Mandel Ca. Ø 17 x 26 cm"
+    },
+    "4003368189116": {
+      "nr": "10375",
+      "bez": "Wc-Bürste Metall/Bambus/Kunststoff Salbei Standard"
+    },
+    "4003368186856": {
+      "nr": "10376",
+      "bez": "Seifenspender Akazie/Kunststoff Natur Ca. Ø 7 x 17,5 cm"
+    },
+    "4003368189666": {
+      "nr": "10377",
+      "bez": "Wc-Bürste Metall/Edelstahl/Kunststoff Mocca Standard"
+    },
+    "4003368189093": {
+      "nr": "10378",
+      "bez": "Wc-Bürste Metall/Bambus/Kunststoff Schwarz Standard"
+    },
+    "4003368189079": {
+      "nr": "10379",
+      "bez": "Wc-Bürste Metall/Bambus/Kunststoff Weiß Standard"
+    },
+    "4003368189253": {
+      "nr": "10380",
+      "bez": "Seifenspender Bambus Natur Ca. 10 x 5,6 x 15,4 cm"
+    },
+    "4003368186870": {
+      "nr": "10381",
+      "bez": "Wc-Bürste Akazie/Kunststoff Standard"
+    },
+    "4003368189086": {
+      "nr": "10382",
+      "bez": "Kosmetikeimer 3 Ltr Metall/Bambus/Kunststoff Weiß Ca. Ø 16,8 x 24 cm"
+    },
+    "4003368189659": {
+      "nr": "10383",
+      "bez": "Kosmetikeimer 3 Liter, Metall/Kunststoff Grau Ca. Ø 17 x 26 cm"
+    },
+    "4003368185668": {
+      "nr": "10384",
+      "bez": "Kosmetikeimer Walnuss 3 ltr Metall/Kunststoff ca. Ø 17 x 25,2 cm"
+    },
+    "4003368185613": {
+      "nr": "10385",
+      "bez": "Kosmetikeimer Bambus 3 Ltr Metall/Edelstahl Dekor Ca. Ø 16,5 x 26,5 cm"
+    },
+    "4003368182124": {
+      "nr": "10386",
+      "bez": "Kosmetikeimer 3 Ltr Metall/Edelstahl/Kunststoff Schwarz Ca. Ø 17 x 26 cm"
+    },
+    "4003368189482": {
+      "nr": "10387",
+      "bez": "Wc-Bürste Stripes Polyresin Salbei Standard"
+    },
+    "4003368188935": {
+      "nr": "10388",
+      "bez": "Wc-Bürste Dark Stone Polyresin Schwarz Standard"
+    },
+    "4003368188928": {
+      "nr": "10389",
+      "bez": "Zahnputzbecher Dark Stone Polyresin Schwarz Ca. Ø 7,7 x 8,8 cm"
+    },
+    "4003368189260": {
+      "nr": "10390",
+      "bez": "Zahnputzbecher Bambus Natur Ca. 7 x 7 x 11,4 cm"
+    },
+    "4003368189277": {
+      "nr": "10391",
+      "bez": "Wc-Bürste Bambus Standard"
+    },
+    "4003368187051": {
+      "nr": "10392",
+      "bez": "Wc-Rollenhalter Metall Weiß Ca. Ø 13 x 34,5 cm"
+    },
+    "4003368248561": {
+      "nr": "10393",
+      "bez": "Handtuchhaken-Set 2-Tlg Edelstahl Silber Ca. 4 x 5 x 6 cm"
+    },
+    "4003368138978": {
+      "nr": "10394",
+      "bez": "Türhängeleiste 6-Er Metall Verchromt Silber Ca. 51 x 8 x 20,5 cm"
+    },
+    "4003368189123": {
+      "nr": "10395",
+      "bez": "Kosmetikeimer 3 Ltr Metall/Bambus/Kunststoff Salbei Ca. Ø 16,8 x 24 cm"
+    },
+    "4003368189109": {
+      "nr": "10396",
+      "bez": "Kosmetikeimer 3 Ltr Metall/Bambus/Kunststoff Schwarz Ca. Ø 16,8 x 24 cm"
+    },
+    "4003368189796": {
+      "nr": "10397",
+      "bez": "WC-Garnitur Metall/Kunststoff greige Standard"
+    },
+    "4003368189703": {
+      "nr": "10398",
+      "bez": "Wc-Garnitur Metall Schwarz Ca. 20 x 20 x 70 cm"
+    },
+    "4003368189734": {
+      "nr": "10399",
+      "bez": "Wc-Garnitur Metall Grau Ca. Ø 22 x 63 cm"
+    },
+    "4005900917782": {
+      "nr": "10412",
+      "bez": "Nivea Shampoo 250ml 2in1 Pflege Express"
+    },
+    "4006000048765": {
+      "nr": "10413",
+      "bez": "NIVEA MEN Deo Spray Fresh Active"
+    },
+    "4005900843579": {
+      "nr": "10414",
+      "bez": "NIVEA Deo Spray Fresh Natural"
+    },
+    "4005900843760": {
+      "nr": "10415",
+      "bez": "NIVEA Deo Spray Black+White Invisible"
+    },
+    "42419365": {
+      "nr": "10416",
+      "bez": "Deo Roll-On Dry Comfort 50ml"
+    },
+    "42419358": {
+      "nr": "10417",
+      "bez": "NIVEA MEN Deo Roll-On Dry Impact 50ml"
+    },
+    "42419402": {
+      "nr": "10419",
+      "bez": "NIVEA MEN Deo Roll-On Black&White 50ml"
+    },
+    "4010168254579": {
+      "nr": "10428",
+      "bez": "Klangspiel-Set Klangfreude Standard"
+    },
+    "9783869143569": {
+      "nr": "10429",
+      "bez": "Meine Kindergarten-Freunde - Fahrzeuge"
+    },
+    "4010168241135": {
+      "nr": "10430",
+      "bez": "Klang-Klopfbank Froschkonzert"
+    },
+    "4010168289588": {
+      "nr": "10431",
+      "bez": "Engel Mit Geige"
+    },
+    "9783869141343": {
+      "nr": "10432",
+      "bez": "Meine Kindergarten-Freunde - Einhorn Glitzerglück"
+    },
+    "4010168042787": {
+      "nr": "10433",
+      "bez": "Mein Erster Spieleschatz"
+    },
+    "4010168289045": {
+      "nr": "10434",
+      "bez": "Kastanienbohrer & Nussknacker 2-In-1"
+    },
+    "4010168223957": {
+      "nr": "10435",
+      "bez": "Greifpuzzle Traktor"
+    },
+    "4010168073927": {
+      "nr": "10436",
+      "bez": "Magnetbox Lilli"
+    },
+    "4010168225043": {
+      "nr": "10437",
+      "bez": "Badebuch Schwimmente"
+    },
+    "4010168255491": {
+      "nr": "10438",
+      "bez": "Stoffbuch Regenbogen"
+    },
+    "4010168201917": {
+      "nr": "10439",
+      "bez": "Stoffbuch Elefant"
+    },
+    "4010168290096": {
+      "nr": "10440",
+      "bez": "Craft Kit – First Folding Angels"
+    },
+    "4010168211091": {
+      "nr": "10441",
+      "bez": "Greifling Stern"
+    },
+    "4010168049830": {
+      "nr": "10442",
+      "bez": "Meine Ersten Spiele - Fische Angeln"
+    },
+    "4010168286563": {
+      "nr": "10443",
+      "bez": "Bastelset - Fensterbild Waldzauber"
+    },
+    "4010168289595": {
+      "nr": "10444",
+      "bez": "Engel Mit Teelicht"
+    },
+    "4010168289571": {
+      "nr": "10445",
+      "bez": "Engel Mit Akkordeon"
+    },
+    "4010168202785": {
+      "nr": "10446",
+      "bez": "Magnetspiel Stadtlabyrinth"
+    },
+    "4010168247687": {
+      "nr": "10447",
+      "bez": "Greifling Traktor"
+    },
+    "4010168295145": {
+      "nr": "10448",
+      "bez": "Puzzle Jahreszeiten"
+    },
+    "4010168216508": {
+      "nr": "10449",
+      "bez": "Entdeckerball Kunterbunt"
+    },
+    "4010168261430": {
+      "nr": "10450",
+      "bez": "Fühlgreifling Fuchs"
+    },
+    "4010168265803": {
+      "nr": "10452",
+      "bez": "Zuordnungsspiel Scheibix"
+    },
+    "4010168292083": {
+      "nr": "10453",
+      "bez": "Entdeckerbausteine Optik"
+    },
+    "4010168223445": {
+      "nr": "10454",
+      "bez": "Babyball Bauernhof"
+    },
+    "4010168229997": {
+      "nr": "10455",
+      "bez": "Greifpuzzle Oma Lenis Tiere"
+    },
+    "4010168289168": {
+      "nr": "10456",
+      "bez": "Becher Bauernhof"
+    },
+    "4010168287713": {
+      "nr": "10457",
+      "bez": "Ball Regenbogenfarben"
+    },
+    "4010168285757": {
+      "nr": "10458",
+      "bez": "Glitzerbecher Bauernhof, Motiv 2"
+    },
+    "4010168285597": {
+      "nr": "10459",
+      "bez": "Becher Wald"
+    },
+    "4010168285603": {
+      "nr": "10460",
+      "bez": "Becher Prinzessin & Pferd"
+    },
+    "4010168283456": {
+      "nr": "10461",
+      "bez": "Haba Cars Action-Sprungschanze"
+    },
+    "4010168292748": {
+      "nr": "10462",
+      "bez": "Haba Cars – Crash-Set"
+    },
+    "4010168283449": {
+      "nr": "10463",
+      "bez": "Haba Cars Meine Erste Rennbahn"
+    },
+    "4010168291765": {
+      "nr": "10464",
+      "bez": "Haba Cars Feuerwehr-Set"
+    },
+    "4010168229058": {
+      "nr": "10465",
+      "bez": "Haba Cars - Radlader"
+    },
+    "4010168283500": {
+      "nr": "10466",
+      "bez": "Haba Cars – Grüner Rennwagen"
+    },
+    "4010168235875": {
+      "nr": "10467",
+      "bez": "Haba Cars – Müllauto"
+    },
+    "4010168283463": {
+      "nr": "10468",
+      "bez": "Haba Cars Ergänzungsset"
+    },
+    "4010168235882": {
+      "nr": "10469",
+      "bez": "Haba Cars – Feuerwehr-Leiterwagen"
+    },
+    "4010168283517": {
+      "nr": "10470",
+      "bez": "Haba Cars – Safety Car"
+    },
+    "4010168228037": {
+      "nr": "10471",
+      "bez": "Haba Cars - Polizeiauto"
+    },
+    "4010168261485": {
+      "nr": "10472",
+      "bez": "Haba Cars - Roter Bus"
+    },
+    "4010168251264": {
+      "nr": "10473",
+      "bez": "Haba Cars – Traktor mit Anhänger"
+    },
+    "4010168284910": {
+      "nr": "10474",
+      "bez": "Creative Play - Bohrmaschine"
+    },
+    "4010168284866": {
+      "nr": "10475",
+      "bez": "Creative Play Haba– Haba Kochbox"
+    },
+    "4010168284224": {
+      "nr": "10476",
+      "bez": "Creative Play - Rollenspiel-Set Tierarzt"
+    },
+    "4010168284927": {
+      "nr": "10477",
+      "bez": "Creative Play – Eisdiele"
+    },
+    "4010168284880": {
+      "nr": "10478",
+      "bez": "Creative Play – Geburtstagstorte"
+    },
+    "4000590042202": {
+      "nr": "10479",
+      "bez": "Wilckens Boots & Yacht Lack hochglänzend 375ml"
+    },
+    "4000590034603": {
+      "nr": "10480",
+      "bez": "Wilckens Heizkörperlack 2in1 Weiß glänzend 375ml"
+    },
+    "4000590034634": {
+      "nr": "10481",
+      "bez": "Wilckens Heizkörperlack 2in1 Weiß seidenmatt 375ml"
+    },
+    "4000590036560": {
+      "nr": "10482",
+      "bez": "Wilckens Fenster&Türenlack 2in1 Weiß seidenmatt 750ml"
+    },
+    "4000590044107": {
+      "nr": "10483",
+      "bez": "Wilckens Klarlack 2in1 glänzend 375ml"
+    },
+    "4000590044114": {
+      "nr": "10484",
+      "bez": "Wilckens Klarlack 2in1 glänzend 750ml"
+    },
+    "4000590044206": {
+      "nr": "10485",
+      "bez": "Wilckens Klarlack 2in1 seidenmatt 375ml"
+    },
+    "4000590044213": {
+      "nr": "10486",
+      "bez": "Wilckens Klarlack 2in1 seidenmatt 750ml"
+    },
+    "4000590034719": {
+      "nr": "10487",
+      "bez": "Wilckens Rostprimer 2in1 Rotbraun 750ml"
+    },
+    "4000590044602": {
+      "nr": "10488",
+      "bez": "Wilckens Parkettlack 2in1 Farblos glänzend 750ml"
+    },
+    "4000590044701": {
+      "nr": "10489",
+      "bez": "Wilckens Parkettlack 2in1 Farblos glänzend 2,5 L"
+    },
+    "4000590044619": {
+      "nr": "10490",
+      "bez": "Wilckens Parkettlack 2in1 seidenmatt 750ml"
+    },
+    "4000590044718": {
+      "nr": "10491",
+      "bez": "Wilckens Parkettlack 2in1 seidenmatt 2,5 L"
+    },
+    "4000590037604": {
+      "nr": "10492",
+      "bez": "Wilckens Buntlack 2in1 RAL1015 Hellelfenbein glänzend 375ml"
+    },
+    "4000590038151": {
+      "nr": "10493",
+      "bez": "Wilckens Buntlack 2in1 RAL1015 Hellelfenbein glänzend 750ml"
+    },
+    "4000590037499": {
+      "nr": "10494",
+      "bez": "Wilckens Buntlack 2in1 RAL1021 Rapsgelb glänzend 375ml"
+    },
+    "4000590037437": {
+      "nr": "10495",
+      "bez": "Wilckens Buntlack 2in1 RAL1021 Rapsgelb glänzend 750ml"
+    },
+    "4000590037444": {
+      "nr": "10496",
+      "bez": "Wilckens Buntlack 2in1 RAL3000 Feuerrot glänzend 375ml"
+    },
+    "4000590037314": {
+      "nr": "10497",
+      "bez": "Wilckens Buntlack 2in1 RAL3000 Feuerrot glänzend 750ml"
+    },
+    "4000590038106": {
+      "nr": "10498",
+      "bez": "Wilckens Buntlack 2in1 RAL5010 Enzianblau glänzend 375ml"
+    },
+    "4000590037321": {
+      "nr": "10499",
+      "bez": "Wilckens Buntlack 2in1 RAL5010 Enzianblau glänzend 750ml"
+    },
+    "4000590037451": {
+      "nr": "10500",
+      "bez": "Wilckens Buntlack 2in1 RAL6005 Moosgrün glänzend 375ml"
+    },
+    "4000590037420": {
+      "nr": "10501",
+      "bez": "Wilckens Buntlack 2in1 RAL6005 Moosgrün glänzend 750ml"
+    },
+    "4000590037468": {
+      "nr": "10502",
+      "bez": "Wilckens Buntlack 2in1 RAL7001 Silbergrau glänzend 375ml"
+    },
+    "4000590037475": {
+      "nr": "10503",
+      "bez": "Wilckens Buntlack 2in1 RAL7001 Silbergrau glänzend 750ml"
+    },
+    "4000590037642": {
+      "nr": "10504",
+      "bez": "Wilckens Buntlack 2in1 RAL7016 Anthrazitgrau glänzend 375ml"
+    },
+    "4000590037383": {
+      "nr": "10505",
+      "bez": "Wilckens Buntlack 2in1 RAL7016 Anthrazitgrau glänzend 750ml"
+    },
+    "4000590037406": {
+      "nr": "10506",
+      "bez": "Wilckens Buntlack 2in1 RAL7035 Lichtgrau glänzend 375ml"
+    },
+    "4000590037413": {
+      "nr": "10507",
+      "bez": "Wilckens Buntlack 2in1 RAL7035 Lichtgrau glänzend 750ml"
+    },
+    "4000590037611": {
+      "nr": "10508",
+      "bez": "Wilckens Buntlack 2in1 RAL8011 Nussbraun glänzend 375ml"
+    },
+    "4000590037376": {
+      "nr": "10509",
+      "bez": "Wilckens Buntlack 2in1 RAL8011 Nussbraun glänzend 750ml"
+    },
+    "4000590037628": {
+      "nr": "10510",
+      "bez": "Wilckens Buntlack 2in1 RAL8017 Schokoladenbraun glänzend 375ml"
+    },
+    "4000590037345": {
+      "nr": "10511",
+      "bez": "Wilckens Buntlack 2in1 RAL8017 Schokoladenbraun glänzend 750ml"
+    },
+    "4000590038113": {
+      "nr": "10512",
+      "bez": "Wilckens Buntlack 2in1 RAL9001 Cremeweiß glänzend 375ml"
+    },
+    "4000590038120": {
+      "nr": "10513",
+      "bez": "Wilckens Buntlack 2in1 RAL9001 Cremeweiß glänzend  750ml"
+    },
+    "4000590038144": {
+      "nr": "10514",
+      "bez": "Wilckens Buntlack 2in1 RAL9005 Tiefschwarz glänzend 375ml"
+    },
+    "4000590037352": {
+      "nr": "10515",
+      "bez": "Wilckens Buntlack 2in1 RAL9005 Tiefschwarz glänzend 750ml"
+    },
+    "4000590037635": {
+      "nr": "10516",
+      "bez": "Wilckens Buntlack 2in1 RAL9010 Reinweiß glänzend 375ml"
+    },
+    "4000590037369": {
+      "nr": "10517",
+      "bez": "Wilckens Buntlack 2in1 RAL9010 Reinweiß glänzend 750ml"
+    },
+    "4000590033606": {
+      "nr": "10518",
+      "bez": "Wilckens Buntlack 2in1 RAL1015 Hellelfenbein seidenmatt 375ml"
+    },
+    "4000590033804": {
+      "nr": "10519",
+      "bez": "Wilckens Buntlack 2in1 RAL1015 Hellelfenbein seidenmatt 750ml"
+    },
+    "4000590033620": {
+      "nr": "10520",
+      "bez": "Wilckens Buntlack 2in1 RAL1021 Rapsgelb seidenmatt 375ml"
+    },
+    "4000590033828": {
+      "nr": "10521",
+      "bez": "Wilckens Buntlack 2in1 RAL1021 Rapsgelb seidenmatt 750ml"
+    },
+    "4000590034382": {
+      "nr": "10522",
+      "bez": "Wilckens Buntlack 2in1 RAL3000 Feuerrot seidenmatt 375ml"
+    },
+    "4000590034597": {
+      "nr": "10523",
+      "bez": "Wilckens Buntlack 2in1 RAL3000 Feuerrot seidenmatt 750ml"
+    },
+    "4000590033651": {
+      "nr": "10524",
+      "bez": "Wilckens Buntlack 2in1 RAL5010 Enzianblau seidenmatt 375ml"
+    },
+    "4000590033859": {
+      "nr": "10525",
+      "bez": "Wilckens Buntlack 2in1 RAL5010 Enzianblau seidenmatt 750ml"
+    },
+    "4000590034344": {
+      "nr": "10526",
+      "bez": "Wilckens Buntlack 2in1 RAL6005 Moosgrün seidenmatt 375ml"
+    },
+    "4000590034542": {
+      "nr": "10527",
+      "bez": "Wilckens Buntlack 2in1 RAL6005 Moosgrün seidenmatt 750ml"
+    },
+    "4000590034368": {
+      "nr": "10528",
+      "bez": "Wilckens Buntlack 2in1 RAL7001 Silbergrau seidenmatt 375ml"
+    },
+    "4000590034573": {
+      "nr": "10529",
+      "bez": "Wilckens Buntlack 2in1 RAL7001 Silbergrau seidenmatt 750ml"
+    },
+    "4000590033002": {
+      "nr": "10530",
+      "bez": "Wilckens Buntlack 2in1 RAL7016 Anthrazitgrau seidenmatt 375ml"
+    },
+    "4000590033101": {
+      "nr": "10531",
+      "bez": "Wilckens Buntlack 2in1 RAL7016 Anthrazitgrau seidenmatt 750ml"
+    },
+    "4000590034351": {
+      "nr": "10532",
+      "bez": "Wilckens Buntlack 2in1 RAL7035 Lichtgrau seidenmatt 375ml"
+    },
+    "4000590034559": {
+      "nr": "10533",
+      "bez": "Wilckens Buntlack 2in1 RAL7035 Lichtgrau seidenmatt 750ml"
+    },
+    "4000590034399": {
+      "nr": "10534",
+      "bez": "Wilckens Buntlack 2in1 RAL8011 Nussbraun seidenmatt 375ml"
+    },
+    "4000590034566": {
+      "nr": "10535",
+      "bez": "Wilckens Buntlack 2in1 RAL8011 Nussbraun seidenmatt 750ml"
+    },
+    "4000590033682": {
+      "nr": "10536",
+      "bez": "Wilckens Buntlack 2in1 RAL8017 Schokoladenbraun seidenmatt 375ml"
+    },
+    "4000590033880": {
+      "nr": "10537",
+      "bez": "Wilckens Buntlack 2in1 RAL8017 Schokoladenbraun seidenmatt 750ml"
+    },
+    "4000590034375": {
+      "nr": "10538",
+      "bez": "Wilckens Buntlack 2in1 RAL9001 Cremeweiß seidenmatt 375ml"
+    },
+    "4000590034580": {
+      "nr": "10539",
+      "bez": "Wilckens Buntlack 2in1 RAL9001 Cremeweiß seidenmatt 750ml"
+    },
+    "4000590033699": {
+      "nr": "10540",
+      "bez": "Wilckens Buntlack 2in1 RAL9005 Tiefschwarz seidenmatt 375ml"
+    },
+    "4000590033897": {
+      "nr": "10541",
+      "bez": "Wilckens Buntlack 2in1 RAL9005 Tiefschwarz seidenmatt 750ml"
+    },
+    "4000590034306": {
+      "nr": "10542",
+      "bez": "Wilckens Buntlack 2in1 RAL9010 Reinweiß seidenmatt 375ml"
+    },
+    "4000590034504": {
+      "nr": "10543",
+      "bez": "Wilckens Buntlack 2in1 RAL9010 Reinweiß seidenmatt 750ml"
+    },
+    "4000590041908": {
+      "nr": "10544",
+      "bez": "Wilckens Aqua-PU-Fliesenlack weiß glänzend 750ml"
+    },
+    "4000590041915": {
+      "nr": "10545",
+      "bez": "Wilckens Aqua-PU-Fliesenlack weiß seidenmatt 750ml"
+    },
+    "4000590032357": {
+      "nr": "10546",
+      "bez": "Wilckens Buntlack 2in1 Sonnengelb seidenmatt 125ml"
+    },
+    "4000590032364": {
+      "nr": "10547",
+      "bez": "Wilckens Buntlack 2in1 Orange seidenmatt 125ml"
+    },
+    "4000590032371": {
+      "nr": "10548",
+      "bez": "Wilckens Buntlack 2in1 Weinrot seidenmatt 125ml"
+    },
+    "4000590032395": {
+      "nr": "10549",
+      "bez": "Wilckens Buntlack 2in1 Kirschrot seidenmatt 125ml"
+    },
+    "4000590032401": {
+      "nr": "10550",
+      "bez": "Wilckens Buntlack 2in1 Flieder seidenmatt 125ml"
+    },
+    "4000590032418": {
+      "nr": "10551",
+      "bez": "Wilckens Buntlack 2in1 Pink seidenmatt 125ml"
+    },
+    "4000590033798": {
+      "nr": "10552",
+      "bez": "Wilckens Buntlack 2in1 RAL5012 Lichtblau seidenmatt 125ml"
+    },
+    "4000590032302": {
+      "nr": "10553",
+      "bez": "Wilckens Buntlack 2in1 RAL6002 Laubgrün seidenmatt 125ml"
+    },
+    "4000590032432": {
+      "nr": "10554",
+      "bez": "Wilckens Buntlack 2in1 Leuchtgrün seidenmatt 125ml"
+    },
+    "4000590032449": {
+      "nr": "10555",
+      "bez": "Wilckens Buntlack 2in1 Lagune seidenmatt 125ml"
+    },
+    "4000590032333": {
+      "nr": "10556",
+      "bez": "Wilckens Buntlack 2in1 RAL8003 Lehmbraun seidenmatt 125ml"
+    },
+    "4000590032456": {
+      "nr": "10557",
+      "bez": "Wilckens Buntlack 2in1 Perlmutt seidenmatt 125ml"
+    },
+    "4000590032463": {
+      "nr": "10558",
+      "bez": "Wilckens Buntlack 2in1 Weiß seidenmatt  125ml"
+    },
+    "4000590031800": {
+      "nr": "10559",
+      "bez": "Wilckens Buntlack 2in1 Silber seidenmatt 125ml"
+    },
+    "4000590031817": {
+      "nr": "10560",
+      "bez": "Wilckens Buntlack 2in1 Gold seidenmatt 125ml"
+    },
+    "4042972159740": {
+      "nr": "10561",
+      "bez": "MyColorRoom Shabby Chic Kreidefarbe hochdeckend Anthrazit 750ml"
+    },
+    "4042972159733": {
+      "nr": "10562",
+      "bez": "MyColorRoom Shabby Chic Kreidefarbe hochdeckend Hellgrau 750ml"
+    },
+    "4042972159719": {
+      "nr": "10563",
+      "bez": "MyColorRoom Shabby Chic Kreidefarbe hochdeckend Muschelweiß 750ml"
+    },
+    "4042972183462": {
+      "nr": "10564",
+      "bez": "MyColorRoom Shabby Chic Kreidefarbe hochdeckend Salbeigrün 750ml"
+    },
+    "4042972183516": {
+      "nr": "10565",
+      "bez": "MyColorRoom Shabby Chic Kreidefarbe hochdeckend Schiefergrau 750ml"
+    },
+    "4042972183455": {
+      "nr": "10566",
+      "bez": "MyColorRoom Shabby Chic Kreidefarbe hochdeckend Seegrün 750ml"
+    },
+    "4042972183523": {
+      "nr": "10567",
+      "bez": "MyColorRoom Shabby Chic Kreidefarbe hochdeckend Silbergrau 750ml"
+    },
+    "4042972159726": {
+      "nr": "10568",
+      "bez": "MyColorRoom Shabby Chic Kreidefarbe hochdeckend Wollweiß 750ml"
+    },
+    "4042972160012": {
+      "nr": "10569",
+      "bez": "MyColorRoom Shabby Chic Kreidefarbe hochdeckend Vintagegrün 750ml"
+    },
+    "4000590053505": {
+      "nr": "10570",
+      "bez": "Wilckens Tiefgrund wasserverdünnbar 5 L"
+    },
+    "4000590059606": {
+      "nr": "10571",
+      "bez": "Wilckens Waschfeste Wandfarbe Weiß 2,5 L"
+    },
+    "4000590061500": {
+      "nr": "10572",
+      "bez": "Wilckens Superweiss matt 2,5 L"
+    },
+    "4000590061517": {
+      "nr": "10573",
+      "bez": "Wilckens Superweiss matt 5 L"
+    },
+    "4000590064334": {
+      "nr": "10574",
+      "bez": "Wilckens Spitzenweiss matt 5 L"
+    },
+    "4000590064303": {
+      "nr": "10575",
+      "bez": "Wilckens Spitzenweiss matt 10 L"
+    },
+    "4000590062217": {
+      "nr": "10576",
+      "bez": "Wilckens Latexfarbe matt Weiß 2,5 L"
+    },
+    "4000590062224": {
+      "nr": "10577",
+      "bez": "Wilckens Latexfarbe matt Weiß 5 L"
+    },
+    "4000590062248": {
+      "nr": "10578",
+      "bez": "Wilckens Latexfarbe, seidenmatt glänzend, Weiß 2,5 L"
+    },
+    "4000590062255": {
+      "nr": "10579",
+      "bez": "Wilckens Latexfarbe, seidenmatt glänzend Weiß 5 L"
+    },
+    "4000590060688": {
+      "nr": "10580",
+      "bez": "Wilckens Silikatgrund Transparent 5 L"
+    },
+    "4000590060602": {
+      "nr": "10581",
+      "bez": "Wilckens Silikatfarbe Weiß innen matt 5 L"
+    },
+    "4000590060619": {
+      "nr": "10582",
+      "bez": "Wilckens Silikatfarbe Weiß innen matt 10 L"
+    },
+    "4000590062606": {
+      "nr": "10583",
+      "bez": "Wilckens Flüssige Raufaser matt 10 L"
+    },
+    "4000590040307": {
+      "nr": "10584",
+      "bez": "Wilckens Bad u. Küchenfarbe Weiß matt 5 L"
+    },
+    "4000590187712": {
+      "nr": "10585",
+      "bez": "Feuchtraum Renovierfarbe weiß 2,5 L"
+    },
+    "4000590072049": {
+      "nr": "10587",
+      "bez": "Wilckens Vollton-&Abtönfarbe Gelb matt 750ml"
+    },
+    "4000590072018": {
+      "nr": "10588",
+      "bez": "Wilckens Vollton-&Abtönfarbe Bast matt 750ml"
+    },
+    "4000590072087": {
+      "nr": "10589",
+      "bez": "Wilckens Vollton-&Abtönfarbe Reinorange matt 750ml"
+    },
+    "4000590072094": {
+      "nr": "10590",
+      "bez": "Wilckens Vollton-&Abtönfarbe Rot matt 750ml"
+    },
+    "4000590072773": {
+      "nr": "10591",
+      "bez": "Wilckens Vollton-&Abtönfarbe Fuchsia matt 750ml"
+    },
+    "4000590072742": {
+      "nr": "10592",
+      "bez": "Wilckens Vollton-&Abtönfarbe Violett mat 750ml"
+    },
+    "4000590072025": {
+      "nr": "10593",
+      "bez": "Wilckens Vollton-&Abtönfarbe Blau matt 750ml"
+    },
+    "4000590072001": {
+      "nr": "10594",
+      "bez": "Wilckens Vollton-&Abtönfarbe Apfelgrün matt 750ml"
+    },
+    "4000590072032": {
+      "nr": "10595",
+      "bez": "Wilckens Vollton-&Abtönfarbe Braun matt 750ml"
+    },
+    "4000590072735": {
+      "nr": "10596",
+      "bez": "Wilckens Vollton-&Abtönfarbe Weiß matt 750ml"
+    },
+    "4000590072704": {
+      "nr": "10597",
+      "bez": "Wilckens Vollton-&Abtönfarbe Schwarz matt 750ml"
+    },
+    "4000590033316": {
+      "nr": "10598",
+      "bez": "Wilckens Holzlasur Farblos 2,5 L"
+    },
+    "4000590032623": {
+      "nr": "10599",
+      "bez": "Wilckens Holzlasur Kiefer 750ml"
+    },
+    "4000590033323": {
+      "nr": "10600",
+      "bez": "Wilckens Holzlasur Kiefer 2,5 L"
+    },
+    "4000590032715": {
+      "nr": "10601",
+      "bez": "Wilckens Holzlasur Silbergrau 750ml"
+    },
+    "4000590032111": {
+      "nr": "10602",
+      "bez": "Wilckens Holzlasur Silbergrau 2,5 L"
+    },
+    "4000590032722": {
+      "nr": "10603",
+      "bez": "Wilckens Holzlasur Anthrazitgrau 750ml"
+    },
+    "4000590032128": {
+      "nr": "10604",
+      "bez": "Wilckens Holzlasur Anthrazitgrau 2,5 L"
+    },
+    "4000590032685": {
+      "nr": "10605",
+      "bez": "Wilckens Holzlasur Mahagoni 750ml"
+    },
+    "4000590033392": {
+      "nr": "10606",
+      "bez": "Wilckens Holzlasur Mahagoni 2,5 L"
+    },
+    "4000590032654": {
+      "nr": "10607",
+      "bez": "Wilckens Holzlasur Nussbaum 750ml"
+    },
+    "4000590033354": {
+      "nr": "10608",
+      "bez": "Wilckens Holzlasur Nussbaum 2,5 L"
+    },
+    "4000590032630": {
+      "nr": "10609",
+      "bez": "Wilckens Holzlasur Eiche 750ml"
+    },
+    "4000590033330": {
+      "nr": "10610",
+      "bez": "Wilckens Holzlasur Eiche 2,5 L"
+    },
+    "4000590032661": {
+      "nr": "10611",
+      "bez": "Wilckens Holzlasur Palisander 750ml"
+    },
+    "4000590033361": {
+      "nr": "10612",
+      "bez": "Wilckens Holzlasur Palisander 2,5 L"
+    },
+    "4000590032647": {
+      "nr": "10613",
+      "bez": "Wilckens Holzlasur Teak 750ml"
+    },
+    "4000590033347": {
+      "nr": "10614",
+      "bez": "Wilckens Holzlasur Teak 2,5 L"
+    },
+    "4000590032692": {
+      "nr": "10615",
+      "bez": "Wilckens Holzlasur Weiß 750ml"
+    },
+    "4000590033378": {
+      "nr": "10616",
+      "bez": "Wilckens Holzlasur Weiß 2,5 L"
+    },
+    "4000590049614": {
+      "nr": "10617",
+      "bez": "Wilckens Isolierfarbe Weiß 750ml"
+    },
+    "4000590025359": {
+      "nr": "10618",
+      "bez": "Wilckens Deko und Kreativ Feuerrot matt 150ml"
+    },
+    "4000590025335": {
+      "nr": "10619",
+      "bez": "Wilckens Deko und Kreativ Silberbronze matt 150ml"
+    },
+    "4000590025366": {
+      "nr": "10620",
+      "bez": "Wilckens Deko und Kreativ Silbergrau matt 150ml"
+    },
+    "4000590025373": {
+      "nr": "10621",
+      "bez": "Wilckens Deko und Kreativ Schokobraun matt 150ml"
+    },
+    "4000590028640": {
+      "nr": "10622",
+      "bez": "Wilckens Heizkörper Spraylack Weiß seidenmatt 400ml"
+    },
+    "4000590024642": {
+      "nr": "10623",
+      "bez": "Wilckens Blattgold Effekt-Spray glänzend 400ml"
+    },
+    "4000590024659": {
+      "nr": "10624",
+      "bez": "Wilckens Blattsilber Effekt-Spray glänzend 400ml"
+    },
+    "4000590029319": {
+      "nr": "10625",
+      "bez": "Wilckens Fluor Spray Gelb Leuchtspray Neon 400ml"
+    },
+    "4000590027926": {
+      "nr": "10626",
+      "bez": "Wilckens Sprüh Kleber permanent permanent 400ml"
+    },
+    "4000590024208": {
+      "nr": "10627",
+      "bez": "PU Montage Schaum 500ml"
+    },
+    "4003230005339": {
+      "nr": "10628",
+      "bez": "MultiGips-Blitzzement 1,5kg"
+    },
+    "4260519421130": {
+      "nr": "10629",
+      "bez": "3in1 Dusch-Fluff 'Mandelmilch' 250 gr"
+    },
+    "4251844910857": {
+      "nr": "10630",
+      "bez": "3in1 Dusch-Fluff 'Coffee Booster' 250 gr"
+    },
+    "4251844910864": {
+      "nr": "10631",
+      "bez": "3in1 Dusch-Fluff 'Detox Matcha' 250 gr"
+    },
+    "4251844902319": {
+      "nr": "10632",
+      "bez": "3in1 Dusch-Fluff 'Sensibelchen' 250 gr"
+    },
+    "4260519421147": {
+      "nr": "10633",
+      "bez": "3in1 Dusch-Fluff 'Limette' 250 gr"
+    },
+    "4037684380070": {
+      "nr": "10634",
+      "bez": "2 Wasserhahnfilter mit Innengewinde- Ø 2,15 cm x H 1,55 cm"
+    },
+    "4260056151835": {
+      "nr": "10643",
+      "bez": "PICA 3030/SB DRY LONGLIFE AUTOMATIC PENCIL"
+    },
+    "4260056155109": {
+      "nr": "10645",
+      "bez": "Pica DRY Ersatzminen 4050 Graphit Härte H"
+    },
+    "4260056152566": {
+      "nr": "10647",
+      "bez": "Pica Classic 540/24 Zimmermannstift 24 cm"
+    },
+    "4260056152429": {
+      "nr": "10648",
+      "bez": "Pica Classic 520/46 Permanentmarker schwarz 1-4mm"
+    },
+    "4260056155307": {
+      "nr": "10681",
+      "bez": "Pica 6030 BIG Dry Ersatzminen Graphit"
+    },
+    "4260056156816": {
+      "nr": "10651",
+      "bez": "Pica 534/46/SB Permanentmarker SCHWARZ 1mm"
+    },
+    "4260056158414": {
+      "nr": "10652",
+      "bez": "Pica Fine Dry 7070/SB Finemarker 0,9mm"
+    },
+    "4260056155932": {
+      "nr": "10653",
+      "bez": "Pica BIG DRY 6060/SB Longlife Construction Marker"
+    },
+    "4260056153013": {
+      "nr": "10654",
+      "bez": "Pica Classic 559 DOUBLE BLAU & ROT 17,5 cm"
+    },
+    "4260056156489": {
+      "nr": "10655",
+      "bez": "Pica Classic 546/24 FOR ALL Black & White 23 cm"
+    },
+    "4260056156496": {
+      "nr": "10656",
+      "bez": "Pica Classic 546/24-50 FOR ALL Black & White 23 cm"
+    },
+    "4260056152986": {
+      "nr": "10657",
+      "bez": "Pica Classic 545/24 FOR ALL Universalbleistift 23 cm"
+    },
+    "4260056152993": {
+      "nr": "10658",
+      "bez": "Pica Classic 545/24-100 FOR ALL Universalbleistift 23cm"
+    },
+    "4260056152597": {
+      "nr": "10659",
+      "bez": "Pica Classic 541/30 Steinhauerstift 30 cm"
+    },
+    "4260056152634": {
+      "nr": "10660",
+      "bez": "Pica Classic 541/30-100 Steinhauerstift 30cm"
+    },
+    "4260056157110": {
+      "nr": "10661",
+      "bez": "Pica VISOR 991/52/SB Ersatzminen Signierkreide WEIß"
+    },
+    "4260056157080": {
+      "nr": "10662",
+      "bez": "Pica VISOR 991/44/SB Ersatzminen Signierkreide GELB"
+    },
+    "4260056157059": {
+      "nr": "10663",
+      "bez": "Pica VISOR 991/41/SB Ersatzminen Signierkreide BLAU"
+    },
+    "4260056157028": {
+      "nr": "10664",
+      "bez": "Pica VISOR 991/40/SB Ersatzminen Signierkreide Rot"
+    },
+    "4260056156908": {
+      "nr": "10665",
+      "bez": "Pica VISOR 990/40/SB Permanent Marker ROT"
+    },
+    "4260056156991": {
+      "nr": "10666",
+      "bez": "Pica VISOR 990/52/SB Permanent Marker WEIß"
+    },
+    "4260056158124": {
+      "nr": "10667",
+      "bez": "Pica BIG Ink 170/40/SB Tieflochmarker XL ROT"
+    },
+    "4260056158131": {
+      "nr": "10668",
+      "bez": "Pica BIG Ink 170/41/SB Tieflochmarker XL BLAU"
+    },
+    "4260056158148": {
+      "nr": "10669",
+      "bez": "Pica BIG Ink 170/46/SB Tieflochmarker XL SCHWARZ"
+    },
+    "4260056158155": {
+      "nr": "10670",
+      "bez": "Pica BIG Ink 170/52/SB Tieflochmarker XL WEIß"
+    },
+    "4260056152764": {
+      "nr": "10671",
+      "bez": "PICA INK 150/40/SB TIEFLOCHMARKER ROT 1,5mm"
+    },
+    "4260056152771": {
+      "nr": "10672",
+      "bez": "PICA INK 150/41/SB TIEFLOCHMARKER BLAU 1,5mm"
+    },
+    "4260056151828": {
+      "nr": "10673",
+      "bez": "PICA INK 150/46/SB TIEFLOCHMARKER SCHWARZ 1,5mm"
+    },
+    "4262357552854": {
+      "nr": "10674",
+      "bez": "Pica 2020/SB Spraymarker POWDER"
+    },
+    "4262357550430": {
+      "nr": "10675",
+      "bez": "Pica FINE DRY 7031/SB Ersatzminen ROT"
+    },
+    "4260056158612": {
+      "nr": "10676",
+      "bez": "Pica FINE DRY 7030/SB Ersatzminen GRAPHITE"
+    },
+    "4260056159534": {
+      "nr": "10677",
+      "bez": "Pica Fine Dry 55802 Ersatzradierer für Pica Fine Dry"
+    },
+    "4260056159510": {
+      "nr": "10678",
+      "bez": "Pica Dry 55801 Farbige Kappen für Pica-Dry"
+    },
+    "4262357552953": {
+      "nr": "10679",
+      "bez": "Pica 2030/SB POWDER Nachfüllflasche"
+    },
+    "4262357550348": {
+      "nr": "10680",
+      "bez": "Pica Dry 55804 Anreißnadel für Pica Dry"
+    },
+    "4262357550553": {
+      "nr": "10682",
+      "bez": "Pica 6040 BIG Dry Ersatzminen ROT BLAU WEIß"
+    },
+    "4260056156144": {
+      "nr": "10683",
+      "bez": "Pica 6045 BIG Dry Ersatzminen ROT GRAPHITE WEIß"
+    },
+    "4260056155369": {
+      "nr": "10684",
+      "bez": "Pica 6050 BIG Dry Ersatzminen GRAPHITE"
+    },
+    "4262357553615": {
+      "nr": "10685",
+      "bez": "Pica 6071 BIG Dry Ersatzminen GELB ROT GELB"
+    },
+    "4260056150272": {
+      "nr": "10686",
+      "bez": "Pica Dry 4020 Ersatzminen Basis-Set"
+    },
+    "4260056150289": {
+      "nr": "10687",
+      "bez": "Pica Dry 4030 Ersatzminen GRAPHITE"
+    },
+    "4260056150296": {
+      "nr": "10688",
+      "bez": "Pica Dry 4031 Ersatzminen ROT"
+    },
+    "4260056150302": {
+      "nr": "10689",
+      "bez": "Pica Dry 4032 Ersatzminen GELB"
+    },
+    "4260056150562": {
+      "nr": "10690",
+      "bez": "Pica DRY 4040 Spezialminen Set"
+    },
+    "4262357553455": {
+      "nr": "10691",
+      "bez": "Pica DRY 4071 Ersatzminen ROT WEIß bis 70 Grad Celcius"
+    },
+    "4260056156786": {
+      "nr": "10692",
+      "bez": "Pica Classic 533/46/SB Permanent Marker SCHWARZ 0,7mm"
+    },
+    "4260056156755": {
+      "nr": "10693",
+      "bez": "Pica Classic 532/52/SB Permanentmarker INSTANT WHITE 1-2 mm"
+    },
+    "4260056154966": {
+      "nr": "10694",
+      "bez": "Pica Classic 532/52 Permanentmarker INSTANT WHITE 1-2 mm"
+    },
+    "4260056154997": {
+      "nr": "10695",
+      "bez": "Xmal... Pica Classic 532/52 Permanentmarker INSTANT WHITE 1-2 mm"
+    },
+    "4262357551611": {
+      "nr": "10697",
+      "bez": "Pica Classic 534/04 Permanentmarker SET Rot Blau Schwarz Weiß 1mm"
+    },
+    "4262357551642": {
+      "nr": "10698",
+      "bez": "Pica 520/04 Permanentmarker SET Rot Blau Schwarz Weiß 1-4mm"
+    },
+    "4260056159640": {
+      "nr": "10699",
+      "bez": "Pica Dry 30800 Metal Set mit Anreißnadel"
+    },
+    "4262357553783": {
+      "nr": "10700",
+      "bez": "Pica 55805 Anzeichenhilfe 9 bis 25 mm"
+    },
+    "4262357553813": {
+      "nr": "10701",
+      "bez": "Pica Dry 30801 Automatic Pencil + Abstandshalter"
+    },
+    "4260056152443": {
+      "nr": "10702",
+      "bez": "Pica Classic 520/41 Permanentmarker BLAU 1-4mm"
+    },
+    "4260056152436": {
+      "nr": "10703",
+      "bez": "Pica Classic 520/40 Permanentmarker ROT 1-4mm"
+    },
+    "4260056155079": {
+      "nr": "10704",
+      "bez": "Pica 534/46 Permanentmarker SCHWARZ 1 mm"
+    },
+    "4260056154935": {
+      "nr": "10705",
+      "bez": "Pica Classic 522/52 Permanentmarker INSTANT WHITE 2-4 mm"
+    },
+    "4260056152382": {
+      "nr": "10706",
+      "bez": "Pica Classic 521/46 Permanentmarker  SCHWARZ 1-4mm"
+    },
+    "4260056153365": {
+      "nr": "10707",
+      "bez": "Pica Classic 524/40 Lackmarker ROT 2-4mm"
+    },
+    "4260056152207": {
+      "nr": "10708",
+      "bez": "Pica Classic 524/44 Lackmarker GELB 2-4mm"
+    },
+    "4260056153358": {
+      "nr": "10709",
+      "bez": "Pica Classic 524/46 Lackmarker SCHWARZ 2-4mm"
+    },
+    "4260056153341": {
+      "nr": "10710",
+      "bez": "Pica Classic 524/52 Lackmarker WEIß 2-4mm"
+    },
+    "4260056157400": {
+      "nr": "10711",
+      "bez": "Pica 560-12 Spitzer für Zimmermannsbleistifte und Kreiden"
+    },
+    "4260056152306": {
+      "nr": "10712",
+      "bez": "Pica 505/01 Zimmermannsstift mit Köcher inkl. Messer 24cm"
+    },
+    "4260056150371": {
+      "nr": "10713",
+      "bez": "PICA 3030 DRY LONGLIFE AUTOMATIC PENCIL"
+    },
+    "4260056150258": {
+      "nr": "10714",
+      "bez": "10x PICA 3030 DRY LONGLIFE AUTOMATIC PENCIL"
+    },
+    "4260056158032": {
+      "nr": "10715",
+      "bez": "Pica BIG Ink 170/52 Tieflochmarker XL WEIß"
+    },
+    "4260056158070": {
+      "nr": "10716",
+      "bez": "10x Pica BIG Ink 170/52 Tieflochmarker XL WEIß"
+    },
+    "4260056158025": {
+      "nr": "10717",
+      "bez": "Pica BIG Ink 170/46 Tieflochmarker XL SCHWARZ"
+    },
+    "4260056158063": {
+      "nr": "10718",
+      "bez": "10x Pica BIG Ink 170/46 Tieflochmarker XL SCHWARZ"
+    },
+    "4260056158001": {
+      "nr": "10719",
+      "bez": "Pica BIG Ink 170/40 Tieflochmarker XL ROT"
+    },
+    "4260056158049": {
+      "nr": "10720",
+      "bez": "10x Pica BIG Ink 170/40 Tieflochmarker XL ROT"
+    },
+    "4260056158018": {
+      "nr": "10721",
+      "bez": "Pica BIG Ink 170/41 Tieflochmarker XL BLAU"
+    },
+    "4260056158056": {
+      "nr": "10722",
+      "bez": "10x Pica BIG Ink 170/41 Tieflochmarker XL BLAU"
+    },
+    "4260056152603": {
+      "nr": "10723",
+      "bez": "100x Pica Classic 540/24 Zimmermannstift 24 cm"
+    },
+    "4260056153020": {
+      "nr": "10724",
+      "bez": "50x Pica Classic 559 DOUBLE BLAU & ROT 17,5 cm"
+    },
+    "4260056155246": {
+      "nr": "10725",
+      "bez": "Pica 8082/SB GEL Signalmarker ROT 8 mm alle"
+    },
+    "4260056155222": {
+      "nr": "10726",
+      "bez": "Pica 8080/SB GEL Signalmarker WEIß 8 mm"
+    },
+    "4251844910871": {
+      "nr": "10728",
+      "bez": "3in1 Dusch-Fluff 'Anti Unreinheiten' 250 gr"
+    },
+    "4260519421154": {
+      "nr": "10729",
+      "bez": "3in1 Dusch-Fluff 'Blütenmeer' 250 gr"
+    },
+    "4251844908601": {
+      "nr": "10730",
+      "bez": "Dusch-Fluff 'Kinder' 200 gr"
+    },
+    "4251844906324": {
+      "nr": "10731",
+      "bez": "3in1 Intensiv-Dusch-Fluff 'Shea Care' 300 gr"
+    },
+    "4251844907321": {
+      "nr": "10732",
+      "bez": "3in1 Dusch-Fluff 'Vanille' 250 gr"
+    },
+    "4260519420607": {
+      "nr": "10733",
+      "bez": "3in1 Dusch-Fluff 'Cotton' 250 gr"
+    },
+    "4251844911052": {
+      "nr": "10734",
+      "bez": "3in1 Dusch-Fluff 'Beerenharmonie' 250 gr"
+    },
+    "4251844911045": {
+      "nr": "10735",
+      "bez": "3in1 Dusch-Fluff 'Blumensamt' 250 gr"
+    },
+    "4251844911205": {
+      "nr": "10736",
+      "bez": "3in1 Dusch-Fluff 'Frozen Christmas Berries: Winterbeeren, Cranberry & Eisblüte' 250gr"
+    },
+    "4251844911182": {
+      "nr": "10737",
+      "bez": "3in1 Dusch-Fluff 'Mandarine Atlas: Mandarine, Orange & Atlas-Zeder' 250 gr"
+    },
+    "4251844911199": {
+      "nr": "10738",
+      "bez": "3in1 Dusch-Fluff 'Vanilla Winter Woods: Sandelholz, Vanille & Cashmere' 250 gr"
+    },
+    "4251844911175": {
+      "nr": "10739",
+      "bez": "3in1 Dusch-Fluff 'Almond in Noël: Mandelmilch, Tonkabohne & Safran' 250 gr"
+    },
+    "4015290502925": {
+      "nr": "10740",
+      "bez": "A5 Aufgabenheft \"Ewald\""
+    },
+    "4015290470019": {
+      "nr": "10741",
+      "bez": "A5 Grundschulheft Lin. 1"
+    },
+    "4015290470026": {
+      "nr": "10742",
+      "bez": "A5 Grundschulheft Lin. 2"
+    },
+    "4015290470057": {
+      "nr": "10743",
+      "bez": "A5 Heft Lin. 5"
+    },
+    "4015290470040": {
+      "nr": "10744",
+      "bez": "A5 Heft Lin. 4"
+    },
+    "4015290470033": {
+      "nr": "10745",
+      "bez": "A5 Grundschulheft Lin. 3"
+    },
+    "4015290470101": {
+      "nr": "10746",
+      "bez": "A5 Heft Lin. 10"
+    },
+    "4015290470095": {
+      "nr": "10747",
+      "bez": "A5 Heft Lin. 9"
+    },
+    "4015290470071": {
+      "nr": "10748",
+      "bez": "A5 Grundschulheft Lin. 7"
+    },
+    "4015290470064": {
+      "nr": "10749",
+      "bez": "A5 Heft Lin. 6"
+    },
+    "4015290470477": {
+      "nr": "10750",
+      "bez": "A4 Grundschulheft Lin. 7"
+    },
+    "4015290470439": {
+      "nr": "10751",
+      "bez": "A4 Grundschulheft Lin. 3"
+    },
+    "4015290470422": {
+      "nr": "10752",
+      "bez": "A4 Grundschulheft Lin. 2"
+    },
+    "4015290470217": {
+      "nr": "10753",
+      "bez": "A4 Heft Lin. 21"
+    },
+    "4015290470200": {
+      "nr": "10754",
+      "bez": "A4 Heft Lin. 20"
+    },
+    "4015290474147": {
+      "nr": "10755",
+      "bez": "Notenheft A4 Lin. 14"
+    },
+    "4015290470262": {
+      "nr": "10756",
+      "bez": "A4 Heft Lin. 26"
+    },
+    "4015290470255": {
+      "nr": "10757",
+      "bez": "A4 Heft Lin. 25"
+    },
+    "4015290470224": {
+      "nr": "10758",
+      "bez": "A4 Heft Lin. 22"
+    },
+    "4015290470286": {
+      "nr": "10759",
+      "bez": "A4 Heft Lin. 28"
+    },
+    "4015290470279": {
+      "nr": "10760",
+      "bez": "A4 Heft Lin. 27"
+    },
+    "4015290472624": {
+      "nr": "10761",
+      "bez": "A4 Collegeblock kariert m. Randlinien"
+    },
+    "4015290472617": {
+      "nr": "10762",
+      "bez": "A4 Collegeblock liniert mit Randlinien"
+    },
+    "4015290572317": {
+      "nr": "10763",
+      "bez": "A4 Schulblock liniert \"College\""
+    },
+    "4015290477254": {
+      "nr": "10764",
+      "bez": "A4 Malblock 100 Blatt"
+    },
+    "4015290411296": {
+      "nr": "10765",
+      "bez": "A4 Post-/Sammelmappe “Biene”"
+    },
+    "4015290409170": {
+      "nr": "10767",
+      "bez": "A3 Sammelmappe “Colour Brushes”"
+    },
+    "4015290409064": {
+      "nr": "10768",
+      "bez": "A4 Sammelmappe “Ponys”"
+    },
+    "4015290411197": {
+      "nr": "10769",
+      "bez": "A4 Sammelmappe “Cats”"
+    },
+    "4015290410213": {
+      "nr": "10770",
+      "bez": "A4 Schnellhefter “Colours”, verschiedene Farben"
+    },
+    "4015290410183": {
+      "nr": "10771",
+      "bez": "A4 Schnellhefter “Colours”, verschiedene Farben"
+    },
+    "4015290410237": {
+      "nr": "10772",
+      "bez": "A4 Schnellhefter “Colours”, verschiedene Farben"
+    },
+    "4015290410251": {
+      "nr": "10773",
+      "bez": "A4 Schnellhefter “Colours”, verschiedene Farben"
+    },
+    "4015290410244": {
+      "nr": "10774",
+      "bez": "A4 Schnellhefter “Colours”, verschiedene Farben"
+    },
+    "4015290410220": {
+      "nr": "10775",
+      "bez": "A4 Schnellhefter “Colours”, verschiedene Farben"
+    },
+    "4015290410190": {
+      "nr": "10776",
+      "bez": "A4 Schnellhefter “Colours”, verschiedene Farben"
+    },
+    "4015290410268": {
+      "nr": "10777",
+      "bez": "A4 Schnellhefter “Colours”, verschiedene Farben"
+    },
+    "4015290410282": {
+      "nr": "10778",
+      "bez": "A4 Schnellhefter “Colours”, verschiedene Farben"
+    },
+    "4015290410176": {
+      "nr": "10779",
+      "bez": "A4 Schnellhefter “Colours”, verschiedene Farben"
+    },
+    "4015290428423": {
+      "nr": "10780",
+      "bez": "A4 Ringbuch “Weltkarte”"
+    },
+    "4015290428690": {
+      "nr": "10781",
+      "bez": "A4 Ringbuch “Biene”"
+    },
+    "4015290428577": {
+      "nr": "10782",
+      "bez": "A4 Ringbuch “Grey Beauty”"
+    },
+    "4015290428669": {
+      "nr": "10783",
+      "bez": "A4 Ringbuch “Lion”"
+    },
+    "4015290428560": {
+      "nr": "10784",
+      "bez": "A4 Ringbuch “Little Flowers”"
+    },
+    "4010168293837": {
+      "nr": "10785",
+      "bez": "My First Block World – Horse Mika"
+    },
+    "4010168293844": {
+      "nr": "10786",
+      "bez": "My First Block World – Horse Paul"
+    },
+    "4010168297514": {
+      "nr": "10787",
+      "bez": "My First Block World – Pig Rosali"
+    },
+    "4010168297576": {
+      "nr": "10788",
+      "bez": "My First Block World – Rooster Henri"
+    },
+    "4010168297583": {
+      "nr": "10789",
+      "bez": "My First Block World – Sheep Wilma"
+    },
+    "4010168297545": {
+      "nr": "10790",
+      "bez": "My First Block World – Cow Alma"
+    },
+    "4010168297569": {
+      "nr": "10791",
+      "bez": "My First Block World – Chicken Gisela"
+    },
+    "4010168297521": {
+      "nr": "10792",
+      "bez": "My First Block World – Cat Karl"
+    },
+    "4010168297552": {
+      "nr": "10793",
+      "bez": "My First Block World – Dog Gustav"
+    },
+    "4010168293820": {
+      "nr": "10794",
+      "bez": "My First Block World – Dog Hektor"
+    },
+    "4010168297538": {
+      "nr": "10795",
+      "bez": "My First Block World – Cat Karo"
+    },
+    "4010168297507": {
+      "nr": "10796",
+      "bez": "My First Block World – Tractor Thea"
+    },
+    "4010168292120": {
+      "nr": "10797",
+      "bez": "My First Block World – Friend Liz"
+    },
+    "4010168292014": {
+      "nr": "10798",
+      "bez": "My First Block World – Horseback Rider Alex"
+    },
+    "4010168297446": {
+      "nr": "10799",
+      "bez": "My First Block World – Tractor"
+    },
+    "4010168297484": {
+      "nr": "10800",
+      "bez": "My First Block World – Pony Farm"
+    },
+    "4010168297460": {
+      "nr": "10801",
+      "bez": "My First Block World – Pigpen"
+    },
+    "4010168297491": {
+      "nr": "10802",
+      "bez": "My First Block World – Sheep Pasture"
+    },
+    "4010168292045": {
+      "nr": "10803",
+      "bez": "My First Block World – Our Busy Farm"
+    },
+    "4010168297477": {
+      "nr": "10804",
+      "bez": "My First Block World – Chicken Coop"
+    },
+    "4010168297408": {
+      "nr": "10805",
+      "bez": "My First Extra-Large Building Blocks"
+    },
+    "4010168297415": {
+      "nr": "10806",
+      "bez": "Core Shapes Building Blocks"
+    },
+    "4010126007193": {
+      "nr": "10807",
+      "bez": "Kompakt-Licht mit Karabinerhaken und Magnet"
+    },
+    "8434373050485": {
+      "nr": "10808",
+      "bez": "Mini-Puzzle: Pariser Fenster mit schwarzer Katze"
+    },
+    "8434373050676": {
+      "nr": "10809",
+      "bez": "Mini-Puzzle: Weihnachtliches Familienessen"
+    },
+    "8434373050386": {
+      "nr": "10810",
+      "bez": "Mini-Holzpuzzle Französische Buchhandlung"
+    },
+    "8434373050416": {
+      "nr": "10811",
+      "bez": "Mini-Puzzle Bücherregal mit schlafender Katze"
+    },
+    "8434373050515": {
+      "nr": "10812",
+      "bez": "Mini-Puzzle: Pariser Apartment"
+    },
+    "8434373050683": {
+      "nr": "10813",
+      "bez": "Mini-Puzzle: Weihnachtsbuchhandlung"
+    },
+    "8434373050706": {
+      "nr": "10814",
+      "bez": "Mini-Puzzle Weihnachten in Paris"
+    },
+    "8434373050690": {
+      "nr": "10815",
+      "bez": "Mini-Puzzle: Verschneites Häuschen und Weihnachtsbaum"
+    },
+    "8434373050461": {
+      "nr": "10816",
+      "bez": "Mini-Puzzle: Verschneiter weihnachtlicher Marktplatz"
+    },
+    "8434373050478": {
+      "nr": "10817",
+      "bez": "Mini-Puzzle Spanische Weinstube"
+    },
+    "4037684380063": {
+      "nr": "10818",
+      "bez": "2 Wasserhahnfilter m. Außengewinde, ABS+Stahl für Wasserhahn mit Innengewinde"
+    },
+    "4037684382005": {
+      "nr": "10819",
+      "bez": "2 Abflusssiebe für Küche und Bad, ca. Ø 7 cm"
+    },
+    "4037684380032": {
+      "nr": "10820",
+      "bez": "Wassersparer mit Verlängerung"
+    },
+    "4037684380001": {
+      "nr": "10821",
+      "bez": "Wassersparer, 6 cm, Blisterkarte"
+    },
+    "4013307797050": {
+      "nr": "10824",
+      "bez": "Profi Flachpinsel 60mm für alle Farben und Lacke KST-Zwinge"
+    },
+    "4013307797029": {
+      "nr": "10825",
+      "bez": "Profi Flachpinsel 50mm für alle Farben und Lacke KST-Zwinge"
+    },
+    "4013307796992": {
+      "nr": "10826",
+      "bez": "Profi Flachpinsel 30mm für alle Farben und Lacke KST-Zwinge"
+    },
+    "4013307797111": {
+      "nr": "10827",
+      "bez": "Profi Flachpinsel 50 mm für wasserbasierte Lacke feinste Lackierarbeiten"
+    },
+    "4013307797081": {
+      "nr": "10828",
+      "bez": "Profi Flachpinsel 30 mm für wasserbasierte Lacke"
+    },
+    "4013307797449": {
+      "nr": "10829",
+      "bez": "Profi Fassadenpinsel 50 mm rostbeständige Zwinge"
+    },
+    "4013307797470": {
+      "nr": "10830",
+      "bez": "Profi Fassadenpinsel 75 mm rostbeständige Zwinge"
+    }
+  },
+  "articles_mpn": {
+    "hopeg|62927": {
+      "nr": "10011",
+      "bez": "Klemmträger \"Basic\" 2er Pack für Cafehausstange Weiß"
+    },
+    "hopeg|64914": {
+      "nr": "10012",
+      "bez": "Klemmträger \"Basic\" 2er Pack für Vitragestangen Weiß"
+    },
+    "hopeg|117163": {
+      "nr": "10013",
+      "bez": "Vorhangschienen Weiß 1-Lauf 90cm"
+    },
+    "hopeg|117170": {
+      "nr": "10014",
+      "bez": "Vorhangschienen Weiß 1-Lauf 120cm"
+    },
+    "hopeg|117255": {
+      "nr": "10015",
+      "bez": "Rundbogen 1-Lauf, 2er ( Weiß )"
+    },
+    "hopeg|117194": {
+      "nr": "10017",
+      "bez": "Vorhangschienen Weiß 2-Lauf 90cm"
+    },
+    "hopeg|117200": {
+      "nr": "10018",
+      "bez": "Vorhangschienen Weiß 2-Lauf 120cm"
+    },
+    "hopeg|117286": {
+      "nr": "10019",
+      "bez": "Rundbogen, 2-Lauf, 2er ( Weiß )"
+    },
+    "hopeg|117439": {
+      "nr": "10020",
+      "bez": "Seitendeckel 2-Lauf 2er ( Weiß )"
+    },
+    "hopeg|107911": {
+      "nr": "10021",
+      "bez": "Befestigungsset für Vorhangschiene, Schrauben, Dübel"
+    },
+    "hopeg|138595": {
+      "nr": "10022",
+      "bez": "Schleuderstab Acryl 100cm"
+    },
+    "hopeg|106864": {
+      "nr": "10023",
+      "bez": "Schlaufenschalgleiter, 8x ( Weiß )"
+    },
+    "hopeg|106865": {
+      "nr": "10024",
+      "bez": "Schlaufenschalgleiter, 8x ( Transparent )"
+    },
+    "hopeg|118627": {
+      "nr": "10025",
+      "bez": "Klickgleiter für Innenlauf 6-6,5mm 20stk. im Beutel"
+    },
+    "hopeg|799021": {
+      "nr": "10026",
+      "bez": "Gardinenröllchen, 100x weiß"
+    },
+    "hopeg|106873": {
+      "nr": "10027",
+      "bez": "Gardinenröllchen 50er Pack"
+    },
+    "hopeg|103210": {
+      "nr": "10028",
+      "bez": "Vorhang - Gleiter, 11x10mm, 50x weiß"
+    },
+    "hopeg|103203": {
+      "nr": "10029",
+      "bez": "Vorhang - Gleiter, Ø 7mm, 50x weiß"
+    },
+    "hopeg|799121": {
+      "nr": "10030",
+      "bez": "Endfeststeller 6er Pack"
+    },
+    "hopeg|799101": {
+      "nr": "10031",
+      "bez": "Zwischenfeststeller f.Gardinen-Schiene"
+    },
+    "hopeg|119280": {
+      "nr": "10032",
+      "bez": "Stilgarnitur \"Modern\", ausziehbar weiß 115-200cm"
+    },
+    "hopeg|111284": {
+      "nr": "10033",
+      "bez": "Ringe mit Faltenleghaken für Stilgarnituren bis 16mm 20 Teile ( Weiß )"
+    },
+    "hopeg|107782": {
+      "nr": "10034",
+      "bez": "Ringe mit Faltenleghaken, schwarz"
+    },
+    "hopeg|799104": {
+      "nr": "10035",
+      "bez": "Ringe mit Faltenleghaken für Stilgarnituren bis 16mm 20 Teile ( Silber )"
+    },
+    "hopeg|111291": {
+      "nr": "10036",
+      "bez": "Ringe mit Faltenleghaken, weiß"
+    },
+    "hopeg|119235": {
+      "nr": "10037",
+      "bez": "Ringe mit Faltenleghaken, chrom-matt ca. Ø 41x57 mm"
+    },
+    "hopeg|119228": {
+      "nr": "10038",
+      "bez": "Ringe mit Faltenleghaken, schwarz ca. Ø 41x57 mm"
+    },
+    "hopeg|799108": {
+      "nr": "10039",
+      "bez": "Faltenleghaken für Ringe von der 16mm Stilgarnitur, 10x ( Transparent )"
+    },
+    "hopeg|106866": {
+      "nr": "10040",
+      "bez": "Faltenleghaken für Ringe der 28mm Stilgarnitur, 10x ( Transparent )"
+    },
+    "hopeg|111857": {
+      "nr": "10041",
+      "bez": "Faltenlegehaken, Öse 10mm ( Beige )"
+    },
+    "hopeg|111840": {
+      "nr": "10042",
+      "bez": "Faltenleghaken für Ringe von der 28mm Stilgarnitur, 10x ( Weiß )"
+    },
+    "hopeg|106725": {
+      "nr": "10043",
+      "bez": "Cafehausstangen weiß, 50/75 cm"
+    },
+    "hopeg|106726": {
+      "nr": "10044",
+      "bez": "Cafehausstangen weiß, 75/125 cm"
+    },
+    "hopeg|106718": {
+      "nr": "10045",
+      "bez": "Cafehausstangen weiß, 125/225 cm"
+    },
+    "hopeg|123621": {
+      "nr": "10046",
+      "bez": "Cafèhaus-Stangen mit Klemmfixträger Weiß-Ø12mm/55-85cm"
+    },
+    "hopeg|123638": {
+      "nr": "10047",
+      "bez": "Cafèhaus-Stangen mit Klemmfixträger Weiß-Ø12mm/85-135cm"
+    },
+    "hopeg|123645": {
+      "nr": "10048",
+      "bez": "Cafèhaus-Stangen mit Klemmfixträger Weiß-Ø12mm/120-200cm"
+    },
+    "hopeg|117811": {
+      "nr": "10049",
+      "bez": "Ersatzträger f. Cafehausstangen, L 3,5/2,5 cm, 10 Teile, weiß"
+    },
+    "hopeg|105740": {
+      "nr": "10050",
+      "bez": "Klemmstange mit Schraubtechnik 40-60cm ( Weiß )"
+    },
+    "hopeg|105757": {
+      "nr": "10051",
+      "bez": "Klemmstange mit Schraubtechnik 60-90cm ( Weiß )"
+    },
+    "hopeg|105764": {
+      "nr": "10052",
+      "bez": "Klemmstange mit Schraubtechnik 80-120cm ( Weiß )"
+    },
+    "hopeg|121696": {
+      "nr": "10053",
+      "bez": "Vitragestangen 2er, 40/60cm, weiß"
+    },
+    "hopeg|121702": {
+      "nr": "10054",
+      "bez": "Vitragestangen 2er,60/90cm,weiß"
+    },
+    "hopeg|121719": {
+      "nr": "10055",
+      "bez": "Vitragestangen 2er, 80/120cm,weiß"
+    },
+    "hopeg|121726": {
+      "nr": "10056",
+      "bez": "Vitragestange 2er, 100-150cm, weiß"
+    },
+    "hopeg|106707": {
+      "nr": "10057",
+      "bez": "Selbstklebehaken für Vitragestangen, 4er ( Transparent )"
+    },
+    "hopeg|799020": {
+      "nr": "10058",
+      "bez": "Selbstklebehaken für Vitragestangen, 4er ( Weiß )"
+    },
+    "hopeg|106867": {
+      "nr": "10059",
+      "bez": "Selbstklebehaken, 4er ( Chrom Matt )"
+    },
+    "hopeg|117798": {
+      "nr": "10060",
+      "bez": "Selbstklebehaken, 4er ( Braun )"
+    },
+    "hopeg|140970": {
+      "nr": "10061",
+      "bez": "Selbstklebehaken, 4er ( Schwarz )"
+    },
+    "hopeg|140383": {
+      "nr": "10062",
+      "bez": "Raffhaken 2er Pack, weiß"
+    },
+    "hopeg|107812": {
+      "nr": "10063",
+      "bez": "Tür- und Fensterhaken, 2x Transparent"
+    },
+    "hopeg|107805": {
+      "nr": "10064",
+      "bez": "Tür- und Fensterhaken, 2x Weiß"
+    },
+    "hopeg|107799": {
+      "nr": "10065",
+      "bez": "Duschvorhangringe ( Farbe: Transparent )"
+    },
+    "hopeg|111307": {
+      "nr": "10066",
+      "bez": "Duschvorhangringe ( Farbe: Weiß )"
+    },
+    "hopeg|113196": {
+      "nr": "10067",
+      "bez": "Saumband zum Säumen ohne Nähen ca. 5m x 3cm"
+    },
+    "hopeg|113233": {
+      "nr": "10068",
+      "bez": "Klett-/Flauschband selbstklebend 1,5m lang 2cm Weiß"
+    },
+    "hopeg|113240": {
+      "nr": "10069",
+      "bez": "Klett-/Flauschband selbstklebend 1,5m x 2cm Schwarz"
+    },
+    "hopeg|123171": {
+      "nr": "10070",
+      "bez": "Spannstangen 60-90cm Ø16/19mm weiß"
+    },
+    "hopeg|123201": {
+      "nr": "10071",
+      "bez": "Spannstangen 80-125cm Ø16/19mm weiß"
+    },
+    "hopeg|123232": {
+      "nr": "10072",
+      "bez": "Spannstangen 120-210cm Ø16/19mm weiß"
+    },
+    "globalpartner|02177": {
+      "nr": "10151",
+      "bez": "Pokerkarten 2er Set"
+    },
+    "globalpartner|01304": {
+      "nr": "10152",
+      "bez": "Senioren-Rommé-Spielkartenset"
+    },
+    "globalpartner|01529": {
+      "nr": "10154",
+      "bez": "Senioren-Skat-Spielkarten, 2er Pack"
+    },
+    "globalpartner|02940": {
+      "nr": "10156",
+      "bez": "Mandala-Malbuch, 40 Blatt"
+    },
+    "globalpartner|02959": {
+      "nr": "10157",
+      "bez": "Straßenkreide, 5er Pack"
+    },
+    "globalpartner|02920": {
+      "nr": "10158",
+      "bez": "Handtuchhalter, 5er Pack"
+    },
+    "globalpartner|02963": {
+      "nr": "10159",
+      "bez": "Leuchtsterne drei unterschiedliche Größen in einer Packung - 15tlg."
+    },
+    "globalpartner|02881": {
+      "nr": "10160",
+      "bez": "Glas-Trinkhalme 4er Pack + Reinigungsbürste"
+    },
+    "globalpartner|02283": {
+      "nr": "10161",
+      "bez": "Verschluss-Clips 10er Pack"
+    },
+    "globalpartner|01359": {
+      "nr": "10162",
+      "bez": "Montageband, 2mtr."
+    },
+    "globalpartner|10365": {
+      "nr": "10163",
+      "bez": "Gartenabfallsäcke 120ltr., 4er Pack"
+    },
+    "globalpartner|10341": {
+      "nr": "10164",
+      "bez": "Müllbeutel 60ltr, 10er Pack"
+    },
+    "globalpartner|02976": {
+      "nr": "10165",
+      "bez": "Keramik-Küchenmesser"
+    },
+    "globalpartner|02371": {
+      "nr": "10166",
+      "bez": "Senioren-Würfel, 3er Pack"
+    },
+    "globalpartner|01546": {
+      "nr": "10167",
+      "bez": "Senioren Knobel Block A5"
+    },
+    "globalpartner|01091": {
+      "nr": "10168",
+      "bez": "Spielblock für Knobelspiele"
+    },
+    "globalpartner|02530": {
+      "nr": "10169",
+      "bez": "Küchenhaken, 6er Pack"
+    },
+    "globalpartner|02291": {
+      "nr": "10170",
+      "bez": "Kochfeldschaber"
+    },
+    "globalpartner|01913": {
+      "nr": "10171",
+      "bez": "Pfannenwender, 2er Pack"
+    },
+    "globalpartner|02407": {
+      "nr": "10172",
+      "bez": "Pillenbox für 7 Tage - 2x täglich"
+    },
+    "globalpartner|00588": {
+      "nr": "10173",
+      "bez": "Topfuntersetzer Kork"
+    },
+    "globalpartner|02912": {
+      "nr": "10174",
+      "bez": "Natur-Buntstifte 6er Pack"
+    },
+    "globalpartner|02942": {
+      "nr": "10175",
+      "bez": "Jumbo-Dreiecksbuntstifte 3er Pack"
+    },
+    "globalpartner|02295": {
+      "nr": "10176",
+      "bez": "Steckdosensicherung, 4er Pack"
+    },
+    "globalpartner|02812": {
+      "nr": "10177",
+      "bez": "Teleskop-Fliegenklatsche"
+    },
+    "globalpartner|02975": {
+      "nr": "10178",
+      "bez": "Edelstahl-Klebehaken, 3er Pack"
+    },
+    "globalpartner|01558": {
+      "nr": "10179",
+      "bez": "Heftzwecken im 80er Pack"
+    },
+    "globalpartner|02916": {
+      "nr": "10180",
+      "bez": "Zahnbürsten, 3er Set"
+    },
+    "globalpartner|00583": {
+      "nr": "10181",
+      "bez": "Wäschenetz 30x40cm"
+    },
+    "globalpartner|02319": {
+      "nr": "10182",
+      "bez": "Vorhängeschloss, 24mm"
+    },
+    "globalpartner|02320": {
+      "nr": "10183",
+      "bez": "Vorhängeschloss, 30mm"
+    },
+    "globalpartner|01523": {
+      "nr": "10184",
+      "bez": "Microfasertücher, 2er Set"
+    },
+    "humbertbrand|39900": {
+      "nr": "10185",
+      "bez": "Toilettenbürste, weiße Borste Griff 27 cm, Kopf 10 cm"
+    },
+    "humbertbrandt|39905": {
+      "nr": "10186",
+      "bez": "Toilettenbürste mit Randreiniger, weiß, Griff 27cm, Kopf ca. 10 cm"
+    },
+    "humbertbrandt|64002": {
+      "nr": "10187",
+      "bez": "Haushaltsschere 19 cm, Kunststoffgriff, 2 Farben sort."
+    },
+    "humbertbrandt|64292": {
+      "nr": "10188",
+      "bez": "Klebefilm, Klebeband 33 m x 18 mm, mit Abroller"
+    },
+    "globalpartner|02685": {
+      "nr": "10189",
+      "bez": "Mikrofaser-Reinigungsschwamm"
+    },
+    "wilckens|16190001110": {
+      "nr": "10190",
+      "bez": "Renolin Wand & Decken Farbe matt 10 l"
+    },
+    "wilckens|13291022110": {
+      "nr": "10191",
+      "bez": "Renolin Superweiß matt 10 Liter"
+    },
+    "wilckens|13391122110": {
+      "nr": "10192",
+      "bez": "Renolin Fassadenfarbe Weiß matt 10 Liter"
+    },
+    "wilckens|14169100080": {
+      "nr": "10193",
+      "bez": "Feste Farbe weiß 2,5 Liter"
+    },
+    "wilckens|10291100050": {
+      "nr": "10195",
+      "bez": "Renolin Vorstreichfarbe weiß matt 750 ml"
+    },
+    "wilckens|10291100070": {
+      "nr": "10196",
+      "bez": "Renolin Vorstreichfarbe weiß matt 2 Liter"
+    },
+    "wilckens|11091000050": {
+      "nr": "10197",
+      "bez": "Renolin Weißlack hochglänzend 750 ml"
+    },
+    "wilckens|11091000070": {
+      "nr": "10198",
+      "bez": "Renolin Weisslack hochglänzend 2 Liter"
+    },
+    "wilckens|11092101050": {
+      "nr": "10199",
+      "bez": "Renolin Weißlack seidenmatt 750 ml"
+    },
+    "wilckens|11092101070": {
+      "nr": "10200",
+      "bez": "Renolin Weißlack seidenmatt 2 Liter"
+    },
+    "wilckens|12491101050": {
+      "nr": "10201",
+      "bez": "Renolin Weißlack 2in1 seidenmatt 750 ml"
+    },
+    "wilckens|12491101070": {
+      "nr": "10202",
+      "bez": "Renolin Weisslack 2in1 seidenmatt 2 Liter"
+    },
+    "wilckens|12671602090": {
+      "nr": "10204",
+      "bez": "Bodenbeschichtung Flüssig-Kunststoff RAL7016 seidenmatt 5 Liter"
+    },
+    "wilckens|12672200090": {
+      "nr": "10205",
+      "bez": "Bodenbeschichtung Flüssig-Kunststoff RAL7032 seidenmatt 5 Liter"
+    },
+    "wilckens|12673502090": {
+      "nr": "10206",
+      "bez": "Bodenbeschichtung Flüssig-Kunststoff RAL7035 seidenmatt 5 Liter"
+    },
+    "wilckens|17119700090": {
+      "nr": "10207",
+      "bez": "Wilckens PUR-Langzeitlasur Kiefer 5 Liter"
+    },
+    "wilckens|17171600090": {
+      "nr": "10208",
+      "bez": "Wilckens PUR-Langzeitlasur Anthrazitgrau 5 Liter"
+    },
+    "wilckens|17189100090": {
+      "nr": "10209",
+      "bez": "Wilckens PUR-Langzeitlasur Nussbaum 5 Liter"
+    },
+    "wilckens|17189700090": {
+      "nr": "10210",
+      "bez": "Wilckens PUR-Langzeitlasur Palisander 5 Liter"
+    },
+    "wilckens|17189900090": {
+      "nr": "10211",
+      "bez": "Wilckens PUR-Langzeitlasur Teak 5 Liter"
+    },
+    "wilckens|12719702090": {
+      "nr": "10212",
+      "bez": "Dekor Langzeitlasur Kiefer 5 Liter"
+    },
+    "wilckens|12789102090": {
+      "nr": "10213",
+      "bez": "Dekor Langzeitlasur Nussbaum 5 Liter"
+    },
+    "wilckens|12789202090": {
+      "nr": "10214",
+      "bez": "Dekor Langzeitlasur Eiche 5 Liter"
+    },
+    "wilckens|12789702090": {
+      "nr": "10215",
+      "bez": "Dekor Langzeitlasur Palisander 5 Liter"
+    },
+    "wilckens|12789902090": {
+      "nr": "10216",
+      "bez": "Dekor Langzeitlasur Teak 5 Liter"
+    },
+    "wilckens|16681700110": {
+      "nr": "10217",
+      "bez": "B.-Carbolin Lasur Pflanzenölbasis Holzbraun 10 Liter"
+    },
+    "wilckens|13290300011": {
+      "nr": "10218",
+      "bez": "Premium Wandweiss Ausbesserungsfarbe 100 ml"
+    },
+    "wilckens|16930102004": {
+      "nr": "10219",
+      "bez": "Premium Schnell Spachtel Weiß innen 400 g"
+    },
+    "wilckens|16930402004": {
+      "nr": "10220",
+      "bez": "Premium Raufaser Spachtel innen weiß 400 g"
+    },
+    "wilckens|16930502004": {
+      "nr": "10221",
+      "bez": "Premium Holz-Reparaturspachtel innen und außen weiß 400 g"
+    },
+    "wilckens|16910211015": {
+      "nr": "10222",
+      "bez": "MultiGips Füll-&Spachtelmasse außen 1,5 kg"
+    },
+    "wilckens|16600100040": {
+      "nr": "10223",
+      "bez": "Terpentinersatz 500 ml"
+    },
+    "wilckens|16600200040": {
+      "nr": "10224",
+      "bez": "Nitro-Universal-Verdünner 500 ml"
+    },
+    "wilckens|16600300040": {
+      "nr": "10225",
+      "bez": "Pinselreiniger 500 ml"
+    },
+    "wilckens|16602500060": {
+      "nr": "10226",
+      "bez": "Reinigungsbenzin 1 Liter"
+    },
+    "wilckens|16600829060": {
+      "nr": "10227",
+      "bez": "Brennspiritus Till 1 Liter"
+    },
+    "wilckens|16600900060": {
+      "nr": "10228",
+      "bez": "Aceton 1 Liter"
+    },
+    "wilckens|16907311060": {
+      "nr": "10229",
+      "bez": "Leinölfirnis 1 Liter"
+    },
+    "wilckens|16602700060": {
+      "nr": "10230",
+      "bez": "Salzsäure 1 Liter"
+    },
+    "osmawerm|192": {
+      "nr": "10231",
+      "bez": "Lacalut Zahncreme 100ml Aktiv"
+    },
+    "globalpartner|02609": {
+      "nr": "10232",
+      "bez": "Würfelbecher Größe: ca. 6,8cm ø (oben) x 8,8cm hoch"
+    },
+    "globalpartner|02978": {
+      "nr": "10233",
+      "bez": "Haushaltsschere ca. 22cm lang"
+    },
+    "globalpartner|02500": {
+      "nr": "10234",
+      "bez": "Heizkörper-Entlüftungsschlüssel, 2er Pack"
+    },
+    "globalpartner|02954": {
+      "nr": "10235",
+      "bez": "Klebefilm, kristallklar - 3er Pack"
+    },
+    "globalpartner|02986": {
+      "nr": "10236",
+      "bez": "Klebefilmabroller"
+    },
+    "globalpartner|02136": {
+      "nr": "10237",
+      "bez": "Nagelbürste mit Griff"
+    },
+    "globalpartner|02969": {
+      "nr": "10238",
+      "bez": "Spülbürste ca. 23,5cm lang"
+    },
+    "globalpartner|02984": {
+      "nr": "10239",
+      "bez": "Türstopper selbstklebend ca. 6 cm ø, 1 cm hoch"
+    },
+    "globalpartner|02841": {
+      "nr": "10240",
+      "bez": "Klebehaken, 6er Pack Größe: je ca. 2,0 x 2,5 cm"
+    },
+    "globalpartner|02375": {
+      "nr": "10241",
+      "bez": "Klebehaken, verchromt - 3er Pack"
+    },
+    "globalpartner|02010": {
+      "nr": "10242",
+      "bez": "Klebehaken, 2er Set verchromt"
+    },
+    "globalpartner|02255": {
+      "nr": "10243",
+      "bez": "Packschnur, dick 30 Meter"
+    },
+    "globalpartner|02819": {
+      "nr": "10244",
+      "bez": "Trichter ca. 11cm ø, ca. 11,5cm hoch"
+    },
+    "osmawerm|60724": {
+      "nr": "10245",
+      "bez": "Wundverband 100cm atmungsaktiv (4x25cm)x6cm"
+    },
+    "osmawerm|1911": {
+      "nr": "10246",
+      "bez": "Hansastrip Universal 20er Wasserfest"
+    },
+    "osmawerm|1912": {
+      "nr": "10247",
+      "bez": "Hansastrip Universal 40er Wasserfest"
+    },
+    "osmawerm|13759": {
+      "nr": "10248",
+      "bez": "Hello Kitty Set: 20 Pickel-Patches 24er"
+    },
+    "osmawerm|62083": {
+      "nr": "10249",
+      "bez": "Pillen-/ Tablettenbox für 7 Tage 15x3x2cm"
+    },
+    "osmawerm|4906": {
+      "nr": "10250",
+      "bez": "Scholl Hornhautentferner Pflaster 4St."
+    },
+    "osmawerm|4905": {
+      "nr": "10251",
+      "bez": "Scholl Hühneraugenpflaster 4 St"
+    },
+    "osmawerm|18109": {
+      "nr": "10252",
+      "bez": "Wundverb. Wärme Pflaster 19x13cm XXL"
+    },
+    "osmawerm|18249": {
+      "nr": "10253",
+      "bez": "Wundverb. Wärme Pflaster 22x9cm f. Regelschmerzen"
+    },
+    "osmawerm|66594": {
+      "nr": "10254",
+      "bez": "Wundverband 100x6cm Luftdurchlässig"
+    },
+    "osmawerm|62266": {
+      "nr": "10255",
+      "bez": "Wundverband Blasenpflaster & Druckstellenschutz"
+    },
+    "osmawerm|60440": {
+      "nr": "10256",
+      "bez": "Wundverband Kinder 10er Strips Zoo Motive"
+    },
+    "osmawerm|1076": {
+      "nr": "10257",
+      "bez": "Aronal Zahncreme 75ml Normal"
+    },
+    "osmawerm|6374": {
+      "nr": "10258",
+      "bez": "Colgate Zahncreme 75ml Max White Charcoal"
+    },
+    "osmawerm|970": {
+      "nr": "10259",
+      "bez": "Colgate Zahncreme 75ml Sensation White"
+    },
+    "osmawerm|1075": {
+      "nr": "10260",
+      "bez": "Elmex Kinderzahncreme 50ml"
+    },
+    "osmawerm|1078": {
+      "nr": "10261",
+      "bez": "Elmex Zahncreme 75ml normal"
+    },
+    "osmawerm|468": {
+      "nr": "10262",
+      "bez": "Elmex Zahncreme 75ml Professional Karies"
+    },
+    "osmawerm|1073": {
+      "nr": "10263",
+      "bez": "Elmex Zahncreme 75ml Sensitive"
+    },
+    "osmawerm|5594": {
+      "nr": "10264",
+      "bez": "Elmex Zahncreme 75ml Sensitive Sanftes Weiss"
+    },
+    "osmawerm|1071": {
+      "nr": "10265",
+      "bez": "Meridol Zahncreme 75ml"
+    },
+    "osmawerm|5096": {
+      "nr": "10266",
+      "bez": "Odol Med3 Zahncreme 50ml Milchzahn 0-6 Jahre"
+    },
+    "osmawerm|5097": {
+      "nr": "10267",
+      "bez": "Odol Med3 Zahncreme 75ml Juniorzahn 6-13 Jahre"
+    },
+    "osmawerm|63919": {
+      "nr": "10268",
+      "bez": "Zahnbürste Elina Double Color"
+    },
+    "osmawerm|64585": {
+      "nr": "10271",
+      "bez": "Zahnbürste Sence Fresh Super Clean Medium lila"
+    },
+    "osmawerm|62492": {
+      "nr": "10272",
+      "bez": "Zahnseide Sticks Elina 25er 8cm im Zipp-Beutel"
+    },
+    "osmawerm|63608": {
+      "nr": "10273",
+      "bez": "Zahnbürste Elina 1er CleanPlus Sensitive Medium"
+    },
+    "osmawerm|66261": {
+      "nr": "10274",
+      "bez": "Zahnseide Elina Dent 75m gewachst Minzgeschmack"
+    },
+    "osmawerm|64161": {
+      "nr": "10275",
+      "bez": "Dusch Gel Elina med 100ml Hair & Body 2in1"
+    },
+    "osmawerm|60344": {
+      "nr": "10276",
+      "bez": "Elina Aloe Vera Dusch Gel 100ml"
+    },
+    "osmawerm|61471": {
+      "nr": "10277",
+      "bez": "Elina Olive Dusch Gel 100ml"
+    },
+    "osmawerm|60016": {
+      "nr": "10278",
+      "bez": "Elina Olive Dusch Gel 250ml"
+    },
+    "osmawerm|60978": {
+      "nr": "10425",
+      "bez": "3 x Dusch Gel Elina Wellness 250ml Frucht"
+    },
+    "osmawerm|60979": {
+      "nr": "10426",
+      "bez": "3 x Dusch Gel Elina Wellness 250ml for Men"
+    },
+    "osmawerm|60980": {
+      "nr": "10423",
+      "bez": "3 x Dusch Gel Elina Wellness 250ml Ocean"
+    },
+    "osmawerm|60981": {
+      "nr": "10411",
+      "bez": "3 x Dusch Gel Elina Wellness 250ml Sport"
+    },
+    "osmawerm|60983": {
+      "nr": "10427",
+      "bez": "3 x Dusch Gel Elina Wellness 250ml Vital"
+    },
+    "osmawerm|62894": {
+      "nr": "10420",
+      "bez": "3 x Dusch Gel Elina med 250ml Hair & Body 2in1"
+    },
+    "osmawerm|63983": {
+      "nr": "10424",
+      "bez": "3 x Dusch Gel Elina med 250ml Sensitiv"
+    },
+    "osmawerm|41542": {
+      "nr": "10289",
+      "bez": "Kneipp Badekristalle Tiefenenstspannung 60g"
+    },
+    "osmawerm|19370": {
+      "nr": "10290",
+      "bez": "Bad Schaumbad Elina 1000ml Blütenzauber"
+    },
+    "osmawerm|42543": {
+      "nr": "10291",
+      "bez": "Deospray Elina 150ml for men Active Fresh"
+    },
+    "osmawerm|45654": {
+      "nr": "10292",
+      "bez": "Deo-Roller Elina 50ml Unisex Active"
+    },
+    "osmawerm|45655": {
+      "nr": "10293",
+      "bez": "Deo-Roller Elina 50ml for men Cool"
+    },
+    "osmawerm|54505": {
+      "nr": "10294",
+      "bez": "Deo-Roller Elina 50ml for women Sensual Care"
+    },
+    "osmawerm|67708": {
+      "nr": "10295",
+      "bez": "Feuchttücher 20er Elina Baby Aloe Vera 20x21cm"
+    },
+    "osmawerm|52407": {
+      "nr": "10296",
+      "bez": "Dusch Gel Elina Kids 250ml 2in1 Pirateninsel"
+    },
+    "osmawerm|52408": {
+      "nr": "10297",
+      "bez": "Dusch Gel Elina Kids 250ml 2in1 Prinzessin"
+    },
+    "osmawerm|60378": {
+      "nr": "10298",
+      "bez": "Haarbürste Skelett schwarz 21x3x2cm"
+    },
+    "osmawerm|61676": {
+      "nr": "10299",
+      "bez": "Haarbürste Massage Oval 22cm mit Gummigriff"
+    },
+    "osmawerm|68246": {
+      "nr": "10300",
+      "bez": "Badeschwamm Duschknäul 50g farbig sort. 12cm"
+    },
+    "osmawerm|40293": {
+      "nr": "10301",
+      "bez": "Badeschwamm Duschknäul Tierform 10cm 4fach sort."
+    },
+    "osmawerm|60963": {
+      "nr": "10302",
+      "bez": "Zahnputzbecher 9x6,5cm ca. 250ml"
+    },
+    "osmawerm|60808": {
+      "nr": "10303",
+      "bez": "Seifenablage oval aus Gummi 12x8cm"
+    },
+    "osmawerm|67764": {
+      "nr": "10304",
+      "bez": "Spülmittel 500ml CLEAN Zitrone"
+    },
+    "osmawerm|67734": {
+      "nr": "10305",
+      "bez": "Spülmittel 500ml CLEAN original Limette"
+    },
+    "osmawerm|2170": {
+      "nr": "10306",
+      "bez": "Somat Spülmaschinensalz 1,2kg"
+    },
+    "osmawerm|1825": {
+      "nr": "10307",
+      "bez": "Somat Klarspüler mit Extra-Trocken-Effekt 750ml"
+    },
+    "osmawerm|66528": {
+      "nr": "10308",
+      "bez": "Microfaser Wundertuch 30x37cm 2 Farben"
+    },
+    "osmawerm|67464": {
+      "nr": "10309",
+      "bez": "Kehrschaufel und Besen Set 20,5x14cm"
+    },
+    "osmawerm|40316": {
+      "nr": "10310",
+      "bez": "Scheibenabzieher 24cm bicolor farbig sortiert"
+    },
+    "osmawerm|42739": {
+      "nr": "10311",
+      "bez": "WC Tabs Blauspüler 3x50g für Wasserkasten"
+    },
+    "osmawerm|43534": {
+      "nr": "10312",
+      "bez": "Haken S Form Edelstahl-Look 13er a.Karte 3 Größen"
+    },
+    "osmawerm|55361": {
+      "nr": "10313",
+      "bez": "Saughaken 24er Set, 2cm Ø im Blister"
+    },
+    "osmawerm|53750": {
+      "nr": "10314",
+      "bez": "Antirutschmatte 150x30cm 200gsm 3Fb sortiert"
+    },
+    "osmawerm|68620": {
+      "nr": "10315",
+      "bez": "Wäscheklammern 7x0,9cm 24er Natur aus Kiefernholz"
+    },
+    "osmawerm|53813": {
+      "nr": "10316",
+      "bez": "Kabelbinder 100er 4,0x200mm schwarz/weiß sortiert"
+    },
+    "osmawerm|53815": {
+      "nr": "10317",
+      "bez": "Kabelbinder 50er 4,6x350mm schwarz/weiß sort."
+    },
+    "osmawerm|63933": {
+      "nr": "10318",
+      "bez": "Seifenblasen Kugelspiel Pirat 60ml sort.i.Disp"
+    },
+    "osmawerm|63935": {
+      "nr": "10319",
+      "bez": "Seifenblasen Kugelspiel Prinzessin 60ml i.Disp"
+    },
+    "osmawerm|112": {
+      "nr": "10412",
+      "bez": "Nivea Shampoo 250ml 2in1 Pflege Express"
+    },
+    "osmawerm|60489": {
+      "nr": "10321",
+      "bez": "Nivea Dusch 50ml Creme Soft"
+    },
+    "bahama|35833": {
+      "nr": "10322",
+      "bez": "LED Lampe E-14 Kerzenform 6 Watt - kaltweiß (6500 K)"
+    },
+    "bahama|35005": {
+      "nr": "10323",
+      "bez": "Spraybrause mit Schlauch 1,2 m \"CHROM\""
+    },
+    "bahama|35830": {
+      "nr": "10324",
+      "bez": "LED Lampe E-27 Birnenform 9 Watt - kaltweiß (6500 K)"
+    },
+    "bahama|35829": {
+      "nr": "10325",
+      "bez": "LED Lampe E-27 Birnenform 9 Watt - neutralweiß (4000 K)"
+    },
+    "bahama|35828": {
+      "nr": "10326",
+      "bez": "LED Lampe E-27 Birnenform 9 Watt - warmweiß (3000 K)"
+    },
+    "bahama|35831": {
+      "nr": "10327",
+      "bez": "LED Lampe E-14 Kerzenform 6 Watt - warmweiß (3000 K)"
+    },
+    "bahama|35915B": {
+      "nr": "10328",
+      "bez": "LED Lampe E-14 Tropfenform 6 Watt - warmweiß (3000 K)"
+    },
+    "bahama|36312": {
+      "nr": "10329",
+      "bez": "USB Lade-/Datenkabel 1.5m (PREMIUM LINE) - USB zu Lightning (iPhone kompatibel)"
+    },
+    "bahama|36311": {
+      "nr": "10330",
+      "bez": "USB Lade-/Datenkabel 1.5m (PREMIUM LINE) - USB zu USB-C"
+    },
+    "bahama|36318": {
+      "nr": "10331",
+      "bez": "Schnell-Ladeadapter 230V Netzteil mit 1 USB + 1 USB-C Port (BASIC LINE) - 3.0A"
+    },
+    "bahama|36313": {
+      "nr": "10332",
+      "bez": "USB Lade-/Datenkabel 1.5m (PREMIUM LINE) - USB-C zu USB-C"
+    },
+    "bahama|36038": {
+      "nr": "10333",
+      "bez": "Headset In-Ear mit USB-C-Anschluss - (BASIC LINE)"
+    },
+    "bahama|36111": {
+      "nr": "10334",
+      "bez": "KFZ Ladeadapter 12V Netzteil mit 1 USB + 1 USB-C Port (BASIC LINE) - 3.1A"
+    },
+    "bahama|35951": {
+      "nr": "10335",
+      "bez": "Steckdosenleiste 3-fach mit Schalter (TÜV/GS)"
+    },
+    "bahama|36033": {
+      "nr": "10336",
+      "bez": "Steckdosenleiste 3-fach ohne Schalter (TÜV/GS)"
+    },
+    "bahama|36334": {
+      "nr": "10337",
+      "bez": "Kabellose Kopfhörer Bluetooth Headset In-Ear mit Ladecase - (BASIC LINE)"
+    },
+    "bahama|35957": {
+      "nr": "10338",
+      "bez": "Verlängerungskabel Strom - 5m (TÜV/GS)"
+    },
+    "bahama|35955": {
+      "nr": "10339",
+      "bez": "Zwischenstecker 3-fach mit Schalter - Schuko + 2x Euro (TÜV/CE)"
+    },
+    "bahama|35953": {
+      "nr": "10340",
+      "bez": "Steckdosenleiste 8-fach mit Schalter (TÜV/GS)"
+    },
+    "bahama|35956": {
+      "nr": "10341",
+      "bez": "Verlängerungskabel Strom - 3m (TÜV/GS)"
+    },
+    "bahama|36256": {
+      "nr": "10342",
+      "bez": "Aufbewahrungsbox mit integriertem Deckel - 50 Liter - FOLDY -"
+    },
+    "bahama|36253": {
+      "nr": "10343",
+      "bez": "Aufbewahrungsbox mit integriertem Deckel - 33 Liter - FOLDY -"
+    },
+    "bahama|36255": {
+      "nr": "10344",
+      "bez": "Aufbewahrungsbox mit integriertem Deckel - 26 Liter - FOLDY -"
+    },
+    "bahama|36251": {
+      "nr": "10345",
+      "bez": "Aufbewahrungsbox mit integriertem Deckel - 10 Liter - FOLDY -"
+    },
+    "bahama|36205": {
+      "nr": "10346",
+      "bez": "Vorratsbehälter Schüttdose Cerealien Box - 1800 ml - SMART -"
+    },
+    "bahama|36204": {
+      "nr": "10347",
+      "bez": "Vorratsbehälter Schüttdose Cerealien Box - 1250 ml - SMART -"
+    },
+    "bahama|35961": {
+      "nr": "10348",
+      "bez": "LED Strahler GU10 - 5 Watt - kaltweiß (6500 K)"
+    },
+    "bahama|35960": {
+      "nr": "10349",
+      "bez": "LED Strahler GU10 - 5 Watt - neutralweiß (4000 K)"
+    },
+    "bahama|35959": {
+      "nr": "10350",
+      "bez": "LED Strahler GU10 - 5 Watt - warmweiß (3000 K)"
+    },
+    "bahama|36177": {
+      "nr": "10351",
+      "bez": "Batterie Alkaline (1) 6LF22 9V Block-Blister"
+    },
+    "bahama|36173": {
+      "nr": "10352",
+      "bez": "Batterie Alkaline (4) LR03 AAA Micro-Blister"
+    },
+    "bahama|36175": {
+      "nr": "10353",
+      "bez": "Batterie Alkaline (4) LR6 AA Mignon-Blister"
+    },
+    "bahama|36179": {
+      "nr": "10354",
+      "bez": "Batterie Alkaline (5) AG13 Knopfzelle-Blister"
+    },
+    "bahama|36316": {
+      "nr": "10355",
+      "bez": "Batterie Alkaline (5) AG4 Knopfzelle-Blister"
+    },
+    "bahama|36315": {
+      "nr": "10356",
+      "bez": "Batterie Lithium (5) CR2025 Knopfzelle-Blister"
+    },
+    "bahama|36178": {
+      "nr": "10357",
+      "bez": "Batterie Lithium (5) CR2032 Knopfzelle-Blister"
+    },
+    "bahama|36174": {
+      "nr": "10358",
+      "bez": "Batterie Super Heavy Duty (16) R03 AAA Micro-Blister"
+    },
+    "bahama|36176": {
+      "nr": "10359",
+      "bez": "Batterie Super Heavy Duty (16) R6 AA Mignon-Blister"
+    },
+    "zeller|18944": {
+      "nr": "10360",
+      "bez": "Zahnputzbecher \"Zement\", Hellgrau Ca. Ø 7 x 10,2 cm"
+    },
+    "zeller|18987": {
+      "nr": "10361",
+      "bez": "Zahnputzbecher Polyresin Schwarz"
+    },
+    "zeller|18992": {
+      "nr": "10362",
+      "bez": "Zahnputzbecher Keramik Mocca Ca. Ø 8,4 x 10,8 cm"
+    },
+    "zeller|18947": {
+      "nr": "10363",
+      "bez": "Zahnputzbecher Stripes Polyresin Salbei Grün Ca. Ø 8 x 11 cm"
+    },
+    "zeller|18998": {
+      "nr": "10364",
+      "bez": "Zahnputzbecher Keramik Grau Ca. Ø 8,4 x 10,8 cm"
+    },
+    "zeller|18941": {
+      "nr": "10365",
+      "bez": "Zahnputzbecher Keramik Schwarz Ca. Ø 7,7 x 12 cm"
+    },
+    "zeller|18943": {
+      "nr": "10366",
+      "bez": "Seifenspender Zement Hellgrau Ca. Ø 7,2 x 18 cm"
+    },
+    "zeller|18881": {
+      "nr": "10367",
+      "bez": "Zahnputzbecher Polyresin/Kunstleder creme ca. Ø 7,6 x 10 cm"
+    },
+    "zeller|18686": {
+      "nr": "10368",
+      "bez": "Zahnputzbecher Akazie Natur Ca. Ø 7,2 x 11 cm"
+    },
+    "zeller|18945": {
+      "nr": "10369",
+      "bez": "Wc-Bürste Zement Hellgrau Standard"
+    },
+    "zeller|18942": {
+      "nr": "10370",
+      "bez": "Wc-Bürste Keramik Schwarz Standard"
+    },
+    "zeller|18940": {
+      "nr": "10371",
+      "bez": "Seifenspender Keramik Schwarz Ca. Ø 7,7 x 14,4 cm"
+    },
+    "zeller|18946": {
+      "nr": "10372",
+      "bez": "Seifenspender Stripes Polyresin Salbei Grün Ca. Ø 8 x 13,5 cm"
+    },
+    "zeller|18891": {
+      "nr": "10373",
+      "bez": "Seifenspender Dark Stone Polyresin Schwarz Ca. Ø 7,1 x 15,7 cm"
+    },
+    "zeller|18964": {
+      "nr": "10374",
+      "bez": "Kosmetikeimer 3 Liter Metall/Kunststoff Mandel Ca. Ø 17 x 26 cm"
+    },
+    "zeller|18911": {
+      "nr": "10375",
+      "bez": "Wc-Bürste Metall/Bambus/Kunststoff Salbei Standard"
+    },
+    "zeller|18685": {
+      "nr": "10376",
+      "bez": "Seifenspender Akazie/Kunststoff Natur Ca. Ø 7 x 17,5 cm"
+    },
+    "zeller|18966": {
+      "nr": "10377",
+      "bez": "Wc-Bürste Metall/Edelstahl/Kunststoff Mocca Standard"
+    },
+    "zeller|18909": {
+      "nr": "10378",
+      "bez": "Wc-Bürste Metall/Bambus/Kunststoff Schwarz Standard"
+    },
+    "zeller|18907": {
+      "nr": "10379",
+      "bez": "Wc-Bürste Metall/Bambus/Kunststoff Weiß Standard"
+    },
+    "zeller|18925": {
+      "nr": "10380",
+      "bez": "Seifenspender Bambus Natur Ca. 10 x 5,6 x 15,4 cm"
+    },
+    "zeller|18687": {
+      "nr": "10381",
+      "bez": "Wc-Bürste Akazie/Kunststoff Standard"
+    },
+    "zeller|18908": {
+      "nr": "10382",
+      "bez": "Kosmetikeimer 3 Ltr Metall/Bambus/Kunststoff Weiß Ca. Ø 16,8 x 24 cm"
+    },
+    "zeller|18965": {
+      "nr": "10383",
+      "bez": "Kosmetikeimer 3 Liter, Metall/Kunststoff Grau Ca. Ø 17 x 26 cm"
+    },
+    "zeller|18566": {
+      "nr": "10384",
+      "bez": "Kosmetikeimer Walnuss 3 ltr Metall/Kunststoff ca. Ø 17 x 25,2 cm"
+    },
+    "zeller|18561": {
+      "nr": "10385",
+      "bez": "Kosmetikeimer Bambus 3 Ltr Metall/Edelstahl Dekor Ca. Ø 16,5 x 26,5 cm"
+    },
+    "zeller|18212": {
+      "nr": "10386",
+      "bez": "Kosmetikeimer 3 Ltr Metall/Edelstahl/Kunststoff Schwarz Ca. Ø 17 x 26 cm"
+    },
+    "zeller|18948": {
+      "nr": "10387",
+      "bez": "Wc-Bürste Stripes Polyresin Salbei Standard"
+    },
+    "zeller|18893": {
+      "nr": "10388",
+      "bez": "Wc-Bürste Dark Stone Polyresin Schwarz Standard"
+    },
+    "zeller|18892": {
+      "nr": "10389",
+      "bez": "Zahnputzbecher Dark Stone Polyresin Schwarz Ca. Ø 7,7 x 8,8 cm"
+    },
+    "zeller|18926": {
+      "nr": "10390",
+      "bez": "Zahnputzbecher Bambus Natur Ca. 7 x 7 x 11,4 cm"
+    },
+    "zeller|18927": {
+      "nr": "10391",
+      "bez": "Wc-Bürste Bambus Standard"
+    },
+    "zeller|18705": {
+      "nr": "10392",
+      "bez": "Wc-Rollenhalter Metall Weiß Ca. Ø 13 x 34,5 cm"
+    },
+    "zeller|24856": {
+      "nr": "10393",
+      "bez": "Handtuchhaken-Set 2-Tlg Edelstahl Silber Ca. 4 x 5 x 6 cm"
+    },
+    "zeller|13897": {
+      "nr": "10394",
+      "bez": "Türhängeleiste 6-Er Metall Verchromt Silber Ca. 51 x 8 x 20,5 cm"
+    },
+    "zeller|18912": {
+      "nr": "10395",
+      "bez": "Kosmetikeimer 3 Ltr Metall/Bambus/Kunststoff Salbei Ca. Ø 16,8 x 24 cm"
+    },
+    "zeller|18910": {
+      "nr": "10396",
+      "bez": "Kosmetikeimer 3 Ltr Metall/Bambus/Kunststoff Schwarz Ca. Ø 16,8 x 24 cm"
+    },
+    "zeller|18979": {
+      "nr": "10397",
+      "bez": "WC-Garnitur Metall/Kunststoff greige Standard"
+    },
+    "zeller|18970": {
+      "nr": "10398",
+      "bez": "Wc-Garnitur Metall Schwarz Ca. 20 x 20 x 70 cm"
+    },
+    "zeller|18973": {
+      "nr": "10399",
+      "bez": "Wc-Garnitur Metall Grau Ca. Ø 22 x 63 cm"
+    },
+    "r3|SKU1097": {
+      "nr": "10400",
+      "bez": "Gnom Beige 14 cm"
+    },
+    "r3|SKU208": {
+      "nr": "10401",
+      "bez": "Kürbis-Kerzenhalter Beige"
+    },
+    "r3|SKU187": {
+      "nr": "10402",
+      "bez": "Kerzenhalter Lunar Beige"
+    },
+    "r3|SKU992": {
+      "nr": "10403",
+      "bez": "Rentier Beige 23 cm"
+    },
+    "r3|SKU2057": {
+      "nr": "10404",
+      "bez": "Rentier mattes Rot 23 cm"
+    },
+    "r3|SKU1064": {
+      "nr": "10405",
+      "bez": "Nussknacker Khaki-Grün 22 cm"
+    },
+    "r3|SKU2059": {
+      "nr": "10406",
+      "bez": "Nussknacker mattes Rot 22 cm gestreift"
+    },
+    "r3|SKU926": {
+      "nr": "10407",
+      "bez": "Lund Khaki-Grün 18 cm"
+    },
+    "r3|SKU920": {
+      "nr": "10408",
+      "bez": "Lund Beige 18 cm"
+    },
+    "r3|SKU987": {
+      "nr": "10409",
+      "bez": "Weihnachtsmann Standard"
+    },
+    "r3|SKU14781": {
+      "nr": "10410",
+      "bez": "Schneemann Standard"
+    },
+    "osmawerm|10421": {
+      "nr": "10421",
+      "bez": "3 x Elina Olive Dusch Gel 250ml"
+    },
+    "haba|70019": {
+      "nr": "10786",
+      "bez": "My First Block World – Horse Paul"
+    },
+    "haba|70015": {
+      "nr": "10437",
+      "bez": "Badebuch Schwimmente"
+    },
+    "wilckens|70015": {
+      "nr": "10628",
+      "bez": "MultiGips-Blitzzement 1,5kg"
+    },
+    "wilckens|70014": {
+      "nr": "10541",
+      "bez": "Wilckens Buntlack 2in1 RAL9005 Tiefschwarz seidenmatt 750ml"
+    },
+    "pure|70020": {
+      "nr": "10739",
+      "bez": "3in1 Dusch-Fluff 'Almond in Noël: Mandelmilch, Tonkabohne & Safran' 250 gr"
+    },
+    "pica|70021": {
+      "nr": "10726",
+      "bez": "Pica 8080/SB GEL Signalmarker WEIß 8 mm"
+    },
+    "pure|70022": {
+      "nr": "10728",
+      "bez": "3in1 Dusch-Fluff 'Anti Unreinheiten' 250 gr"
+    },
+    "prona|70022": {
+      "nr": "10784",
+      "bez": "A4 Ringbuch “Little Flowers”"
+    },
+    "filmer|70023": {
+      "nr": "10807",
+      "bez": "Kompakt-Licht mit Karabinerhaken und Magnet"
+    },
+    "bywood|70024": {
+      "nr": "10817",
+      "bez": "Mini-Puzzle Spanische Weinstube"
+    },
+    "humbert|70013": {
+      "nr": "10821",
+      "bez": "Wassersparer, 6 cm, Blisterkarte"
+    },
+    "dippy|70025": {
+      "nr": "10822",
+      "bez": "Dippy - Kerze mehrfarbig"
+    },
+    "nord|70026": {
+      "nr": "10823",
+      "bez": "Nordtrice - Kerze mehrfarbig"
+    },
+    "ciret|70027": {
+      "nr": "10830",
+      "bez": "Profi Fassadenpinsel 75 mm rostbeständige Zwinge"
+    },
+    "globalpartner|70012": {
+      "nr": "10835",
+      "bez": "48x Heftzwecken im 80er Pack"
+    }
+  },
+  "max_bp_nr": 70027,
+  "max_art_nr": 10835
+}

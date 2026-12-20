@@ -1,0 +1,27 @@
+# Trelawney / MerQonn – Masterplan
+Stand: 20.12.2026
+
+> **Arbeitsregel:** Maximal **1 aktives Motor-Projekt** (Ebene 1) + **1 aktives Nebenprojekt** (Ebene 2/3). Alles andere bleibt sauber geparkt.
+
+## Ebene 1 – Der Motor (Handel, Umsatz & Datenfundament)
+| Projekt | Ordner | Status | Nächster Meilenstein |
+| :--- | :--- | :--- | :--- |
+| **Trelawney Hub** | `hub/` | Aktiv (Port 8000) | Zentrale App-Steuerung |
+| **Lieferanten- & Artikel-Importer** | `apps/importer/` | Aktiv (Port 5001) | Import-Regeln härten, Interbosch Restbilder & SQLite-Diff |
+| **MerQonn Fotostudio** | `apps/fotostudio/` | Aktiv (Port 5000) | Feintest Schritt 4 & 5 (`#10833`), eBay-CSV & 1&1-Upload |
+| **eBay-Ausbau** | `projekte/01_handel/ebay_ausbau/` | **Nächster Fokus** | Angebote mit Fotostudio/Interbosch strukturiert ausbauen |
+| **Verkaufskonzept Weiterverkaufspreis** | `projekte/01_handel/weiterverkaufspreis/` | Geplant (kurzfristig) | Geschäftslogik & flour-Feld `Individualfeld: Weiterverkaufspreis` |
+
+## Ebene 2 – Eigene Plattform (mittelfristig, nutzt Ebene 1)
+| Projekt | Ordner | Status | Nächster Meilenstein |
+| :--- | :--- | :--- | :--- |
+| **Eigener Online-Shop** | `projekte/02_plattform/eigener_shop/` | Geparkt | Ablösung von eBay auf Basis sauberer flour-Daten |
+| **3D-Online-Shop (Shutterbrille)** | `projekte/02_plattform/3d_shop_shutter/` | Geparkt | Ausbaustufe WebGL/Stereoskopie |
+| **Mitbestimmungsverfahren (Zufallsauswahl)** | `projekte/02_plattform/mitbestimmung/` | Geparkt | Konzept & Prototyp als eigenständiges Web-Modul |
+
+## Ebene 3 – F&E-Labor (unabhängige Inkubator-Projekte)
+| Projekt | Ordner | Status | Nächster Meilenstein |
+| :--- | :--- | :--- | :--- |
+| **Modulares Straßensystem (Blender)** | `projekte/03_labor/blender_strassensystem/` | Geparkt | Parametrisches Blender-Skript → 3D-Druck → Spritzguss |
+| **RGB-Farbmischanlage (Handy-Steuerung)** | `projekte/03_labor/farbmischanlage_rgb/` | Geparkt | Architektur, Hardware-Konzept & Steuerungs-Mockup |
+| **Schlüsselerkennung** | `projekte/03_labor/schluesselerkennung/` | Geparkt | Erkennungsverfahren & Testaufbau |
