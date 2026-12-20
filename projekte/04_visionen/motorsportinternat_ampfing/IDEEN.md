@@ -1,5 +1,7 @@
 # Motorsportinternat Ampfing – Ideen-Parkplatz
 
-- Kombination aus Fahrer-Ausbildung UND Berufsfeldern rund um den Motorsport (Telemetrie, Renningenieur, Mechanik, Medien, Sponsoring) als doppelter Boden für Eltern und Schüler.
-- Ferien-Camps / Schnupperwochen als erste Vorstufe und Testlauf vor dem regulären Schulbetrieb.
-- Netzwerk aus ehemaligen Rennfahrern, Ingenieuren und regionalen Unternehmen als Kuratorium / Beirat.
+- **KI- & 3D-Labor direkt an der Strecke:** Schüler trainieren KI-Modelle mit echten eigenen Kart-Telemetriedaten und bauen digitale 3D-Zwillinge der Strecke/Fahrzeuge für den Simulator.
+- **Industrie-Stipendien:** BMW, Audi oder Zulieferer finanzieren Internatsplätze für hochbegabte MINT-/Motorsport-Talente und sichern sich früh Kontakt zu künftigen KI-/3D-Ingenieuren.
+- **Doppelter Boden für Eltern & Schirmherren:** Ausbildung deckt Fahrer-Karriere UND Zukunftsberufe (KI-Entwicklung, 3D-Simulation, Renningenieur, Telemetrie, Motorsport-Management) ab.
+- **Ferien-Camps („Kart + KI/3D-Coding“):** Schnupperwochen in Ampfing als öffentlichkeitswirksamer Pilot noch vor dem ersten regulären Schuljahr.
+- **Beirat / Kuratorium:** Verbindung aus bekannten Rennfahrerfamilien, Vertretern der Automobilindustrie und Bildungsexperten.
