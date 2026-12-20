@@ -21,10 +21,20 @@ resolve_dir() {
     farbe|farbmischer) echo "$BASE/projekte/03_labor/farbmischanlage_rgb" ;;
     schluessel) echo "$BASE/projekte/03_labor/schluesselerkennung" ;;
     *)
-      if [ -d "$BASE/$1" ]; then echo "$BASE/$1"; else
+      if [ -d "$BASE/$1" ]; then
+        echo "$BASE/$1"
+      else
+        found=""
+        for cand in "$BASE"/projekte/*/"$1" "$BASE"/apps/"$1"; do
+          if [ -d "$cand" ]; then found="$cand"; break; fi
+        done
+        if [ -n "$found" ]; then
+          echo "$found"
+        else
         echo "Unbekanntes Projekt: $1" >&2
         echo "Verfügbar: uebersicht, hub, importer, fotostudio, ebay, weiterverkauf, shop, 3d, mitbestimmung, blender, farbe, schluessel" >&2
         exit 1
+        fi
       fi ;;
   esac
 }

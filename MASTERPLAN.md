@@ -25,3 +25,8 @@ Stand: 20.12.2026
 | **Modulares Straßensystem (Blender)** | `projekte/03_labor/blender_strassensystem/` | Geparkt | Parametrisches Blender-Skript → 3D-Druck → Spritzguss |
 | **RGB-Farbmischanlage (Handy-Steuerung)** | `projekte/03_labor/farbmischanlage_rgb/` | Geparkt | Architektur, Hardware-Konzept & Steuerungs-Mockup |
 | **Schlüsselerkennung** | `projekte/03_labor/schluesselerkennung/` | Geparkt | Erkennungsverfahren & Testaufbau |
+
+## Ebene 4 – Eigene Visionen & Unternehmungen (unabhängig vom Hub)
+| Projekt | Ordner | Status | Nächster Meilenstein |
+| :--- | :--- | :--- | :--- |
+| **Motorsportinternat Ampfing** | `projekte/04_visionen/motorsportinternat_ampfing/` | Geparkt | 1-Seiten-Exposé für Unterstützer & Schulpartner |
