@@ -21,3 +21,8 @@ In genau dieser Kombination (reines Motorsportinternat + IB + KI-/3D-Schwerpunkt
 ## Feste Regeln & Entscheidungen
 - Eigene Ebene 4 („Eigene Visionen & Unternehmungen“) – organisatorisch klar getrennt vom Trelawney-Handels-Hub.
 - Alle Konzepte, Partnerstrategien und Exposé-Bausteine liegen versioniert in diesem Ordner (vertrauliche Kontaktdaten und Verträge separat außerhalb von Git halten).
+
+## Zeitplan & pragmatischer Start
+- **Genehmigungs-Takt:** Einsendeschluss für ein neues Schuljahr ist jeweils **Ende Mai** für einen Start im **September**.
+- **Übergangslösung Gebäude:** Start ist auch in hochwertigen **Wohn-/Schulcontainern (Modulbau)** möglich, bis ein festes Gebäude gefunden oder gebaut ist (minimiert Startkapital und Zeitverlust).
+- **Priorität:** Zuerst stabilen Umsatz über Ebene 1 (Fotostudio & eBay) aufbauen, danach voller Fokus auf das Exposé und die Partnergespräche.
