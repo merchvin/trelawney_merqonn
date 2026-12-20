@@ -15,10 +15,61 @@ import gemini_studio
 import uploader
 
 
+DEFAULT_GPSR_MANUFACTURERS = {
+    "filmer": {
+        "label": "Filmer (Diedrich Filmer GmbH)",
+        "supplier_nrs": ["70023"],
+        "match_brands": ["filmer", "diedrich filmer"],
+        "name": "Diedrich Filmer GmbH",
+        "address1": "Jeringhaver Gast 5",
+        "address2": "",
+        "postal_code": "26316",
+        "city": "Varel",
+        "country": "DE",
+        "phone": "+49 4451 12090",
+        "email": "info@filmer.de",
+        "contact_url": "https://www.filmer.de",
+        "responsible_person": {},
+    },
+    "bgs": {
+        "label": "BGS technic (BGS technic KG)",
+        "supplier_nrs": ["70028"],
+        "match_brands": ["bgs", "bgs technic", "kraftmann"],
+        "name": "BGS technic KG",
+        "address1": "Bandwirkerstr. 3",
+        "address2": "",
+        "postal_code": "42929",
+        "city": "Wermelskirchen",
+        "country": "DE",
+        "phone": "+49 2196 720480",
+        "email": "mail@bgs-technic.de",
+        "contact_url": "https://www.bgstechnic.com",
+        "responsible_person": {},
+    },
+    "interbosch": {
+        "label": "Interbosch / Benson (INTERBOSCH B.V.)",
+        "supplier_nrs": ["70029"],
+        "match_brands": ["interbosch", "benson", "stahlex", "höfftech", "hofftech"],
+        "name": "INTERBOSCH B.V.",
+        "address1": "Toermalijnstraat 11",
+        "address2": "",
+        "postal_code": "1812 RL",
+        "city": "Alkmaar",
+        "country": "NL",
+        "phone": "+31 72 540 5024",
+        "email": "info@interbosch.nl",
+        "contact_url": "https://interbosch.nl",
+        "responsible_person": {},
+    },
+}
+
+
 def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD_CONFIG_PATH):
     GEMINI_CFG_PATH = CONFIG_DIR / "gemini_config.json"
     EBAY_CFG_PATH = CONFIG_DIR / "ebay_export.json"
+    GPSR_CFG_PATH = CONFIG_DIR / "gpsr_hersteller.json"
     gemini_studio.CONFIG_PATH = GEMINI_CFG_PATH
+    gemini_studio.FLOUR_CSV_PATH = FLOUR_CSV
 
     def _clean_id(raw):
         return re.sub(r"[^a-zA-Z0-9_-]", "", str(raw or "").strip())
@@ -49,6 +100,39 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         (d / "meta.json").write_text(json.dumps(cur, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return cur
 
+    def _load_gpsr_profiles():
+        if not GPSR_CFG_PATH.exists():
+            GPSR_CFG_PATH.parent.mkdir(parents=True, exist_ok=True)
+            GPSR_CFG_PATH.write_text(
+                json.dumps(DEFAULT_GPSR_MANUFACTURERS, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            return dict(DEFAULT_GPSR_MANUFACTURERS)
+        try:
+            data = json.loads(GPSR_CFG_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+        return dict(DEFAULT_GPSR_MANUFACTURERS)
+
+    def _match_gpsr_key(hersteller="", lieferant_nr="", profiles=None):
+        profiles = profiles if profiles is not None else _load_gpsr_profiles()
+        lnr = str(lieferant_nr or "").strip()
+        brand = str(hersteller or "").strip().lower()
+        if lnr:
+            for key, prof in profiles.items():
+                if lnr in [str(x).strip() for x in (prof.get("supplier_nrs") or [])]:
+                    return key
+        if brand:
+            for key, prof in profiles.items():
+                if key.lower() == brand or brand in str(prof.get("name") or "").lower():
+                    return key
+                for mb in (prof.get("match_brands") or []):
+                    if mb.lower() in brand:
+                        return key
+        return ""
+
     def _load_flour_map():
         by_nr = {}
         if not FLOUR_CSV.exists():
@@ -66,10 +150,24 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         base_nr = (row.get("Bundle Artikelnummer: 0") or "").strip()
         base_row = by_nr.get(base_nr) or {} if base_nr else {}
         basis_ean = (base_row.get("EAN") or row.get("EAN") or "").strip()
-        vk = (row.get("VK Brutto") or row.get("Verkaufspreis") or row.get("Preis") or "").strip()
+        vk = (
+            row.get("Preis: Endkundenpreis")
+            or row.get("VK Brutto")
+            or row.get("Verkaufspreis")
+            or row.get("Preis")
+            or ""
+        ).strip()
+        hersteller = (row.get("Hersteller") or base_row.get("Hersteller") or "").strip()
+        herstellernummer = (row.get("Herstellernummer") or base_row.get("Herstellernummer") or "").strip()
+        lieferant_nr = (row.get("Einkauf Lieferant Nummer 0") or base_row.get("Einkauf Lieferant Nummer 0") or "").strip()
         return {
             "artikel_nr": art_nr,
             "bezeichnung": (row.get("Bezeichnung") or "").strip(),
+            "hersteller": hersteller,
+            "herstellernummer": herstellernummer,
+            "lieferant_nr": lieferant_nr,
+            "langtext": (row.get("Langtext") or "").strip(),
+            "bild0": (row.get("Bild 0") or "").strip(),
             "bundle_menge": (row.get("Bundle Menge: 0") or "").strip(),
             "basis_nr": base_nr,
             "basis_ean": basis_ean,
@@ -97,18 +195,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         return cfg
 
     def _generate_copy_ollama(cfg, info, extra_notes=""):
-        prompt = (
-            "Erstelle eine verkaufsstarke deutsche eBay.de-Artikelbeschreibung fuer ein Bundle-Angebot.\n"
-            f"Bezeichnung: {info.get('bezeichnung') or '-'}\n"
-            f"Bundle-Menge: {info.get('bundle_menge') or '-'}\n"
-            f"Preis brutto: {info.get('vk_brutto') or '-'} EUR\n"
-            f"Zusatzhinweise: {extra_notes or '-'}\n\n"
-            "Antworte AUSSCHLIESSLICH als gueltiges JSON mit den Schluesseln: "
-            '"titel" (max 80 Zeichen, mit Menge), "html" (nur <h3>, <p>, <ul>, <li>, <b>, <hr>, '
-            "KEIN Hersteller, KEINE Herstellernummer, kurzer Hinweis auf versicherten Hermes-Versand), "
-            '"ebay_kategorie" (numerische eBay.de Kategorie-ID als String), '
-            '"ebay_merkmale" (Semikolon-getrennt Key=Wert ohne Hersteller/MPN).'
-        )
+        prompt = gemini_studio.build_listing_prompt(info, extra_notes)
         url = cfg["ollama_url"].rstrip("/") + "/api/generate"
         body = json.dumps({
             "model": cfg["ollama_model"],
@@ -126,6 +213,33 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
             "ebay_kategorie": str(parsed.get("ebay_kategorie") or "").strip(),
             "ebay_merkmale": str(parsed.get("ebay_merkmale") or "").strip(),
         }
+
+    @app.route("/api/settings/gpsr", methods=["GET", "POST"])
+    def api_settings_gpsr():
+        if request.method == "GET":
+            return jsonify({"success": True, "profiles": _load_gpsr_profiles()})
+        b = request.get_json(silent=True) or {}
+        key = re.sub(r"[^a-z0-9_-]", "", str(b.get("key") or "").strip().lower())
+        if not key:
+            return jsonify({"success": False, "error": "Profil-Schluessel fehlt."}), 400
+        profiles = _load_gpsr_profiles()
+        profiles[key] = {
+            "label": str(b.get("label") or b.get("name") or key).strip(),
+            "supplier_nrs": [s.strip() for s in str(b.get("supplier_nrs") or "").split(",") if s.strip()],
+            "match_brands": [s.strip().lower() for s in str(b.get("match_brands") or "").split(",") if s.strip()],
+            "name": str(b.get("name") or "").strip(),
+            "address1": str(b.get("address1") or "").strip(),
+            "address2": str(b.get("address2") or "").strip(),
+            "postal_code": str(b.get("postal_code") or "").strip(),
+            "city": str(b.get("city") or "").strip(),
+            "country": str(b.get("country") or "DE").strip().upper(),
+            "phone": str(b.get("phone") or "").strip(),
+            "email": str(b.get("email") or "").strip(),
+            "contact_url": str(b.get("contact_url") or "").strip(),
+            "responsible_person": b.get("responsible_person") if isinstance(b.get("responsible_person"), dict) else {},
+        }
+        GPSR_CFG_PATH.write_text(json.dumps(profiles, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return jsonify({"success": True, "profiles": profiles})
 
     @app.route("/api/settings/ai", methods=["GET", "POST"])
     def api_settings_ai():
@@ -165,14 +279,25 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         if not art_nr:
             return jsonify({"success": False, "error": "Artikel-Nr. fehlt."}), 400
         if request.method == "GET":
+            meta = _load_meta(art_nr)
+            fl = _flour_info(art_nr)
+            profiles = _load_gpsr_profiles()
+            auto_gpsr = meta.get("gpsr_key") or _match_gpsr_key(
+                meta.get("marke") or fl["hersteller"], fl["lieferant_nr"], profiles
+            )
             return jsonify({
                 "success": True,
-                "meta": _load_meta(art_nr),
-                "flour": _flour_info(art_nr),
+                "meta": meta,
+                "flour": fl,
                 "images": _article_images(art_nr),
+                "gpsr_profiles": profiles,
+                "suggested_gpsr_key": auto_gpsr,
             })
         b = request.get_json(silent=True) or {}
-        allowed = ("titel", "html", "ebay_kategorie", "ebay_merkmale", "vk_brutto", "extra_notes")
+        allowed = (
+            "titel", "html", "ebay_kategorie", "ebay_merkmale",
+            "vk_brutto", "extra_notes", "marke", "herstellernummer", "gpsr_key",
+        )
         patch = {k: str(b[k]).strip() for k in allowed if k in b}
         if "titel" in patch:
             patch["titel"] = patch["titel"][:80]
@@ -189,19 +314,24 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         info = _flour_info(art_nr)
         if b.get("vk_brutto"):
             info["vk_brutto"] = str(b["vk_brutto"]).strip()
+        if b.get("marke"):
+            info["hersteller"] = str(b["marke"]).strip()
+        if b.get("herstellernummer"):
+            info["herstellernummer"] = str(b["herstellernummer"]).strip()
         cfg = _load_ai_cfg()
         try:
             if cfg.get("text_provider") == "ollama":
                 res = _generate_copy_ollama(cfg, info, extra_notes)
             else:
                 imgs = _article_images(art_nr)
-                if not imgs:
-                    return jsonify({"success": False, "error": "Bitte zuerst mindestens das Hauptfoto (01.webp) speichern."}), 400
-                img_path = ARTICLES_DIR / art_nr / imgs[0]
-                buf = io.BytesIO()
-                Image.open(img_path).convert("RGB").save(buf, format="JPEG", quality=88)
+                img_bytes = None
+                if imgs:
+                    img_path = ARTICLES_DIR / art_nr / imgs[0]
+                    buf = io.BytesIO()
+                    Image.open(img_path).convert("RGB").save(buf, format="JPEG", quality=88)
+                    img_bytes = buf.getvalue()
                 res = gemini_studio.generate_listing_copy(
-                    buf.getvalue(),
+                    img_bytes=img_bytes,
                     mime_type="image/jpeg",
                     article_info=info,
                     extra_notes=extra_notes,
@@ -213,6 +343,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     @app.route("/api/batch/articles")
     def api_batch_articles():
         by_nr = _load_flour_map()
+        profiles = _load_gpsr_profiles()
         items = []
         if ARTICLES_DIR.exists():
             for d in sorted(ARTICLES_DIR.iterdir()):
@@ -222,9 +353,15 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
                 imgs = _article_images(art_nr)
                 meta = _load_meta(art_nr)
                 fl = _flour_info(art_nr, by_nr)
+                marke = (meta.get("marke") or fl["hersteller"] or "").strip()
+                gpsr_key = meta.get("gpsr_key") or _match_gpsr_key(marke, fl["lieferant_nr"], profiles)
+                gpsr_ok = bool(gpsr_key and gpsr_key in profiles and profiles[gpsr_key].get("name"))
                 items.append({
                     "artikel_nr": art_nr,
                     "bezeichnung": fl["bezeichnung"],
+                    "marke": marke,
+                    "gpsr_key": gpsr_key,
+                    "gpsr_ok": gpsr_ok,
                     "bundle_menge": fl["bundle_menge"],
                     "basis_ean": fl["basis_ean"],
                     "vk_brutto": meta.get("vk_brutto") or fl["vk_brutto"],
@@ -252,9 +389,14 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
                 results.append({"artikel_nr": art_nr, "ok": False, "msg": "Keine Fotos vorhanden"})
                 continue
             try:
-                uploader.upload_article_folder(str(art_dir), UPLOAD_CONFIG_PATH)
-                _save_meta(art_nr, {"uploaded_1und1_at": now})
-                results.append({"artikel_nr": art_nr, "ok": True, "msg": "Hochgeladen"})
+                res = uploader.upload_article_folder(
+                    art_nr, save_dir=str(ARTICLES_DIR), config_path=UPLOAD_CONFIG_PATH
+                )
+                if res.get("success"):
+                    _save_meta(art_nr, {"uploaded_1und1_at": now})
+                    results.append({"artikel_nr": art_nr, "ok": True, "msg": res.get("message", "Hochgeladen")})
+                else:
+                    results.append({"artikel_nr": art_nr, "ok": False, "msg": res.get("error", "Upload fehlgeschlagen")})
             except Exception as exc:
                 results.append({"artikel_nr": art_nr, "ok": False, "msg": str(exc)})
         ok_cnt = sum(1 for r in results if r["ok"])
@@ -268,58 +410,127 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
             return jsonify({"success": False, "error": "Keine Artikel ausgewählt."}), 400
         cfg = json.loads(EBAY_CFG_PATH.read_text(encoding="utf-8")) if EBAY_CFG_PATH.exists() else {}
         by_nr = _load_flour_map()
+        profiles = _load_gpsr_profiles()
 
         rows_data, all_spec_keys, parsed_specs = [], [], []
+        any_resp_person = False
         now = datetime.now().strftime("%d.%m.%Y %H:%M")
         for art_nr in art_list:
             meta = _load_meta(art_nr)
             fl = _flour_info(art_nr, by_nr)
             imgs = _article_images(art_nr)
+            marke = (meta.get("marke") or fl["hersteller"] or "").strip()
+            mpn = (meta.get("herstellernummer") or fl["herstellernummer"] or "").strip()
+
             specs = {}
             for part in (meta.get("ebay_merkmale") or "").split(";"):
                 if "=" in part:
                     k, v = part.split("=", 1)
                     k, v = k.strip(), v.strip()
-                    if k and v and k.lower() not in ("hersteller", "marke", "mpn", "herstellernummer"):
+                    if k and v:
+                        if k.lower() == "hersteller":
+                            k = "Marke"
                         specs[k] = v
-                        if k not in all_spec_keys:
-                            all_spec_keys.append(k)
+            if marke and not any(k.lower() == "marke" for k in specs):
+                specs = {"Marke": marke, **specs}
+            if mpn and not any(k.lower() in ("herstellernummer", "mpn") for k in specs):
+                specs["Herstellernummer"] = mpn
+
+            for k in specs:
+                if k not in all_spec_keys:
+                    all_spec_keys.append(k)
             parsed_specs.append(specs)
+
+            gpsr_key = meta.get("gpsr_key") or _match_gpsr_key(marke, fl["lieferant_nr"], profiles)
+            gpsr = profiles.get(gpsr_key, {}) if gpsr_key else {}
+            rp = gpsr.get("responsible_person") or {}
+            if rp.get("name"):
+                any_resp_person = True
+
+            clean_html = re.sub(r"\s*\r?\n\s*", " ", meta.get("html") or "").strip()
             rows_data.append({
                 "artikel_nr": art_nr,
                 "titel": (meta.get("titel") or fl["bezeichnung"])[:80],
-                "html": meta.get("html") or "",
+                "html": clean_html,
                 "ebay_kategorie": meta.get("ebay_kategorie") or "",
                 "vk_brutto": meta.get("vk_brutto") or fl["vk_brutto"] or "",
                 "basis_ean": fl["basis_ean"],
                 "images": imgs,
+                "bild0": fl["bild0"],
+                "gpsr": gpsr,
+                "rp": rp,
             })
             _save_meta(art_nr, {"ebay_exported_at": now})
 
-        headers = [
-            "*Action(SiteID=Germany|Country=DE|Currency=EUR|Version=1193)",
-            "CustomLabel", "*Category", "*Title", "*ConditionID", "*Description",
-            "PicURL", "*Quantity", "*Format", "*StartPrice", "*Duration",
-            "*Location", "DispatchTimeMax", "Product:EAN",
-            "ShippingProfileName", "ReturnProfileName", "PaymentProfileName", "ImmediatePayRequired",
-        ] + [f"C:{k}" for k in all_spec_keys]
+        gpsr_headers = [
+            "Manufacturer Name",
+            "Manufacturer AddressLine1",
+            "Manufacturer AddressLine2",
+            "Manufacturer City",
+            "Manufacturer PostalCode",
+            "Manufacturer Country",
+            "Manufacturer Phone",
+            "Manufacturer Email",
+            "Manufacturer ContactURL",
+        ]
+        rp_headers = [
+            "Responsible Person 1",
+            "Responsible Person 1 Type",
+            "Responsible Person 1 AddressLine1",
+            "Responsible Person 1 City",
+            "Responsible Person 1 PostalCode",
+            "Responsible Person 1 Country",
+            "Responsible Person 1 Phone",
+            "Responsible Person 1 Email",
+            "Responsible Person 1 ContactURL",
+        ] if any_resp_person else []
+
+        headers = (
+            [
+                "*Action(SiteID=Germany|Country=DE|Currency=EUR|Version=1193)",
+                "CustomLabel", "*Category", "*Title", "*ConditionID", "*Description",
+                "PicURL", "*Quantity", "*Format", "*StartPrice", "*Duration",
+                "*Location", "DispatchTimeMax", "Product:EAN",
+                "ShippingProfileName", "ReturnProfileName", "PaymentProfileName", "ImmediatePayRequired",
+            ]
+            + gpsr_headers
+            + rp_headers
+            + [f"C:{k}" for k in all_spec_keys]
+        )
 
         out = io.StringIO()
-        writer = csv.writer(out, delimiter=";", quoting=csv.QUOTE_MINIMAL)
+        writer = csv.writer(out, delimiter=";", quoting=csv.QUOTE_ALL)
         writer.writerow(headers)
         media_base = (cfg.get("media_base_url") or "https://trelawney-group.com/media").rstrip("/")
         for item, specs in zip(rows_data, parsed_specs):
-            pics = "|".join(f"{media_base}/{item['artikel_nr']}/{fn}" for fn in item["images"])
+            if item["images"]:
+                pics = "|".join(f"{media_base}/{item['artikel_nr']}/{fn}" for fn in item["images"])
+            else:
+                pics = item["bild0"]
             price = str(item["vk_brutto"]).replace(".", ",").strip()
+            g = item["gpsr"]
+            rp = item["rp"]
             row = [
                 cfg.get("action", "Add"), item["artikel_nr"], item["ebay_kategorie"],
                 item["titel"], cfg.get("condition_id", "1000"), item["html"], pics,
-                cfg.get("default_quantity", 24), "FixedPrice", price, "GTC",
-                cfg.get("location", "Wasserburg am Inn"), cfg.get("dispatch_time_max", 2),
+                cfg.get("default_quantity", 1), "FixedPrice", price, "GTC",
+                cfg.get("location", "Isen"), cfg.get("dispatch_time_max", 2),
                 item["basis_ean"], cfg.get("shipping_profile", ""),
                 cfg.get("return_profile", ""), cfg.get("payment_profile", ""),
                 "1" if cfg.get("immediate_pay", True) else "0",
-            ] + [specs.get(k, "") for k in all_spec_keys]
+                g.get("name", ""), g.get("address1", ""), g.get("address2", ""),
+                g.get("city", ""), g.get("postal_code", ""), g.get("country", ""),
+                g.get("phone", ""), g.get("email", ""), g.get("contact_url", ""),
+            ]
+            if any_resp_person:
+                row.extend([
+                    rp.get("name", ""),
+                    rp.get("type", "EUResponsiblePerson") if rp.get("name") else "",
+                    rp.get("address1", ""), rp.get("city", ""), rp.get("postal_code", ""),
+                    rp.get("country", ""), rp.get("phone", ""), rp.get("email", ""),
+                    rp.get("contact_url", ""),
+                ])
+            row.extend([specs.get(k, "") for k in all_spec_keys])
             writer.writerow(row)
 
         fname = f"ebay_export_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
@@ -375,6 +586,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         .s2-thumb-grid { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
         .s2-thumb { background:#25252a; border:1px solid #3c3c44; border-radius:8px; padding:6px; text-align:center; width:110px; font-size:12px; }
         .s2-thumb img { width:96px; height:96px; object-fit:contain; background:#fff; border-radius:6px; display:block; margin:0 auto 5px; }
+        .s2-gpsr-box { background:#18181b; border:1px solid #383840; border-radius:9px; padding:10px 12px; font-size:12px; color:#d1d1d6; margin-bottom:10px; line-height:1.5; }
         """
         return Response(css, mimetype="text/css")
 
@@ -382,44 +594,44 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     def stage2_js():
         js = r"""
 (function() {
-  const pill3 = document.getElementById('pill-3');
-  if (pill3 && pill3.parentElement) {
-    const p4 = document.createElement('div');
-    p4.id = 'pill-4'; p4.className = 'pill'; p4.textContent = '4. Textbesprechung';
-    p4.onclick = () => goStep(4);
+  let gpsrProfilesCache = {};
 
-    const p5 = document.createElement('div');
-    p5.id = 'pill-5'; p5.className = 'pill'; p5.textContent = '5. Übersicht & Export';
-    p5.onclick = () => goStep(5);
-
-    const cfgBtn = document.createElement('button');
-    cfgBtn.className = 'btn btn-dark';
-    cfgBtn.style.cssText = 'padding:6px 12px; font-size:13px; margin-left:auto;';
-    cfgBtn.textContent = '⚙️ KI-Einstellungen';
-    cfgBtn.onclick = openAiSettings;
-
-    pill3.parentElement.appendChild(p4);
-    pill3.parentElement.appendChild(p5);
-    pill3.parentElement.appendChild(cfgBtn);
+  function escHtml(s) {
+    return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   }
 
   const step3 = document.getElementById('step-3');
-  if (step3 && step3.parentElement) {
+  if (step3 && step3.parentElement && !document.getElementById('step-4')) {
     const wrap = document.createElement('div');
     wrap.innerHTML = `
       <div id="step-4" class="step-section">
         <div class="card">
           <div class="row" style="justify-content:space-between; margin-bottom:10px;">
-            <h2 style="margin:0; font-size:18px;">Schritt 4: Textbesprechung &amp; eBay-Daten <span id="s4ArtBadge" class="badge"></span></h2>
+            <h2 style="margin:0; font-size:18px;">Schritt 4: Textbesprechung, Merkmale &amp; GPSR <span id="s4ArtBadge" class="badge"></span></h2>
             <div class="row">
               <button class="btn btn-blue" id="s4GenBtn" onclick="s4GenerateCopy()">✨ KI-Text vorschlagen</button>
               <button class="btn btn-green" onclick="s4SaveMeta(true)">💾 Speichern &amp; zur Übersicht</button>
             </div>
           </div>
           <div class="row" style="margin-bottom:10px;">
-            <input type="text" id="s4Notes" placeholder="Zusatzhinweise für die KI (z. B. Besonderheit, Farbe, Verpackung)…" style="flex:1;">
+            <input type="text" id="s4Notes" placeholder="Zusatzhinweise für die KI (z. B. Besonderheit, Lieferumfang, Einsatzbereich)…" style="flex:1;">
             <input type="text" id="s4Price" placeholder="VK Brutto € (z. B. 19,90)" style="width:170px;">
           </div>
+          <div class="row">
+            <div class="s2-field" style="flex:1; min-width:170px;">
+              <label>Marke / Hersteller (erscheint in eBay-Merkmalen als C:Marke)</label>
+              <input type="text" id="s4Marke" placeholder="z. B. Filmer">
+            </div>
+            <div class="s2-field" style="flex:1; min-width:170px;">
+              <label>Herstellernummer (C:Herstellernummer / MPN)</label>
+              <input type="text" id="s4Mpn" placeholder="z. B. 40201">
+            </div>
+            <div class="s2-field" style="flex:1.3; min-width:220px;">
+              <label>GPSR-Hersteller / Verantwortliche Person (eBay Pflichtangabe)</label>
+              <select id="s4GpsrKey" onchange="s4UpdateGpsrBox()"></select>
+            </div>
+          </div>
+          <div id="s4GpsrPreview" class="s2-gpsr-box">Noch kein GPSR-Herstellerprofil gewählt.</div>
           <div id="s4Status" class="status" style="margin-bottom:10px;"></div>
           <div class="s2-field">
             <label>eBay-Titel (<span id="s4TitleLen">0</span>/80 Zeichen)</label>
@@ -428,11 +640,11 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
           <div class="row">
             <div class="s2-field" style="width:200px;">
               <label>eBay-Kategorie-ID</label>
-              <input type="text" id="s4Cat" placeholder="z. B. 2550">
+              <input type="text" id="s4Cat" placeholder="z. B. 179469">
             </div>
             <div class="s2-field" style="flex:1;">
-              <label>eBay-Merkmale (Key=Wert; Key2=Wert2 – ohne Hersteller/MPN)</label>
-              <input type="text" id="s4Specs" placeholder="Produktart=Spielblock; Format=DIN A5">
+              <label>eBay-Merkmale (Key=Wert; Key2=Wert2 – Marke &amp; Herstellernummer werden automatisch ergänzt)</label>
+              <input type="text" id="s4Specs" placeholder="Marke=Filmer; Produktart=Spanngurt; Farbe=Schwarz">
             </div>
           </div>
           <div class="s2-field">
@@ -451,7 +663,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
             <div class="row">
               <button class="btn btn-dark" onclick="s5LoadBatch()">🔄 Aktualisieren</button>
               <button class="btn btn-blue" onclick="s5BatchUpload()">☁️ Ausgewählte auf 1&amp;1 hochladen</button>
-              <button class="btn btn-green" onclick="s5ExportEbayCsv()">📄 eBay-CSV für Ausgewählte</button>
+              <button class="btn btn-green" onclick="s5ExportEbayCsv()">📄 eBay-CSV (inkl. GPSR) exportieren</button>
             </div>
           </div>
           <div id="s5Status" class="status"></div>
@@ -461,7 +673,8 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
                 <th><input type="checkbox" id="s5CheckAll" onchange="s5ToggleAll(this.checked)"></th>
                 <th>Art.-Nr.</th>
                 <th>Bezeichnung / Titel</th>
-                <th>Basis-EAN</th>
+                <th>Marke &amp; GPSR</th>
+                <th>EAN</th>
                 <th>Fotos</th>
                 <th>Text</th>
                 <th>1&amp;1</th>
@@ -494,8 +707,8 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
           <div class="s2-field">
             <label>Text-Provider (Schritt 4)</label>
             <select id="cfgTextProv">
-              <option value="gemini">Gemini API (Cloud, Free Tier für Text)</option>
-              <option value="ollama">Ollama (lokal / LAN – später nach Upgrade)</option>
+              <option value="gemini">Gemini API (Cloud)</option>
+              <option value="ollama">Ollama (lokal / LAN)</option>
             </select>
           </div>
           <div class="s2-field">
@@ -539,16 +752,43 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     if (n === 5) s5LoadBatch();
   };
 
+  window.s4UpdateGpsrBox = function() {
+    const key = document.getElementById('s4GpsrKey').value;
+    const box = document.getElementById('s4GpsrPreview');
+    const p = gpsrProfilesCache[key];
+    if (!p) {
+      box.innerHTML = '⚠️ <strong>Kein GPSR-Profil gewählt</strong> – bitte Profil wählen oder in <code>shared/config/gpsr_hersteller.json</code> ergänzen.';
+      return;
+    }
+    box.innerHTML =
+      '<strong>GPSR Hersteller:</strong> ' + escHtml(p.name) + ' · ' +
+      escHtml(p.address1) + ', ' + escHtml(p.postal_code) + ' ' + escHtml(p.city) + ' (' + escHtml(p.country) + ') · ' +
+      'E-Mail: ' + escHtml(p.email || '-') + (p.phone ? (' · Tel: ' + escHtml(p.phone)) : '');
+  };
+
   window.s4LoadMeta = async function() {
-    if (!window.currentArt) {
+    const art = window.currentArt;
+    if (!art) {
       document.getElementById('s4Status').textContent = 'Bitte zuerst in Schritt 1 einen Artikel auswählen.';
       return;
     }
-    document.getElementById('s4ArtBadge').textContent = '#' + window.currentArt;
-    const d = await (await fetch('/api/article/meta/' + encodeURIComponent(window.currentArt))).json();
+    document.getElementById('s4ArtBadge').textContent = '#' + art;
+    const d = await (await fetch('/api/article/meta/' + encodeURIComponent(art))).json();
     if (!d.success) return;
     const m = d.meta || {};
     const fl = d.flour || {};
+    gpsrProfilesCache = d.gpsr_profiles || {};
+
+    const sel = document.getElementById('s4GpsrKey');
+    sel.innerHTML = '<option value="">— bitte wählen —</option>' +
+      Object.entries(gpsrProfilesCache).map(([k, p]) =>
+        '<option value="' + escHtml(k) + '">' + escHtml(p.label || p.name || k) + '</option>'
+      ).join('');
+    sel.value = m.gpsr_key || d.suggested_gpsr_key || '';
+    s4UpdateGpsrBox();
+
+    document.getElementById('s4Marke').value = m.marke || fl.hersteller || '';
+    document.getElementById('s4Mpn').value = m.herstellernummer || fl.herstellernummer || '';
     document.getElementById('s4Title').value = m.titel || '';
     document.getElementById('s4TitleLen').textContent = (m.titel || '').length;
     document.getElementById('s4Cat').value = m.ebay_kategorie || '';
@@ -557,11 +797,14 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     document.getElementById('s4Preview').innerHTML = m.html || '';
     document.getElementById('s4Notes').value = m.extra_notes || '';
     document.getElementById('s4Price').value = m.vk_brutto || fl.vk_brutto || '';
-    document.getElementById('s4Status').textContent = m.updated_at ? ('Zuletzt gespeichert: ' + m.updated_at) : 'Noch kein Text gespeichert – klicke auf „KI-Text vorschlagen“.';
+    document.getElementById('s4Status').textContent = m.updated_at
+      ? ('Zuletzt gespeichert: ' + m.updated_at)
+      : 'Noch kein Text gespeichert – klicke auf „KI-Text vorschlagen“.';
   };
 
   window.s4GenerateCopy = async function() {
-    if (!window.currentArt) { alert('Bitte zuerst in Schritt 1 einen Artikel laden.'); return; }
+    const art = window.currentArt;
+    if (!art) { alert('Bitte zuerst in Schritt 1 einen Artikel laden.'); return; }
     const btn = document.getElementById('s4GenBtn');
     btn.disabled = true;
     document.getElementById('s4Status').textContent = 'KI erstellt Textvorschlag…';
@@ -570,9 +813,11 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         method: 'POST',
         headers: {'Content-Type':'application/json'},
         body: JSON.stringify({
-          artikel_nr: window.currentArt,
+          artikel_nr: art,
           extra_notes: document.getElementById('s4Notes').value.trim(),
           vk_brutto: document.getElementById('s4Price').value.trim(),
+          marke: document.getElementById('s4Marke').value.trim(),
+          herstellernummer: document.getElementById('s4Mpn').value.trim(),
         }),
       });
       const d = await r.json();
@@ -583,7 +828,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         document.getElementById('s4Specs').value = d.ebay_merkmale || '';
         document.getElementById('s4Html').value = d.html || '';
         document.getElementById('s4Preview').innerHTML = d.html || '';
-        document.getElementById('s4Status').textContent = '✓ KI-Vorschlag bereit – prüfe den Text und klicke auf Speichern.';
+        document.getElementById('s4Status').textContent = '✓ KI-Vorschlag bereit – prüfe Text, Marke & GPSR und klicke auf Speichern.';
       } else {
         document.getElementById('s4Status').textContent = '⚠️ ' + (d.error || 'Fehler bei KI-Text');
       }
@@ -593,8 +838,9 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
   };
 
   window.s4SaveMeta = async function(goNext) {
-    if (!window.currentArt) return;
-    const r = await fetch('/api/article/meta/' + encodeURIComponent(window.currentArt), {
+    const art = window.currentArt;
+    if (!art) return;
+    const r = await fetch('/api/article/meta/' + encodeURIComponent(art), {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
@@ -604,11 +850,15 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         html: document.getElementById('s4Html').value.trim(),
         vk_brutto: document.getElementById('s4Price').value.trim(),
         extra_notes: document.getElementById('s4Notes').value.trim(),
+        marke: document.getElementById('s4Marke').value.trim(),
+        herstellernummer: document.getElementById('s4Mpn').value.trim(),
+        gpsr_key: document.getElementById('s4GpsrKey').value.trim(),
       }),
     });
     const d = await r.json();
     if (d.success) {
-      document.getElementById('pill-4').classList.add('done');
+      const p4 = document.getElementById('pill-4');
+      if (p4) p4.classList.add('done');
       document.getElementById('s4Status').textContent = '✓ Gespeichert in meta.json';
       if (goNext) goStep(5);
     }
@@ -620,23 +870,24 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     const tb = document.getElementById('s5Body');
     tb.innerHTML = '';
     if (!d.articles || !d.articles.length) {
-      tb.innerHTML = '<tr><td colspan="9" style="color:#a1a1a6;">Noch keine Artikel in shared/articles/ vorhanden.</td></tr>';
+      tb.innerHTML = '<tr><td colspan="10" style="color:#a1a1a6;">Noch keine Artikel in shared/articles/ vorhanden.</td></tr>';
       return;
     }
     d.articles.forEach(a => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><input type="checkbox" class="s5-chk" value="${a.artikel_nr}"></td>
-        <td><strong>${a.artikel_nr}</strong></td>
-        <td>${(a.titel || a.bezeichnung || '-').slice(0, 60)}</td>
-        <td style="font-family:monospace;">${a.basis_ean || '-'}</td>
+        <td><input type="checkbox" class="s5-chk" value="${escHtml(a.artikel_nr)}"></td>
+        <td><strong>${escHtml(a.artikel_nr)}</strong></td>
+        <td>${escHtml((a.titel || a.bezeichnung || '-').slice(0, 55))}</td>
+        <td>${escHtml(a.marke || '—')} <span class="s2-tag ${a.gpsr_ok ? 's2-ok' : 's2-wait'}">${a.gpsr_ok ? '✓ GPSR' : 'GPSR?'}</span></td>
+        <td style="font-family:monospace;">${escHtml(a.basis_ean || '-')}</td>
         <td><span class="s2-tag ${a.has_main ? 's2-ok' : 's2-wait'}">${a.photo_count} Foto(s)</span></td>
         <td><span class="s2-tag ${a.has_text ? 's2-ok' : 's2-wait'}">${a.has_text ? '✓ Text' : 'offen'}</span></td>
-        <td><span class="s2-tag ${a.uploaded_1und1_at ? 's2-ok' : 's2-wait'}">${a.uploaded_1und1_at || 'offen'}</span></td>
-        <td><span class="s2-tag ${a.ebay_exported_at ? 's2-ok' : 's2-wait'}">${a.ebay_exported_at || 'offen'}</span></td>
+        <td><span class="s2-tag ${a.uploaded_1und1_at ? 's2-ok' : 's2-wait'}">${escHtml(a.uploaded_1und1_at || 'offen')}</span></td>
+        <td><span class="s2-tag ${a.ebay_exported_at ? 's2-ok' : 's2-wait'}">${escHtml(a.ebay_exported_at || 'offen')}</span></td>
         <td>
-          <button class="btn btn-dark" style="padding:4px 8px; font-size:12px;" onclick="s5OpenText('${a.artikel_nr}')">✏️ Text</button>
-          <button class="btn btn-dark" style="padding:4px 8px; font-size:12px;" onclick="s5OpenFlour('${a.artikel_nr}', ${JSON.stringify(a.images).replace(/"/g, '&quot;')})">📦 flour-Fotos</button>
+          <button class="btn btn-dark" style="padding:4px 8px; font-size:12px;" onclick="s5OpenText('${escHtml(a.artikel_nr)}')">✏️ Text</button>
+          <button class="btn btn-dark" style="padding:4px 8px; font-size:12px;" onclick="s5OpenFlour('${escHtml(a.artikel_nr)}', ${JSON.stringify(a.images).replace(/"/g, '&quot;')})">📦 flour-Fotos</button>
         </td>
       `;
       tb.appendChild(tr);
@@ -666,14 +917,16 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
       body: JSON.stringify({ artikel_nrs: sel }),
     });
     const d = await r.json();
-    document.getElementById('s5Status').textContent = `1&1-Upload: ${d.uploaded || 0} von ${d.total || sel.length} erfolgreich.`;
+    const errs = (d.results || []).filter(x => !x.ok).map(x => '#' + x.artikel_nr + ': ' + x.msg).join(' | ');
+    document.getElementById('s5Status').textContent =
+      `1&1-Upload: ${d.uploaded || 0} von ${d.total || sel.length} erfolgreich.` + (errs ? (' ⚠️ ' + errs) : '');
     s5LoadBatch();
   };
 
   window.s5ExportEbayCsv = async function() {
     const sel = s5Selected();
     if (!sel.length) { alert('Bitte mindestens einen Artikel anhaken.'); return; }
-    document.getElementById('s5Status').textContent = 'Erstelle eBay-CSV…';
+    document.getElementById('s5Status').textContent = 'Erstelle eBay-CSV (inkl. Marke & GPSR)…';
     const r = await fetch('/api/batch/export_ebay_csv', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
@@ -687,7 +940,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     a.download = 'ebay_export.csv';
     a.click();
     URL.revokeObjectURL(url);
-    document.getElementById('s5Status').textContent = '✓ eBay-CSV heruntergeladen.';
+    document.getElementById('s5Status').textContent = '✓ eBay-CSV heruntergeladen (inkl. C:Marke & GPSR-Hersteller).';
     s5LoadBatch();
   };
 
@@ -700,8 +953,8 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
       const div = document.createElement('label');
       div.className = 's2-thumb';
       div.innerHTML = `
-        <img src="/articles/${encodeURIComponent(artNr)}/${encodeURIComponent(fn)}?t=${Date.now()}" alt="${fn}">
-        <input type="checkbox" class="s5-fl-chk" value="${fn}" checked> ${fn}
+        <img src="/article_img/${encodeURIComponent(artNr)}/${encodeURIComponent(fn)}?t=${Date.now()}" alt="${escHtml(fn)}">
+        <input type="checkbox" class="s5-fl-chk" value="${escHtml(fn)}" checked> ${escHtml(fn)}
       `;
       box.appendChild(div);
     });

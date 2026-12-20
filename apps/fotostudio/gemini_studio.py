@@ -2,7 +2,6 @@ import base64
 import csv
 import io
 import json
-import os
 import re
 import urllib.error
 import urllib.request
@@ -10,7 +9,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "gemini_config.json"
-FLOUR_CSV_PATH = Path.home() / "shop_app" / "data" / "latest_flour.csv"
+FLOUR_CSV_PATH = Path.home() / "trelawney" / "shared" / "latest_flour.csv"
 
 DEFAULT_GEMINI_CONFIG = {
     "api_key": "",
@@ -65,11 +64,14 @@ def lookup_flour_article(artikel_nr):
                 "artikel_nr": art,
                 "bezeichnung": (r.get("Bezeichnung") or "").strip(),
                 "hersteller": (r.get("Hersteller") or "").strip(),
+                "herstellernummer": (r.get("Herstellernummer") or "").strip(),
+                "lieferant_nr": (r.get("Einkauf Lieferant Nummer 0") or "").strip(),
                 "bundle_ref": ref,
                 "bundle_menge": (r.get("Bundle Menge: 0") or "").strip(),
                 "ean": ean_by_art.get(ref) or (r.get("EAN") or "").strip(),
                 "vk_brutto": (r.get("Preis: Endkundenpreis") or "").strip(),
                 "hermes": (r.get("Individualfeld: Hermes-Paket") or "").strip(),
+                "langtext": (r.get("Langtext") or "").strip(),
                 "ebay_kategorie": (r.get("Individualfeld: eBay-Kategorie") or "").strip(),
                 "ebay_merkmale": (r.get("Individualfeld: eBay-Merkmale") or "").strip(),
                 "online_titel": (r.get("Individualfeld: Online-Titel") or "").strip(),
@@ -80,7 +82,7 @@ def lookup_flour_article(artikel_nr):
 
 def _gemini_post(model, api_key, payload, timeout=90):
     if not api_key:
-        raise RuntimeError("Kein Gemini API-Key hinterlegt (bitte in den Gemini-Einstellungen speichern).")
+        raise RuntimeError("Kein Gemini API-Key hinterlegt (bitte in den KI-Einstellungen speichern).")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     req = urllib.request.Request(
         url,
@@ -93,6 +95,8 @@ def _gemini_post(model, api_key, payload, timeout=90):
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:400]
+        if exc.code == 429:
+            raise RuntimeError(f"Gemini Limit erreicht (HTTP 429) – kurz warten oder Modell/Tarif pruefen: {detail}") from exc
         raise RuntimeError(f"Gemini HTTP {exc.code}: {detail}") from exc
     except Exception as exc:
         raise RuntimeError(f"Gemini-Verbindungsfehler: {exc}") from exc
@@ -108,7 +112,7 @@ def generate_scene_image(source_img_bytes, mime_type="image/jpeg", scene_hint=""
 
     prompt = (
         f"Erstelle ein hochwertiges, fotorealistisches E-Commerce-Szenenfoto fuer: {product_name}. "
-        f"Behalte das exakte Produkt aus dem Referenzfoto unveraendert in Form, Farbe, Proportion und Aufdruck bei. "
+        "Behalte das exakte Produkt aus dem Referenzfoto unveraendert in Form, Farbe, Proportion und Aufdruck bei. "
         f"Platziere es glaubwuerdig in folgender Umgebung: {scene_text}. "
         "Kein Text, keine Logos, keine Wasserzeichen, keine Preise im Bild. "
         "Professionelle Produktfotografie, natuerliche Schatten, gestochen scharf."
@@ -135,41 +139,55 @@ def generate_scene_image(source_img_bytes, mime_type="image/jpeg", scene_hint=""
     raise RuntimeError("Gemini hat kein Bild zurueckgegeben (evtl. anderes Bild-Modell waehlen).")
 
 
-def generate_listing_copy(img_bytes, mime_type="image/jpeg", article_info=None, extra_notes=""):
-    """Schlaegt Titel (<= 80 Zeichen), flour-HTML, Kategorie-ID und Merkmale vor."""
-    cfg = load_gemini_config()
-    b64_in = base64.b64encode(img_bytes).decode("utf-8")
+def build_listing_prompt(article_info=None, extra_notes=""):
     info = article_info or {}
+    bundle_menge = str(info.get("bundle_menge") or "").strip()
+    is_bundle = bool(bundle_menge and bundle_menge not in ("0", "1"))
+    offer_type = f"Bundle-Angebot ({bundle_menge} Stueck)" if is_bundle else "Einzelartikel"
 
     context_lines = [
+        f"Angebotstyp: {offer_type}",
         f"Bezeichnung (flour): {info.get('bezeichnung') or '-'}",
-        f"Bundle-Menge: {info.get('bundle_menge') or '-'}",
-        f"Endpreis brutto (inkl. kostenlosem Hermes-Versand): {info.get('vk_brutto') or '-'} EUR",
-        f"Hermes-Klasse: {info.get('hermes') or '-'}",
+        f"Marke / Hersteller: {info.get('hersteller') or '-'}",
+        f"Herstellernummer (MPN): {info.get('herstellernummer') or '-'}",
+        f"EAN: {info.get('basis_ean') or info.get('ean') or '-'}",
+        f"Endpreis brutto: {info.get('vk_brutto') or '-'} EUR",
+        f"Vorhandener Langtext: {(info.get('langtext') or '-')[:600]}",
         f"Zusatzhinweise: {extra_notes or '-'}",
     ]
+    if is_bundle:
+        context_lines.insert(2, f"Bundle-Menge: {bundle_menge}")
 
-    prompt = (
-        "Du erstellst eine verkaufsstarke deutsche eBay.de-Artikelbeschreibung fuer ein Bundle-Angebot.\n"
+    menge_rule = (
+        f"mit genauer Bundle-Menge ({bundle_menge}x), "
+        if is_bundle
+        else "mit Marke (falls vorhanden) und den wichtigsten Suchbegriffen, "
+    )
+    return (
+        f"Du erstellst eine verkaufsstarke deutsche eBay.de-Artikelbeschreibung fuer ein {offer_type}.\n"
         "Stammdaten:\n" + "\n".join(context_lines) + "\n\n"
         "STRIKTE REGELN:\n"
         "1. Antworte ausschliesslich als gueltiges JSON mit den Schluesseln: "
         '"titel", "html", "ebay_kategorie", "ebay_merkmale".\n'
-        "2. titel: Maximal 80 Zeichen, verkaufsstark, mit genauer Bundle-Menge, keine Sonderzeichen-Spams.\n"
-        "3. html: Nur einfaches HTML fuer den flour-Editor (ausschliesslich <h3>, <p>, <ul>, <li>, <b>, <hr> – "
-        "KEIN <div>, KEIN <table>, KEINE class-Attribute). Nenne KEINEN Hersteller und KEINE interne Artikel-/Herstellernummer im Text. "
-        "Exakte Bundle-Menge verwenden. Kurzer Versandhinweis auf versicherten Hermes-Versand mit Sendungsverfolgung.\n"
-        "4. ebay_kategorie: Passende numerische eBay.de Kategorie-ID als String (z. B. '2550').\n"
-        "5. ebay_merkmale: Semikolon-getrennte Merkmale ohne Hersteller/MPN, z. B. 'Produktart=Spielblock; Format=DIN A5'."
+        f"2. titel: Maximal 80 Zeichen, verkaufsstark, {menge_rule}keine Sonderzeichen-Spams.\n"
+        "3. html: Nur einfaches HTML fuer den flour- & eBay-Editor (ausschliesslich <h3>, <p>, <ul>, <li>, <b>, <hr> – "
+        "KEIN <div>, KEIN <table>, KEINE class-Attribute, KEIN <script>). Keine internen Artikelnummern nennen. "
+        "Klare Vorteile, technische Daten/Lieferumfang als Liste und kurzer Hinweis auf versicherten Versand mit Sendungsverfolgung.\n"
+        "4. ebay_kategorie: Passende numerische eBay.de Kategorie-ID als String.\n"
+        "5. ebay_merkmale: Semikolon-getrennte eBay-Artikelmerkmale im Format 'Key=Wert; Key2=Wert2'. "
+        "Immer 'Marke=<Herstellername>' (sofern bekannt) sowie relevante Produktmerkmale (z. B. Produktart, Farbe, Material, Einsatzbereich) angeben."
     )
 
+
+def generate_listing_copy(img_bytes=None, mime_type="image/jpeg", article_info=None, extra_notes=""):
+    """Schlaegt Titel (<= 80 Zeichen), HTML, Kategorie-ID und Merkmale vor."""
+    cfg = load_gemini_config()
+    parts = [{"text": build_listing_prompt(article_info, extra_notes)}]
+    if img_bytes:
+        parts.append({"inline_data": {"mime_type": mime_type, "data": base64.b64encode(img_bytes).decode("utf-8")}})
+
     payload = {
-        "contents": [{
-            "parts": [
-                {"text": prompt},
-                {"inline_data": {"mime_type": mime_type, "data": b64_in}},
-            ]
-        }],
+        "contents": [{"parts": parts}],
         "generationConfig": {
             "responseMimeType": "application/json",
         },
