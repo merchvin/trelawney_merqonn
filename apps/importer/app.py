@@ -2,6 +2,7 @@ import base64
 import csv
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -16,6 +17,7 @@ from pathlib import Path
 from flask import Flask, Response, jsonify, render_template_string, request
 
 BASE_DIR = Path(__file__).resolve().parent
+LEDGER_PATH = BASE_DIR / "dedup_ledger.json"
 SHARED_DIR = Path.home() / "trelawney" / "shared"
 CONFIG_DIR = SHARED_DIR / "config"
 IMPORTS_DIR = SHARED_DIR / "imports"
@@ -26,6 +28,9 @@ GEMINI_CFG_PATH = CONFIG_DIR / "gemini_config.json"
 IMPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
 app = Flask(__name__)
+
+# Nur saubere https-.jpg/.jpeg-URLs ohne Leerzeichen, %20 oder Sonderzeichen
+CLEAN_IMG_RE = re.compile(r"^https://[A-Za-z0-9._/-]+\.jpe?g$", re.IGNORECASE)
 
 # Exakte Spaltenlisten aus den flour-Original-Exporten (65 bzw. 50 Spalten)
 BP_COLUMNS = [
@@ -62,6 +67,143 @@ ART_COLUMNS = [
     "Einkauf Menge 0", "Tags", "Codes", "Bundle Artikelnummer: 0",
     "Bundle Menge: 0", "Bild 0", "Warenwert Gesamt:",
 ]
+
+
+# --- Normalisierung & flour-Formatierungsregeln ---
+
+def _single_line(val) -> str:
+    """Zieht mehrzeilige Texte mit ' | ' sicher auf genau eine Zeile zusammen."""
+    s = str(val or "").strip()
+    if not s:
+        return ""
+    parts = [re.sub(r"\s+", " ", line).strip() for line in re.split(r"[\r\n]+", s)]
+    return " | ".join(p for p in parts if p)
+
+
+def _parse_price_num(val):
+    s = str(val or "").strip().replace("€", "").replace("EUR", "").strip()
+    m = re.search(r"\d+[\d.,]*", s)
+    if not m:
+        return None
+    s = m.group(0)
+    if "," in s and "." in s:
+        s = s.replace(".", "").replace(",", ".") if s.rfind(",") > s.rfind(".") else s.replace(",", "")
+    elif "," in s:
+        s = s.replace(",", ".")
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _fmt_price(val) -> str:
+    """Preise immer mit deutschem Komma (z. B. 12,50)."""
+    num = _parse_price_num(val)
+    if num is None:
+        return ""
+    return f"{num:.2f}".replace(".", ",")
+
+
+def _fmt_dim(val) -> str:
+    """Maße (Länge/Breite/Höhe) immer mit englischem Punkt (z. B. 12.5)."""
+    num = _parse_price_num(val)
+    if num is None:
+        return ""
+    return f"{num:.4f}".rstrip("0").rstrip(".")
+
+
+def _calc_vk_from_ek(ek_val, margin_pct: float = 35.0, mwst_pct: float = 19.0, min_vk: float = 1.0) -> str:
+    """Verbindliche VK-Regel: 35 % Handelsspanne + 19 % MwSt., auf 10 Cent aufgerundet, min. 1,00 €."""
+    ek = _parse_price_num(ek_val)
+    if ek is None or ek <= 0:
+        return ""
+    net_vk = ek / (1.0 - (margin_pct / 100.0))
+    gross_vk = net_vk * (1.0 + (mwst_pct / 100.0))
+    rounded = math.ceil(gross_vk * 10.0 - 1e-9) / 10.0
+    return f"{max(rounded, min_vk):.2f}".replace(".", ",")
+
+
+def _clean_image_url(val) -> tuple[str, bool]:
+    """Lässt nur saubere .jpg/.jpeg-URLs durch. Gibt (url_oder_leer, wurde_gefiltert) zurück."""
+    url = str(val or "").strip()
+    if not url:
+        return "", False
+    if CLEAN_IMG_RE.fullmatch(url):
+        return url, False
+    return "", True
+
+
+def _norm_text(s: str) -> str:
+    s = (s or "").lower().strip()
+    for w in ("gmbh", "co.", "co", "kg", "ohg", "ag", "ug", "mbh", "e.k.", "&"):
+        s = re.sub(rf"\b{re.escape(w)}\b", " ", s)
+    return re.sub(r"[^a-z0-9äöüß]+", "", s)
+
+
+def _norm_code(s: str) -> str:
+    return re.sub(r"[^A-Z0-9]+", "", (s or "").upper())
+
+
+def _norm_ean(s: str) -> str:
+    d = re.sub(r"\D+", "", (s or "").strip())
+    return d if len(d) >= 8 else ""
+
+
+def _load_ledger() -> dict:
+    if LEDGER_PATH.exists():
+        return json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
+    return {"suppliers": {}, "articles_ean": {}, "articles_mpn": {}, "max_bp_nr": 70000, "max_art_nr": 10010}
+
+
+def _save_ledger(data: dict):
+    LEDGER_PATH.parent.mkdir(parents=True, exist_ok=True)
+    LEDGER_PATH.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _commit_supplier_to_ledger(row: dict):
+    ledger = _load_ledger()
+    nr = (row.get("Lieferantennummer") or "").strip()
+    if nr.isdigit():
+        ledger["max_bp_nr"] = max(int(ledger.get("max_bp_nr", 70000)), int(nr))
+    info = {"nr": nr, "firma": (row.get("Firma1") or "").strip()}
+    ust = _norm_code(row.get("UstID"))
+    iban = _norm_code(row.get("IBAN"))
+    fp = f"{_norm_text(row.get('Firma1'))}|{_norm_code(row.get('Plz'))}"
+    sup_map = ledger.setdefault("suppliers", {})
+    if ust:
+        sup_map[f"ust:{ust}"] = info
+    if iban:
+        sup_map[f"iban:{iban}"] = info
+    if fp != "|":
+        sup_map[f"fp:{fp}"] = info
+    _save_ledger(ledger)
+
+
+def _commit_articles_to_ledger(rows: list[dict]) -> int:
+    ledger = _load_ledger()
+    ean_map = ledger.setdefault("articles_ean", {})
+    mpn_map = ledger.setdefault("articles_mpn", {})
+    stamp = datetime.now().strftime("%Y-%m-%d")
+    added = 0
+    for r in rows:
+        nr = (r.get("Artikel-Nr") or "").strip() or f"NEU ({stamp})"
+        info = {"nr": nr, "bez": (r.get("Bezeichnung") or "").strip()}
+        ean = _norm_ean(r.get("EAN"))
+        her = _norm_text(r.get("Hersteller"))
+        mpn = _norm_code(r.get("Herstellernummer"))
+        mpn_key = f"{her}|{mpn}" if (her and mpn) else ""
+        changed = False
+        if ean and ean not in ean_map:
+            ean_map[ean] = info
+            changed = True
+        if mpn_key and mpn_key not in mpn_map:
+            mpn_map[mpn_key] = info
+            changed = True
+        if changed:
+            added += 1
+    if added:
+        _save_ledger(ledger)
+    return added
 
 
 def _read_csv_rows(path: Path):
@@ -108,23 +250,6 @@ def _get_existing_state():
         "existing_eans": existing_eans,
         "existing_mpns": existing_mpns,
     }
-
-
-def _fmt_price(val):
-    s = str(val or "").strip().replace("€", "").replace("EUR", "").strip()
-    if not s:
-        return ""
-    if "," in s and "." in s:
-        if s.rfind(",") > s.rfind("."):
-            s = s.replace(".", "").replace(",", ".")
-        else:
-            s = s.replace(",", "")
-    elif "," in s:
-        s = s.replace(",", ".")
-    try:
-        return f"{float(s):.2f}".replace(".", ",")
-    except ValueError:
-        return str(val or "").strip()
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:
@@ -205,7 +330,6 @@ def _load_gemini_config():
     return cfg, None
 
 
-
 def _gemini_post_json(api_key: str, primary_model: str, payload: dict, timeout: int = 45):
     models = []
     for m in [primary_model, "gemini-flash-latest", "gemini-3.5-flash", "gemini-3.6-flash"]:
@@ -250,6 +374,21 @@ def _split_text_chunks(text: str, max_chars: int = 6000):
     return chunks or [text[:max_chars]]
 
 
+_AI_SCHEMA_PROMPT = (
+    "WICHTIGE EK-REGEL: Extrahiere für 'ek_preis' IMMER den unrabattierten Listen-Einzelpreis "
+    "(Grundpreis/Preis € VOR Abzug von Aktions-, Kunden- oder Staffelrabatten). "
+    "Rechne NIEMALS Rabatte in 'ek_preis' ein! "
+    "Antworte AUSSCHLIESSLICH als gültiges JSON mit diesem Schema:\n"
+    '{\n'
+    '  "supplier": {"firma1":"","strasse":"","hausnummer":"","plz":"","ort":"","land":"Deutschland",'
+    '"email":"","tel":"","ustid":"","steuernummer":"","iban":"","bic":"","bankname":""},\n'
+    '  "articles": [{"bezeichnung":"","langtext":"","ean":"","hersteller":"","herstellernummer":"",'
+    '"ek_preis":"","vk_preis":"","menge":"1","vpe":"1","masseinheit":"","anzahl_masseinheit":"",'
+    '"laenge":"","breite":"","hoehe":""}]\n'
+    '}'
+)
+
+
 def _parse_with_ai(text: str):
     cfg, err = _load_gemini_config()
     if err:
@@ -269,14 +408,8 @@ def _parse_with_ai(text: str):
         print(f"[IMPORTER] Verarbeite Block {idx}/{len(chunks)} ({len(chunk)} Zeichen) ...", flush=True)
         prompt = (
             "Extrahiere aus dem folgenden Rechnungs- oder Lieferantentext den Lieferanten "
-            "(falls in diesem Abschnitt vorhanden) und alle Artikelpositionen. "
-            "Antworte AUSSCHLIESSLICH als gültiges JSON mit diesem Schema:\n"
-            '{\n'
-            '  "supplier": {"firma1":"","strasse":"","hausnummer":"","plz":"","ort":"","land":"Deutschland",'
-            '"email":"","tel":"","ustid":"","steuernummer":"","iban":"","bic":"","bankname":""},\n'
-            '  "articles": [{"bezeichnung":"","ean":"","hersteller":"","herstellernummer":"",'
-            '"ek_preis":"","vk_preis":"","menge":"1","vpe":"1","masseinheit":"","anzahl_masseinheit":""}]\n'
-            '}\n\nTEXT:\n' + chunk
+            "(falls in diesem Abschnitt vorhanden) und alle Artikelpositionen.\n"
+            + _AI_SCHEMA_PROMPT + "\n\nTEXT:\n" + chunk
         )
 
         if provider == "ollama":
@@ -337,12 +470,8 @@ def _parse_pdf_vision_gemini(images):
         return None, "Kein Gemini API-Key hinterlegt."
 
     prompt = (
-        "Extrahiere aus diesen Rechnungsseiten den Lieferanten und alle Artikelpositionen. "
-        "Antworte AUSSCHLIESSLICH als gültiges JSON mit diesem Schema:\n"
-        '{"supplier":{"firma1":"","strasse":"","hausnummer":"","plz":"","ort":"","land":"Deutschland",'
-        '"email":"","tel":"","ustid":"","steuernummer":"","iban":"","bic":"","bankname":""},'
-        '"articles":[{"bezeichnung":"","ean":"","hersteller":"","herstellernummer":"",'
-        '"ek_preis":"","vk_preis":"","menge":"1","vpe":"1","masseinheit":"","anzahl_masseinheit":""}]}'
+        "Extrahiere aus diesen Rechnungsseiten den Lieferanten und alle Artikelpositionen.\n"
+        + _AI_SCHEMA_PROMPT
     )
     parts = [{"text": prompt}]
     for img in images[:6]:
@@ -459,37 +588,30 @@ def api_parse_file():
                             return rv.strip()
                 return ""
             articles.append({
+                "artikel_nr": pick("artikel-nr", "artikelnummer"),
                 "bezeichnung": pick("bezeichnung", "name", "titel", "artikelbeschreibung", "description"),
+                "langtext": pick("langtext", "beschreibung", "long_description"),
                 "ean": pick("ean", "gtin", "barcode"),
                 "hersteller": pick("hersteller", "brand", "marke"),
-                "herstellernummer": pick("herstellernummer", "art.-nr", "artikelnr", "sku", "mpn", "bestellnummer"),
-                "ek_preis": pick("einkauf preis", "einkaufspreis", "ek-preis", "ek_preis", "ek preis", "einzelpreis", "ek", "price"),
-                "vk_preis": pick("vk", "uvp", "endkundenpreis"),
+                "herstellernummer": pick("herstellernummer", "art.-nr", "artikelnr", "sku", "mpn", "bestellnummer", "code"),
+                "ek_preis": pick(
+                    "basisverkoopprijs", "listenpreis", "einkauf preis", "einkaufspreis",
+                    "ek-preis", "ek_preis", "ek preis", "einzelpreis", "preis €", "ek", "price",
+                ),
+                "vk_preis": pick("endkundenpreis", "vk", "uvp"),
                 "menge": pick("menge", "qty", "anzahl") or "1",
                 "vpe": pick("vpe", "pack") or "1",
                 "masseinheit": pick("maßeinheit", "einheit"),
                 "anzahl_masseinheit": pick("anzahl pro maßeinheit"),
+                "laenge": pick("länge", "laenge", "length"),
+                "breite": pick("breite", "width"),
+                "hoehe": pick("höhe", "hoehe", "height"),
+                "bild_0": pick("bild 0", "bild", "image", "afbeelding"),
+                "tags": pick("tags"),
             })
         return jsonify({"success": True, "supplier": {}, "articles": articles})
 
     return jsonify({"success": False, "error": "Bitte eine PDF- oder CSV-Datei hochladen."}), 400
-
-
-
-def _parse_price_num(val):
-    s = str(val or "").strip().replace("€", "").replace("EUR", "").strip()
-    m = re.search(r"\d+[\d.,]*", s)
-    if not m:
-        return None
-    s = m.group(0)
-    if "," in s and "." in s:
-        s = s.replace(".", "").replace(",", ".") if s.rfind(",") > s.rfind(".") else s.replace(",", "")
-    elif "," in s:
-        s = s.replace(",", ".")
-    try:
-        return float(s)
-    except ValueError:
-        return None
 
 
 def _parse_shipping_cost(delivery_str: str):
@@ -556,7 +678,6 @@ def _serper_shopping_lookup(serper_key: str, query: str, ref_text: str = "", min
     if not offers:
         return None, None
     offers.sort(key=lambda x: x["price"])
-    # Bei >= 3 Treffern zweitgünstigsten nehmen (schützt vor Ausreißern)
     chosen = offers[1] if len(offers) >= 3 else offers[0]
     return chosen, None
 
@@ -608,32 +729,17 @@ def api_price_check():
     return jsonify({"success": True, "results": results})
 
 
-
 @app.route("/api/dedup_check", methods=["POST"])
 def api_dedup_check():
-    ledger_path = Path.home() / "trelawney/apps/importer/dedup_ledger.json"
-    if not ledger_path.exists():
+    if not LEDGER_PATH.exists():
         return jsonify({
             "success": False,
-            "error": "Keine dedup_ledger.json gefunden. Bitte einmalig --sync-art ausführen.",
+            "error": "Keine dedup_ledger.json gefunden. Bitte einmalig dedup_flour.py --sync-art ausführen.",
         }), 400
 
-    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    ledger = _load_ledger()
     ean_map = ledger.get("articles_ean") or {}
     mpn_map = ledger.get("articles_mpn") or {}
-
-    def norm_text(s):
-        s = (s or "").lower().strip()
-        for w in ("gmbh", "co.", "co", "kg", "ohg", "ag", "ug", "mbh", "e.k.", "&"):
-            s = re.sub(rf"\b{re.escape(w)}\b", " ", s)
-        return re.sub(r"[^a-z0-9äöüß]+", "", s)
-
-    def norm_code(s):
-        return re.sub(r"[^A-Z0-9]+", "", (s or "").upper())
-
-    def norm_ean(s):
-        d = re.sub(r"\D+", "", (s or "").strip())
-        return d if len(d) >= 8 else ""
 
     b = request.get_json(silent=True) or {}
     items = b.get("items") or []
@@ -642,9 +748,9 @@ def api_dedup_check():
 
     for entry in items:
         idx = entry.get("index")
-        ean = norm_ean(entry.get("ean"))
-        her = norm_text(entry.get("hersteller"))
-        mpn = norm_code(entry.get("herstellernummer"))
+        ean = _norm_ean(entry.get("ean"))
+        her = _norm_text(entry.get("hersteller"))
+        mpn = _norm_code(entry.get("herstellernummer"))
         mpn_key = f"{her}|{mpn}" if (her and mpn) else ""
         file_key = ean or mpn_key
 
@@ -670,6 +776,7 @@ def api_dedup_check():
 def api_export_supplier_csv():
     b = request.get_json(silent=True) or {}
     sup = b.get("supplier") or {}
+    auto_commit = b.get("auto_commit", True) is not False
     bp_num = str(sup.get("lieferantennummer") or "").strip()
     if not bp_num:
         bp_num = str(_get_existing_state()["next_bp_num"])
@@ -679,35 +786,39 @@ def api_export_supplier_csv():
         "Typ": "Kontakt",
         "Ist Kunde": "nein",
         "Ist Lieferant": "ja",
-        "Lieferantennummer": bp_num,
+        "Lieferantennummer": _single_line(bp_num),
         "Anlagedatum": datetime.now().strftime("%d.%m.%Y"),
-        "Firma1": (sup.get("firma1") or "").strip(),
-        "Straße": (sup.get("strasse") or "").strip(),
-        "Hausnummer": (sup.get("hausnummer") or "").strip(),
-        "Plz": (sup.get("plz") or "").strip(),
-        "Ort": (sup.get("ort") or "").strip(),
-        "Land": (sup.get("land") or "Deutschland").strip(),
-        "Email": (sup.get("email") or "").strip(),
-        "Tel.": (sup.get("tel") or "").strip(),
+        "Firma1": _single_line(sup.get("firma1")),
+        "Straße": _single_line(sup.get("strasse")),
+        "Hausnummer": _single_line(sup.get("hausnummer")),
+        "Plz": _single_line(sup.get("plz")),
+        "Ort": _single_line(sup.get("ort")),
+        "Land": _single_line(sup.get("land") or "Deutschland"),
+        "Email": _single_line(sup.get("email")),
+        "Tel.": _single_line(sup.get("tel")),
         "Archiviert": "nein",
-        "UstID": (sup.get("ustid") or "").strip(),
-        "Steuernummer": (sup.get("steuernummer") or "").strip(),
-        "Erlösart Lieferant": (sup.get("erloesart") or "Wareneinkauf – Inland").strip(),
-        "IBAN": (sup.get("iban") or "").strip(),
-        "BIC": (sup.get("bic") or "").strip(),
-        "Bankname": (sup.get("bankname") or "").strip(),
+        "UstID": _single_line(sup.get("ustid")),
+        "Steuernummer": _single_line(sup.get("steuernummer")),
+        "Erlösart Lieferant": _single_line(sup.get("erloesart") or "Wareneinkauf – Inland"),
+        "IBAN": _single_line(sup.get("iban")),
+        "BIC": _single_line(sup.get("bic")),
+        "Bankname": _single_line(sup.get("bankname")),
         "Preisliste": "Endkundenpreis",
         "Rabatt": "0",
-        "Tags": (sup.get("tags") or "").strip(),
-        "Individualfeld: Eigentümer-ID": (sup.get("eigentuemer_id") or "").strip(),
+        "Tags": _single_line(sup.get("tags")),
+        "Individualfeld: Eigentümer-ID": _single_line(sup.get("eigentuemer_id")),
     })
 
     out = io.StringIO()
-    w = csv.DictWriter(out, fieldnames=BP_COLUMNS, delimiter=";")
+    w = csv.DictWriter(out, fieldnames=BP_COLUMNS, delimiter=";", quoting=csv.QUOTE_ALL)
     w.writeheader()
     w.writerow(row)
     fname = f"flour_supplier_{bp_num}_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
     (IMPORTS_DIR / fname).write_text("\ufeff" + out.getvalue(), encoding="utf-8")
+
+    if auto_commit and row["Firma1"]:
+        _commit_supplier_to_ledger(row)
+
     return Response(
         "\ufeff" + out.getvalue(),
         mimetype="text/csv; charset=utf-8",
@@ -720,58 +831,98 @@ def api_export_articles_csv():
     b = request.get_json(silent=True) or {}
     sup = b.get("supplier") or {}
     items = b.get("articles") or []
+    export_mode = (b.get("export_mode") or "new").strip().lower()
+    auto_commit = b.get("auto_commit", True) is not False
+
     st = _get_existing_state()
-    next_art = int(b.get("start_art_num") or st["next_art_num"])
-    bp_num = str(sup.get("lieferantennummer") or st["next_bp_num"]).strip()
-    bp_name = (sup.get("firma1") or "").strip()
-    eigentuemer_default = (sup.get("eigentuemer_id") or "").strip()
-    bp_label = f"{bp_num} {bp_name}".strip()
+    bp_num = _single_line(sup.get("lieferantennummer") or st["next_bp_num"])
+    bp_name = _single_line(sup.get("firma1"))
+    eigentuemer_default = _single_line(sup.get("eigentuemer_id"))
     now_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
+    excluded = {"Einkauf Lieferant 0"}
+    if export_mode != "update":
+        excluded.add("Artikel-Nr")
+    export_cols = [c for c in ART_COLUMNS if c not in excluded]
+
+    exported_rows = []
+    filtered_images = 0
+
     out = io.StringIO()
-    w = csv.DictWriter(out, fieldnames=ART_COLUMNS, delimiter=";")
+    w = csv.DictWriter(out, fieldnames=export_cols, delimiter=";", quoting=csv.QUOTE_ALL)
     w.writeheader()
+
     for it in items:
-        if not (it.get("bezeichnung") or "").strip():
+        bez = _single_line(it.get("bezeichnung"))
+        if not bez:
             continue
-        art_nr = str(it.get("artikel_nr") or next_art).strip()
-        if str(art_nr).isdigit() and int(art_nr) >= next_art:
-            next_art = int(art_nr) + 1
-        row = {c: "" for c in ART_COLUMNS}
-        mpn = (it.get("herstellernummer") or "").strip()
+
+        mpn = _single_line(it.get("herstellernummer"))
+        ek_fmt = _fmt_price(it.get("ek_preis"))
+        vk_fmt = _fmt_price(it.get("vk_preis"))
+        if not vk_fmt and ek_fmt:
+            vk_fmt = _calc_vk_from_ek(ek_fmt)
+
+        img_url, img_filtered = _clean_image_url(it.get("bild_0"))
+        if img_filtered:
+            filtered_images += 1
+
+        row = {c: "" for c in export_cols}
+        if export_mode == "update":
+            art_nr = _single_line(it.get("artikel_nr"))
+            if not art_nr:
+                continue
+            row["Artikel-Nr"] = art_nr
+
         row.update({
-            "Artikel-Nr": art_nr,
-            "Bezeichnung": (it.get("bezeichnung") or "").strip(),
-            "Maßeinheit": (it.get("masseinheit") or "").strip(),
-            "Anzahl pro Maßeinheit": (it.get("anzahl_masseinheit") or "").strip(),
-            "EAN": (it.get("ean") or "").strip(),
-            "Hersteller": (it.get("hersteller") or bp_name).strip(),
+            "Bezeichnung": bez,
+            "Langtext": _single_line(it.get("langtext")),
+            "Maßeinheit": _single_line(it.get("masseinheit")),
+            "Anzahl pro Maßeinheit": _single_line(it.get("anzahl_masseinheit")),
+            "EAN": _single_line(it.get("ean")),
+            "Hersteller": _single_line(it.get("hersteller") or bp_name),
             "Herstellernummer": mpn,
             "Kontenzuordnung": "10000",
             "Leistung": "0",
             "Bestandsführung": "1",
             "Negativbestand erlaubt": "1",
             "Rabattfähig": "1",
+            "Länge": _fmt_dim(it.get("laenge")),
+            "Breite": _fmt_dim(it.get("breite")),
+            "Höhe": _fmt_dim(it.get("hoehe")),
             "Erstellt am": now_iso,
             "Zuletzt aktualisiert am": now_iso,
-            "Preis: Endkundenpreis": _fmt_price(it.get("vk_preis")),
-            "Individualfeld: Eigentümer-ID": (it.get("eigentuemer_id") or eigentuemer_default).strip(),
-            "Einkauf Lieferant 0": bp_label,
+            "Preis: Endkundenpreis": vk_fmt,
+            "Individualfeld: Eigentümer-ID": _single_line(it.get("eigentuemer_id") or eigentuemer_default),
             "Einkauf Lieferant Nummer 0": bp_num,
-            "Einkauf VPE0": (it.get("vpe") or "1").strip(),
+            "Einkauf VPE0": _single_line(it.get("vpe") or "1"),
             "Einkauf Bestellnummer 0": mpn,
-            "Einkauf Preis 0": _fmt_price(it.get("ek_preis")),
-            "Einkauf Menge 0": (it.get("menge") or "1").strip(),
-            "Tags": (it.get("tags") or "").strip(),
+            "Einkauf Preis 0": ek_fmt,
+            "Einkauf Rabatt 0": "",
+            "Einkauf Menge 0": _single_line(it.get("menge") or "1"),
+            "Tags": _single_line(it.get("tags")),
+            "Bild 0": img_url,
         })
         w.writerow(row)
+        exported_rows.append(row)
 
-    fname = f"flour_articles_{bp_num}_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
+    mode_tag = "UPDATE" if export_mode == "update" else "NEUANLAGE"
+    fname = f"flour_articles_{mode_tag}_{bp_num}_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
     (IMPORTS_DIR / fname).write_text("\ufeff" + out.getvalue(), encoding="utf-8")
+
+    committed = 0
+    if auto_commit and export_mode == "new" and exported_rows:
+        committed = _commit_articles_to_ledger(exported_rows)
+
     return Response(
         "\ufeff" + out.getvalue(),
         mimetype="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="{fname}"',
+            "X-Exported-Count": str(len(exported_rows)),
+            "X-Filtered-Images": str(filtered_images),
+            "X-Committed-Count": str(committed),
+        },
     )
 
 
@@ -789,6 +940,7 @@ HTML = r"""<!DOCTYPE html>
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
   label { display:block; font-size:12px; color:#a1a1a6; margin-bottom:3px; }
   input, select { width:100%; box-sizing:border-box; background:#2c2c30; border:1px solid #44444a; color:#fff; border-radius:8px; padding:7px 9px; font-size:13px; }
+  input[type="checkbox"] { width:auto; }
   .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
   .btn { border:none; border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; color:#fff; }
   .btn-blue { background:#0a84ff; }
@@ -799,6 +951,7 @@ HTML = r"""<!DOCTYPE html>
   th { color:#a1a1a6; }
   td input { padding:5px 6px; font-size:12px; }
   .status { font-size:13px; color:#ffd08a; margin-top:8px; }
+  .muted-nr { opacity:0.45; }
 </style>
 </head>
 <body>
@@ -818,7 +971,7 @@ HTML = r"""<!DOCTYPE html>
   <div class="card">
     <div class="row" style="justify-content:space-between; margin-bottom:10px;">
       <strong>2. Lieferant prüfen (zuerst in flour importieren)</strong>
-      <button class="btn btn-green" onclick="exportSupplier()">⬇️ Lieferanten-CSV (65 Spalten)</button>
+      <button class="btn btn-green" onclick="exportSupplier()">⬇️ Lieferanten-CSV (65 Spalten · QUOTE_ALL)</button>
     </div>
     <div class="grid">
       <div><label>Lieferantennummer</label><input id="sup_num"></div>
@@ -848,8 +1001,15 @@ HTML = r"""<!DOCTYPE html>
     <div class="row" style="justify-content:space-between;">
       <strong>3. Artikel prüfen (danach in flour importieren)</strong>
       <div class="row">
+        <select id="export_mode" onchange="updateExportModeUI()" style="width:auto;" title="Neuanlagen immer ohne Artikel-Nr exportieren (Schutz vor Überschreiben)">
+          <option value="new" selected>Neuanlage (ohne Art.-Nr.)</option>
+          <option value="update">Gezieltes Update (mit Art.-Nr.)</option>
+        </select>
+        <label style="margin:0; display:flex; align-items:center; gap:5px; cursor:pointer;" title="Exportierte Artikel/Lieferanten automatisch in dedup_ledger.json merken">
+          <input type="checkbox" id="auto_commit" checked> Auto-Commit Ledger
+        </label>
         <button class="btn btn-dark" onclick="addRow({})">➕ Zeile</button>
-        <button class="btn btn-green" onclick="exportArticles()">⬇️ Artikel-CSV (50 Spalten)</button>
+        <button class="btn btn-green" onclick="exportArticles()">⬇️ Artikel-CSV (flour-sicher)</button>
       </div>
     </div>
     <div class="row" style="margin-top:10px; padding:10px; background:#252529; border-radius:8px;">
@@ -876,12 +1036,12 @@ HTML = r"""<!DOCTYPE html>
     <table>
       <thead>
         <tr>
-          <th style="width:76px;">Art.-Nr.</th>
+          <th style="width:76px;" id="thArtNr" title="Bei Neuanlage wird diese Spalte beim Export weggelassen">Art.-Nr. (auto)</th>
           <th>Bezeichnung</th>
           <th style="width:125px;">EAN</th>
           <th style="width:120px;">Hersteller</th>
           <th style="width:110px;">Herst.-Nr./Bestellnr.</th>
-          <th style="width:76px;">EK €</th>
+          <th style="width:82px;" title="Immer unrabattierter Listenpreis (keine Rabatte einrechnen)">EK Liste €</th>
           <th style="width:76px;">VK €</th>
           <th style="width:125px;">Online / idealo</th>
           <th style="width:55px;">Menge</th>
@@ -895,26 +1055,47 @@ HTML = r"""<!DOCTYPE html>
 
 <script>
 let nextArt = 10836;
+function escAttr(v) {
+  return String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
 async function loadState() {
   const d = await (await fetch('/api/state')).json();
   document.getElementById('sup_num').value = d.next_bp_num;
   nextArt = d.next_art_num;
   document.getElementById('stateInfo').textContent =
-    `Bestand: ${d.bp_count} Kontakte (nächste Lief.-Nr. ${d.next_bp_num}) · ${d.art_count} Artikel (nächste Art.-Nr. ${d.next_art_num})`;
+    `Bestand: ${d.bp_count} Kontakte (nächste Lief.-Nr. ${d.next_bp_num}) · ${d.art_count} Artikel (letzte bekannte Art.-Nr. ${d.next_art_num - 1}) · Regeln aktiv: QUOTE_ALL, EK unrabattiert, Maße mit Punkt, Neuanlage ohne Art.-Nr.`;
+}
+function updateExportModeUI() {
+  const isUpdate = document.getElementById('export_mode').value === 'update';
+  document.getElementById('thArtNr').textContent = isUpdate ? 'Art.-Nr. *' : 'Art.-Nr. (auto)';
+  document.querySelectorAll('#artBody .a-nr').forEach(inp => {
+    inp.classList.toggle('muted-nr', !isUpdate);
+    inp.placeholder = isUpdate ? 'Pflicht' : 'auto';
+  });
 }
 function addRow(a) {
   const tr = document.createElement('tr');
-  const nr = a.artikel_nr || nextArt++;
+  const isUpdate = document.getElementById('export_mode').value === 'update';
+  const nr = a.artikel_nr || '';
+  tr.dataset.langtext = a.langtext || '';
+  tr.dataset.vpe = a.vpe || '1';
+  tr.dataset.masseinheit = a.masseinheit || '';
+  tr.dataset.anzahlMasseinheit = a.anzahl_masseinheit || '';
+  tr.dataset.laenge = a.laenge || '';
+  tr.dataset.breite = a.breite || '';
+  tr.dataset.hoehe = a.hoehe || '';
+  tr.dataset.bild0 = a.bild_0 || '';
+  tr.dataset.tags = a.tags || '';
   tr.innerHTML = `
-    <td><input class="a-nr" value="${nr}"></td>
-    <td><input class="a-bez" value="${(a.bezeichnung||'').replace(/"/g,'&quot;')}"></td>
-    <td><input class="a-ean" value="${a.ean||''}"></td>
-    <td><input class="a-her" value="${(a.hersteller||'').replace(/"/g,'&quot;')}"></td>
-    <td><input class="a-mpn" value="${a.herstellernummer||''}"></td>
-    <td><input class="a-ek" value="${a.ek_preis||''}"></td>
-    <td><input class="a-vk" value="${a.vk_preis||''}"></td>
+    <td><input class="a-nr ${isUpdate ? '' : 'muted-nr'}" value="${escAttr(nr)}" placeholder="${isUpdate ? 'Pflicht' : 'auto'}"></td>
+    <td><input class="a-bez" value="${escAttr(a.bezeichnung)}"></td>
+    <td><input class="a-ean" value="${escAttr(a.ean)}"></td>
+    <td><input class="a-her" value="${escAttr(a.hersteller)}"></td>
+    <td><input class="a-mpn" value="${escAttr(a.herstellernummer)}"></td>
+    <td><input class="a-ek" value="${escAttr(a.ek_preis)}"></td>
+    <td><input class="a-vk" value="${escAttr(a.vk_preis)}"></td>
     <td class="a-online" style="font-size:11px; color:#a1a1a6;">${a.ean ? `<a href="https://www.idealo.de/preisvergleich/MainSearchProductCategory.html?q=${encodeURIComponent(a.ean)}" target="_blank" style="color:#64d2ff; text-decoration:none;">🔍 idealo</a>` : '–'}</td>
-    <td><input class="a-mng" value="${a.menge||'1'}"></td>
+    <td><input class="a-mng" value="${escAttr(a.menge || '1')}"></td>
     <td><button class="btn btn-dark" style="padding:4px 7px;" onclick="this.closest('tr').remove()">✕</button></td>
   `;
   document.getElementById('artBody').appendChild(tr);
@@ -942,12 +1123,21 @@ function collectArticles() {
   return Array.from(document.querySelectorAll('#artBody tr')).map(tr => ({
     artikel_nr: tr.querySelector('.a-nr').value.trim(),
     bezeichnung: tr.querySelector('.a-bez').value.trim(),
+    langtext: tr.dataset.langtext || '',
     ean: tr.querySelector('.a-ean').value.trim(),
     hersteller: tr.querySelector('.a-her').value.trim(),
     herstellernummer: tr.querySelector('.a-mpn').value.trim(),
     ek_preis: tr.querySelector('.a-ek').value.trim(),
     vk_preis: tr.querySelector('.a-vk').value.trim(),
     menge: tr.querySelector('.a-mng').value.trim() || '1',
+    vpe: tr.dataset.vpe || '1',
+    masseinheit: tr.dataset.masseinheit || '',
+    anzahl_masseinheit: tr.dataset.anzahlMasseinheit || '',
+    laenge: tr.dataset.laenge || '',
+    breite: tr.dataset.breite || '',
+    hoehe: tr.dataset.hoehe || '',
+    bild_0: tr.dataset.bild0 || '',
+    tags: tr.dataset.tags || '',
   }));
 }
 async function parseFile() {
@@ -997,12 +1187,28 @@ async function downloadCsv(url, payload, fallbackName) {
   a.download = fallbackName;
   a.click();
   URL.revokeObjectURL(a.href);
+  return r.headers;
 }
-function exportSupplier() {
-  downloadCsv('/api/export_supplier_csv', {supplier: collectSupplier()}, `ZUM_HOCHLADEN_LIEFERANT_${_uploadStamp()}.csv`);
+async function exportSupplier() {
+  const autoCommit = document.getElementById('auto_commit').checked;
+  await downloadCsv('/api/export_supplier_csv', {supplier: collectSupplier(), auto_commit: autoCommit}, `ZUM_HOCHLADEN_LIEFERANT_${_uploadStamp()}.csv`);
 }
-function exportArticles() {
-  downloadCsv('/api/export_articles_csv', {supplier: collectSupplier(), articles: collectArticles()}, `ZUM_HOCHLADEN_ARTIKEL_${_uploadStamp()}.csv`);
+async function exportArticles() {
+  const mode = document.getElementById('export_mode').value;
+  const autoCommit = document.getElementById('auto_commit').checked;
+  const tag = mode === 'update' ? 'UPDATE' : 'NEUANLAGE';
+  const hdrs = await downloadCsv(
+    '/api/export_articles_csv',
+    {supplier: collectSupplier(), articles: collectArticles(), export_mode: mode, auto_commit: autoCommit},
+    `ZUM_HOCHLADEN_ARTIKEL_${tag}_${_uploadStamp()}.csv`
+  );
+  const expCount = hdrs.get('X-Exported-Count') || '0';
+  const filtImgs = parseInt(hdrs.get('X-Filtered-Images') || '0', 10);
+  const committed = parseInt(hdrs.get('X-Committed-Count') || '0', 10);
+  let msg = `✓ ${expCount} Artikel als ${tag} exportiert (QUOTE_ALL).`;
+  if (committed > 0) msg += ` ${committed} neu im Ledger vorgemerkt.`;
+  if (filtImgs > 0) msg += ` ⚠️ ${filtImgs} Sonderzeichen-Bild-URL(s) gefiltert.`;
+  document.getElementById('priceStatus').textContent = msg;
 }
 function parseDeNum(v) {
   const s = String(v || '').replace(/[€EUR\s]/g, '').replace(',', '.');
