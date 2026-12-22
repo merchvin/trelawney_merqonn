@@ -139,6 +139,16 @@ def generate_scene_image(source_img_bytes, mime_type="image/jpeg", scene_hint=""
     raise RuntimeError("Gemini hat kein Bild zurueckgegeben (evtl. anderes Bild-Modell waehlen).")
 
 
+MERQONN_GREEN = "#1B5352"
+
+
+def apply_merqonn_h3(html_text):
+    s = str(html_text or "").strip()
+    if not s:
+        return ""
+    return re.sub(r"<h3(?:\s+[^>]*)?>", f'<h3 style="color:{MERQONN_GREEN};">', s, flags=re.IGNORECASE)
+
+
 def build_listing_prompt(article_info=None, extra_notes=""):
     info = article_info or {}
     bundle_menge = str(info.get("bundle_menge") or "").strip()
@@ -170,7 +180,7 @@ def build_listing_prompt(article_info=None, extra_notes=""):
         "1. Antworte ausschliesslich als gueltiges JSON mit den Schluesseln: "
         '"titel", "html", "ebay_kategorie", "ebay_merkmale".\n'
         f"2. titel: Maximal 80 Zeichen, verkaufsstark, {menge_rule}keine Sonderzeichen-Spams.\n"
-        "3. html: Nur einfaches HTML fuer den flour- & eBay-Editor (ausschliesslich <h3>, <p>, <ul>, <li>, <b>, <hr> – "
+        "3. html: Nur einfaches HTML fuer den flour- & eBay-Editor (ausschliesslich <h3 style=\"color:#1B5352;\">, <p>, <ul>, <li>, <b>, <hr> – "
         "KEIN <div>, KEIN <table>, KEINE class-Attribute, KEIN <script>). Keine internen Artikelnummern nennen. "
         "Klare Vorteile, technische Daten/Lieferumfang als Liste und kurzer Hinweis auf versicherten Versand mit Sendungsverfolgung.\n"
         "4. ebay_kategorie: Passende numerische eBay.de Kategorie-ID als String.\n"
@@ -204,7 +214,7 @@ def generate_listing_copy(img_bytes=None, mime_type="image/jpeg", article_info=N
     parsed = json.loads(text_out)
     return {
         "titel": str(parsed.get("titel") or "")[:80].strip(),
-        "html": str(parsed.get("html") or "").strip(),
+        "html": apply_merqonn_h3(parsed.get("html")),
         "ebay_kategorie": str(parsed.get("ebay_kategorie") or "").strip(),
         "ebay_merkmale": str(parsed.get("ebay_merkmale") or "").strip(),
     }

@@ -1,11 +1,10 @@
-# Omnichannel-Kalkulator & eBay-Planer – Status
+# Online- & Bundle-Planer (eBay & Webshop) – Status
 Stand: 22.12.2026
 
 ## Gerade abgeschlossen
-- Komplettumbau auf SQLite (`shared/trelawney.db`, WAL-Modus, indiziert für 100.000+ Artikel) mit serverseitiger Paginierung (100/Seite).
-- Automatische Vor-Segmentierung nach EK, EAN und sauberem `Bild 0` (`fast_track`, `bundle_studio`, `kein_bild`, `nogo`, `unvollstaendig`).
-- Regelbasierte Massen-Aktionen ohne manuelles Anhaken auf den gesamten aktiven Filter (Laden-VK-Massenberechnung, flour-Update-CSV, eBay-Bundle-CSV, „Top N automatisch für Fotostudio freigeben“ in `shared/fotostudio_queue.json`).
+- Umbau auf saubere 2-Tab-Logik ohne Laden-VK-Ballast (Laden bleibt im Importer/flour).
+- Tab 1: `flour`-Basisartikel flexibel filtern (Lieferant, EK, EAN, Bild 0) und einzeln oder per Massenregel (`1×` oder Bundle) planen.
+- Tab 2: Eigene Tabelle `online_offers` in `shared/trelawney.db` mit 5-Punkte-Ampel (flour-Nr., Marge, GPSR, Foto/1&1, Text/Kategorie), automatischer Übernahme bestehender Bundles, Fotostudio-Queue-Übergabe, Batch-KI-Text und direktem eBay-CSV-Export.
 
 ## Nächster Schritt
-- Im Trelawney Hub (Port 8000) den eBay-Planer neu starten und per 1-Klick-Filter erste Laden-VKs exportieren & Top-N ans Fotostudio übergeben.
-- Danach: Automatischen eBay Browse API Worker (Konkurrenzpreise per EAN im Hintergrund) an `shared/trelawney.db` andocken.
+- Kompletter End-to-End-Durchlauf mit einem Lieferanten (z. B. `70023` Filmer oder `70029` Interbosch) bis zum erfolgreichen Import der ersten eBay-CSV im Verkäufer-Cockpit.

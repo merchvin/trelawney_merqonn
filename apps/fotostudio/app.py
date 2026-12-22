@@ -209,7 +209,10 @@ def load_font(font_size, bold=False):
     return ImageFont.load_default()
 
 
-def add_ai_badge(pil_img):
+def add_ai_badge(pil_img, lines=None, x_pct=None, y_pct=None, return_meta=False):
+    use_lines = AI_BADGE_LINES if lines is None else [str(s).strip() for s in lines if str(s).strip()]
+    if not use_lines:
+        return (pil_img, None) if return_meta else pil_img
     base = pil_img.convert("RGBA")
     w, h = base.size
     main_size = max(15, int(min(w, h) * 0.022))
@@ -218,7 +221,7 @@ def add_ai_badge(pil_img):
     overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
     metrics = []
-    for idx, line in enumerate(AI_BADGE_LINES):
+    for idx, line in enumerate(use_lines):
         font = main_font if idx == 0 else sub_font
         color = (255, 255, 255, 248) if idx == 0 else (225, 225, 232, 225)
         l, t, r, b = draw.textbbox((0, 0), line, font=font)
@@ -227,16 +230,29 @@ def add_ai_badge(pil_img):
     gap = max(4, int(main_size * 0.24))
     tot_h = sum(m[6] for m in metrics) + gap * (len(metrics) - 1)
     px, py = max(11, int(main_size * 0.65)), max(7, int(main_size * 0.40))
+    box_w = max_w + 2 * px
+    box_h = tot_h + 2 * py
     margin = max(14, int(min(w, h) * 0.02))
-    x2, y2 = w - margin, h - margin
-    x1, y1 = x2 - max_w - 2 * px, y2 - tot_h - 2 * py
+    if x_pct is None or y_pct is None:
+        x2, y2 = w - margin, h - margin
+        x1, y1 = x2 - box_w, y2 - box_h
+    else:
+        cx = int(round((_clamp_pct(x_pct, 85.0) / 100.0) * w))
+        cy = int(round((_clamp_pct(y_pct, 92.0) / 100.0) * h))
+        x1 = max(0, min(w - box_w, cx - box_w // 2))
+        y1 = max(0, min(h - box_h, cy - box_h // 2))
+        x2, y2 = x1 + box_w, y1 + box_h
+    align_left = (x1 + x2) < w
     draw.rounded_rectangle([x1, y1, x2, y2], radius=max(7, int(main_size * 0.35)), fill=(20, 20, 22, 178))
     cy = y1 + py
     for line, font, color, l, t, lw, lh in metrics:
-        draw.text((x2 - px - lw - l, cy - t), line, font=font, fill=color)
+        tx = (x1 + px - l) if align_left else (x2 - px - lw - l)
+        draw.text((tx, cy - t), line, font=font, fill=color)
         cy += lh + gap
-    return Image.alpha_composite(base, overlay).convert("RGB")
-
+    out_img = Image.alpha_composite(base, overlay).convert("RGB")
+    if return_meta:
+        return out_img, {"x1": x1, "y1": y1, "x2": x2, "y2": y2}
+    return out_img
 
 def _clamp_pct(val, default=50.0):
     try:
@@ -385,7 +401,164 @@ def save_webp_with_copyright(pil_img, filepath, art_id, is_ai=False):
     return notice
 
 
+def _center_crop_white_bg(raw_bytes, max_canvas=1800, margin_ratio=0.04):
+    """Gleicht ungleichmäßige Beleuchtung auf weißem Papier aus (Flat-Field) und nutzt exakt denselben engen Rand wie Magenta/Schwarz."""
+    pil_img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw_bytes))).convert("RGB")
+    rgb = np.array(pil_img)
+    h, w = rgb.shape[:2]
+
+    # 1. Glatte 2D-Beleuchtungsfläche (Flat-Field) auf verkleinertem Bild schätzen
+    sw = 240
+    sh = max(60, int(round(h * sw / max(1, w))))
+    small = cv2.resize(rgb, (sw, sh), interpolation=cv2.INTER_AREA).astype(np.float32)
+
+    sy, sx = np.mgrid[0:sh, 0:sw].astype(np.float32)
+    xn = sx / max(1, sw - 1)
+    yn = sy / max(1, sh - 1)
+
+    m_out, m_in = 0.035, 0.20
+    border_ring = (
+        (xn >= m_out) & (xn <= 1.0 - m_out) & (yn >= m_out) & (yn <= 1.0 - m_out) &
+        ((xn <= m_in) | (xn >= 1.0 - m_in) | (yn <= m_in) | (yn >= 1.0 - m_in))
+    )
+
+    s_gray = small.mean(axis=2)
+    s_chroma = small.max(axis=2) - small.min(axis=2)
+    ring_vals = s_gray[border_ring]
+    lum_cut = max(75.0, float(np.percentile(ring_vals, 25)) - 22.0)
+    valid = border_ring & (s_gray >= lum_cut) & (s_chroma <= 45.0)
+    if int(valid.sum()) < 40:
+        valid = border_ring
+
+    def _fit_quad(mask_pts):
+        xv = xn[mask_pts]
+        yv = yn[mask_pts]
+        A = np.column_stack([np.ones_like(xv), xv, yv, xv * xv, xv * yv, yv * yv])
+        surf = np.empty_like(small)
+        for c in range(3):
+            coef, _, _, _ = np.linalg.lstsq(A, small[:, :, c][mask_pts], rcond=None)
+            surf[:, :, c] = (
+                coef[0] + coef[1] * xn + coef[2] * yn +
+                coef[3] * xn * xn + coef[4] * xn * yn + coef[5] * yn * yn
+            )
+        return surf
+
+    surf = _fit_quad(valid)
+    resid = np.abs(small - surf).mean(axis=2)
+    interior_bg = (
+        (xn >= m_out) & (xn <= 1.0 - m_out) & (yn >= m_out) & (yn <= 1.0 - m_out) &
+        (resid < 14.0) & (s_chroma <= 35.0) & (s_gray >= lum_cut)
+    )
+    if int(interior_bg.sum()) > 200:
+        surf = _fit_quad(interior_bg)
+
+    bg_med = np.median(surf[valid], axis=0)
+    is_white_bg = (float(bg_med.mean()) >= 95.0) and (float(bg_med.max() - bg_med.min()) <= 45.0)
+
+    if is_white_bg:
+        bg_full = np.clip(cv2.resize(surf, (w, h), interpolation=cv2.INTER_CUBIC), 60.0, 255.0)
+        gain = np.clip(255.0 / bg_full, 1.0, 2.25)
+        work = np.clip(rgb.astype(np.float32) * gain, 0, 255).astype(np.uint8)
+        w_f = work.astype(np.float32)
+        w_min = w_f.min(axis=2)
+        w_chroma = w_f.max(axis=2) - w_min
+        lift = np.clip((w_min - 232.0) / 18.0, 0.0, 1.0) * np.clip((26.0 - w_chroma) / 14.0, 0.0, 1.0)
+        work = np.clip(w_f * (1.0 - lift[..., None]) + 255.0 * lift[..., None], 0, 255).astype(np.uint8)
+    else:
+        work = rgb.copy()
+
+    # 2. Engen Objekt-Rahmen ohne Schatten-Aufblähung bestimmen
+    lab = cv2.cvtColor(work, cv2.COLOR_RGB2LAB).astype(np.float32)
+    dist = np.linalg.norm(lab - np.array([255.0, 128.0, 128.0], dtype=np.float32), axis=2)
+
+    hsv = cv2.cvtColor(work, cv2.COLOR_RGB2HSV)
+    sat, val = hsv[:, :, 1], hsv[:, :, 2]
+
+    gray = cv2.cvtColor(work, cv2.COLOR_RGB2GRAY)
+    blur = cv2.GaussianBlur(gray, (5, 5), 0)
+    grad = cv2.magnitude(cv2.Sobel(blur, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(blur, cv2.CV_32F, 0, 1, ksize=3))
+
+    fg_mask = (
+        (dist > 38.0) |
+        ((sat > 24) & (val < 248)) |
+        (grad > 24.0)
+    ).astype(np.uint8) * 255
+
+    ex = max(6, int(w * 0.03))
+    ey = max(6, int(h * 0.03))
+    fg_mask[:ey, :] = 0
+    fg_mask[h - ey:, :] = 0
+    fg_mask[:, :ex] = 0
+    fg_mask[:, w - ex:] = 0
+
+    fg_mask = cv2.morphologyEx(fg_mask, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    fg_mask = cv2.morphologyEx(fg_mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17)))
+
+    contours, _ = cv2.findContours(fg_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    min_area = h * w * 0.0008
+    cand = [(cv2.contourArea(c), cv2.boundingRect(c)) for c in contours]
+    cand = [(a, b) for a, b in cand if min_area <= a <= h * w * 0.85]
+
+    if cand:
+        max_area = max(a for a, _ in cand)
+        keep = [b for a, b in cand if a >= max(min_area, max_area * 0.025)]
+        x1 = min(b[0] for b in keep)
+        y1 = min(b[1] for b in keep)
+        x2 = max(b[0] + b[2] for b in keep)
+        y2 = max(b[1] + b[3] for b in keep)
+    else:
+        x1, y1, x2, y2 = 0, 0, w, h
+
+    obj_w = max(1, x2 - x1)
+    obj_h = max(1, y2 - y1)
+    obj_side = max(obj_w, obj_h)
+
+    # Einziger, enger Rand exakt passend zu Magenta/Schwarz (ohne doppeltes Padding)
+    margin = max(6, int(round(obj_side * margin_ratio)))
+    sq = obj_side + 2 * margin
+
+    # Schmale Übergangszone strikt AUSSERHALB des Objektrahmens in #FFFFFF ausblenden
+    f_pad = min(margin, max(4, int(round(obj_side * 0.015))))
+    cx1, cy1 = max(0, x1 - f_pad), max(0, y1 - f_pad)
+    cx2, cy2 = min(w, x2 + f_pad), min(h, y2 + f_pad)
+    crop = work[cy1:cy2, cx1:cx2].copy()
+    ch, cw = crop.shape[:2]
+
+    if is_white_bg and min(ch, cw) > 20:
+        wy = np.ones(ch, dtype=np.float32)
+        wx = np.ones(cw, dtype=np.float32)
+        pt = max(0, y1 - cy1)
+        pb = max(0, cy2 - y2)
+        pl = max(0, x1 - cx1)
+        pr = max(0, cx2 - x2)
+        if pt > 1:
+            wy[:pt] = np.linspace(0.0, 1.0, pt, dtype=np.float32)
+        if pb > 1:
+            wy[-pb:] = np.linspace(1.0, 0.0, pb, dtype=np.float32)
+        if pl > 1:
+            wx[:pl] = np.linspace(0.0, 1.0, pl, dtype=np.float32)
+        if pr > 1:
+            wx[-pr:] = np.linspace(1.0, 0.0, pr, dtype=np.float32)
+        alpha = np.outer(wy, wx)[..., None]
+        crop = (crop.astype(np.float32) * alpha + 255.0 * (1.0 - alpha)).clip(0, 255).astype(np.uint8)
+
+    canvas = Image.new("RGB", (sq, sq), (255, 255, 255))
+    paste_x = (sq - obj_w) // 2 - (x1 - cx1)
+    paste_y = (sq - obj_h) // 2 - (y1 - cy1)
+    canvas.paste(Image.fromarray(crop), (paste_x, paste_y))
+
+    if max_canvas and sq > max_canvas:
+        canvas = canvas.resize((max_canvas, max_canvas), Image.Resampling.LANCZOS)
+
+    buf = io.BytesIO()
+    canvas.save(buf, format="JPEG", quality=95)
+    return buf.getvalue()
+
+
+
 def cutout_main_image(img_bytes, bg_mode="magenta", badge_text="", info_text=""):
+    if str(bg_mode or "").strip().lower() == "none":
+        return _center_crop_white_bg(img_bytes)
     npimg = np.frombuffer(img_bytes, np.uint8)
     img = cv2.imdecode(npimg, cv2.IMREAD_COLOR)
     if img is None:
@@ -568,8 +741,11 @@ WIZARD_HTML = r"""<!DOCTYPE html>
   .img-size-badge.scaled { border-color: rgba(10,132,255,0.45); color: #64d2ff; background: rgba(10,132,255,0.12); }
   .decision-box { margin-top: 12px; padding: 12px; border-radius: 10px; background: #25252a; border: 1px solid #3c3c44; display: none; }
   .thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-  .thumb { width: 88px; border-radius: 8px; overflow: hidden; border: 1px solid #3c3c44; background: #121214; text-align: center; font-size: 11px; color: #a1a1a6; }
-  .thumb img { width: 88px; height: 88px; object-fit: cover; display: block; background: #fff; }
+  .thumb { position: relative; width: 96px; border-radius: 8px; overflow: hidden; border: 1px solid #3c3c44; background: #121214; text-align: center; font-size: 11px; color: #a1a1a6; }
+  .thumb img { width: 96px; height: 96px; object-fit: cover; display: block; background: #fff; }
+  .thumb-foot { display: flex; justify-content: space-between; align-items: center; padding: 3px 5px; }
+  .thumb-del { border: none; background: rgba(255,69,58,0.22); color: #ff6961; border-radius: 5px; padding: 2px 6px; font-size: 11px; cursor: pointer; font-weight: 700; }
+  .thumb-del:hover { background: rgba(255,69,58,0.45); color: #fff; }
   .alert { padding: 12px 14px; border-radius: 10px; background: rgba(255,159,10,0.14); border: 1px solid rgba(255,159,10,0.4); color: #ffd08a; margin-top: 12px; font-size: 14px; }
   .info { font-size: 13px; color: #a1a1a6; margin-top: 6px; }
   .status { font-size: 13px; color: #30d158; font-weight: 600; margin-top: 8px; min-height: 18px; }
@@ -678,6 +854,7 @@ WIZARD_HTML = r"""<!DOCTYPE html>
         <div class="row" style="margin-bottom:10px;">
           <span class="bg-label">Hintergrund (Freisteller):</span>
           <div class="bg-toggle">
+            <label class="bg-pill"><input type="radio" name="bgMode" value="none" onchange="onMainBgChange()"><span class="dot dot-none"></span>Weiß / Original</label>
             <label class="bg-pill active"><input type="radio" name="bgMode" value="magenta" checked onchange="onMainBgChange()"><span class="dot dot-magenta"></span>Magenta</label>
             <label class="bg-pill"><input type="radio" name="bgMode" value="black" onchange="onMainBgChange()"><span class="dot dot-black"></span>Schwarz</label>
           </div>
@@ -796,6 +973,7 @@ WIZARD_HTML = r"""<!DOCTYPE html>
           <span class="bg-label">Hintergrund (Zusatzfoto):</span>
           <div class="bg-toggle">
             <label class="bg-pill active"><input type="radio" name="extraBgMode" value="none" checked onchange="onExtraBgChange()"><span class="dot dot-none"></span>Original</label>
+            <label class="bg-pill"><input type="radio" name="extraBgMode" value="white" onchange="onExtraBgChange()"><span class="dot dot-none"></span>Weiß / Original</label>
             <label class="bg-pill"><input type="radio" name="extraBgMode" value="magenta" onchange="onExtraBgChange()"><span class="dot dot-magenta"></span>Magenta</label>
             <label class="bg-pill"><input type="radio" name="extraBgMode" value="black" onchange="onExtraBgChange()"><span class="dot dot-black"></span>Schwarz</label>
           </div>
@@ -826,6 +1004,25 @@ WIZARD_HTML = r"""<!DOCTYPE html>
           <div id="extraSize" class="img-size-badge"></div>
         </div>
         <div id="extraStatus" class="status"></div>
+
+        <div id="extraBadgePanel" style="margin-top:10px; padding:12px; border-radius:10px; background:#25252a; border:1px solid #3c3c44;">
+          <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+            <span style="font-weight:600; font-size:13px;">Hinweis-Stempel (frei mit der Maus verschiebbar)</span>
+            <label style="font-size:12px; color:#e5e5ea; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="extraBadgeEnabled" checked onchange="syncExtraBadge()"> Einblenden
+            </label>
+          </div>
+          <textarea id="extraBadgeText" rows="2" placeholder="Ein Hinweis pro Zeile (leer = aus)" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #44444a; background:#121214; color:#fff; font-size:13px; resize:vertical; font-family:inherit;" oninput="syncExtraBadge()">Lieferung ohne Dekoration
+MerQonn AI-Support</textarea>
+          <div class="row" style="margin-top:8px; gap:6px; flex-wrap:wrap;">
+            <span style="font-size:12px; color:#a1a1a6;">Position:</span>
+            <button type="button" class="chip" onclick="setExtraBadgePreset('tl')">Oben links</button>
+            <button type="button" class="chip" onclick="setExtraBadgePreset('tr')">Oben rechts</button>
+            <button type="button" class="chip" onclick="setExtraBadgePreset('bl')">Unten links</button>
+            <button type="button" class="chip" onclick="setExtraBadgePreset('br')">Unten rechts</button>
+            <span id="extraBadgePosLabel" style="font-size:11px; color:#64d2ff; margin-left:auto;">Oben links</span>
+          </div>
+        </div>
 
         <div id="extraDecision" class="decision-box">
           <div style="font-weight:600; margin-bottom:8px;">Soll dieses Foto mit KI (Szenenfoto) bearbeitet werden?</div>
@@ -1039,7 +1236,7 @@ async function onMainBgChange() {
   syncBgPills('bgMode');
   if (!pendingMainId) return;
   const bgMode = document.querySelector('input[name="bgMode"]:checked').value;
-  document.getElementById('mainStatus').textContent = 'Stelle neu frei (' + (bgMode === 'black' ? 'Schwarz' : 'Magenta') + ')...';
+  document.getElementById('mainStatus').textContent = 'Stelle neu frei (' + (bgMode === 'black' ? 'Schwarz' : (bgMode === 'none' ? 'Original' : 'Magenta')) + ')...';
   const r = await fetch('/api/recut/main', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
@@ -1054,7 +1251,7 @@ async function onMainBgChange() {
     img.style.display = 'block';
     if (cleanImg) cleanImg.style.display = 'none';
     if (typeof applyOverlayHandles === 'function') applyOverlayHandles(d.boxes);
-    document.getElementById('mainStatus').textContent = '✓ Hintergrund neu freigestellt (' + (bgMode === 'black' ? 'Schwarz' : 'Magenta') + ').';
+    document.getElementById('mainStatus').textContent = '✓ Hintergrund neu freigestellt (' + (bgMode === 'black' ? 'Schwarz' : (bgMode === 'none' ? 'Original' : 'Magenta')) + ').';
   } else {
     document.getElementById('mainStatus').textContent = '⚠️ ' + (d.error || 'Freistellung konnte nicht geändert werden.');
   }
@@ -1064,7 +1261,7 @@ async function onExtraBgChange() {
   syncBgPills('extraBgMode');
   if (!pendingExtraId || pendingAiId) return;
   const bgMode = document.querySelector('input[name="extraBgMode"]:checked').value;
-  const label = bgMode === 'black' ? 'Schwarz' : (bgMode === 'magenta' ? 'Magenta' : 'Original');
+  const label = bgMode === 'black' ? 'Schwarz' : (bgMode === 'magenta' ? 'Magenta' : (bgMode === 'white' ? 'Weiß / Original' : 'Original'));
   document.getElementById('extraStatus').textContent = 'Aktualisiere Vorschau (' + label + ')...';
   const r = await fetch('/api/recut/extra', {
     method: 'POST',
@@ -1602,8 +1799,24 @@ async function refreshGallery() {
   const d = await (await fetch('/api/article/check?q=' + encodeURIComponent(currentArt))).json();
   const box = document.getElementById('galleryThumbs');
   box.innerHTML = d.images.length
-    ? d.images.map(f => '<div class="thumb"><img src="/article_img/' + esc(currentArt) + '/' + esc(f) + '?t=' + Date.now() + '"><div>' + esc(f) + '</div></div>').join('')
+    ? d.images.map(f => '<div class="thumb"><img src="/article_img/' + esc(currentArt) + '/' + esc(f) + '?t=' + Date.now() + '"><div class="thumb-foot"><span>' + esc(f) + '</span><button type="button" class="thumb-del" title="Bild löschen" onclick="deleteArticleImg(\'' + esc(f) + '\')">✕</button></div></div>').join('')
     : '<div class="info">Noch keine Fotos gespeichert.</div>';
+}
+
+async function deleteArticleImg(filename) {
+  if (!currentArt || !confirm('Bild ' + filename + ' von #' + currentArt + ' wirklich löschen?')) return;
+  const r = await fetch('/api/article/delete_img', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ artikel_nr: currentArt, filename }),
+  });
+  const d = await r.json();
+  if (d.success) {
+    document.getElementById('extraStatus').textContent = '✓ ' + filename + ' gelöscht – Du kannst jetzt ein neues Bild speichern.';
+    refreshGallery();
+  } else {
+    alert(d.error || 'Löschen fehlgeschlagen.');
+  }
 }
 
 async function uploadArticleToSftp() {
@@ -1616,6 +1829,239 @@ async function uploadArticleToSftp() {
   });
   const d = await r.json();
   document.getElementById('sftpStatus').textContent = d.success ? ('✓ ' + d.message) : ('⚠️ ' + d.error);
+}
+
+const extraBadgeState = { preset: 'tl', xPct: 20.0, yPct: 8.0 };
+
+function getExtraImgBox(img) {
+  const cw = img.clientWidth;
+  const ch = img.clientHeight;
+  const nw = img.naturalWidth;
+  const nh = img.naturalHeight;
+  if (!cw || !ch || !nw || !nh) return null;
+  const natRatio = nw / nh;
+  const boxRatio = cw / ch;
+  let rw = cw;
+  let rh = ch;
+  let ox = 0;
+  let oy = 0;
+  if (natRatio > boxRatio) {
+    rh = cw / natRatio;
+    oy = (ch - rh) / 2;
+  } else {
+    rw = ch * natRatio;
+    ox = (cw - rw) / 2;
+  }
+  return { x: img.offsetLeft + ox, y: img.offsetTop + oy, w: rw, h: rh };
+}
+
+function bindExtraBadgeDrag(handle, img) {
+  let dragging = false;
+  let startX = 0;
+  let startY = 0;
+  let origLeft = 0;
+  let origTop = 0;
+  handle.addEventListener('pointerdown', (e) => {
+    const box = getExtraImgBox(img);
+    if (!box) return;
+    dragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    origLeft = parseFloat(handle.style.left) || box.x;
+    origTop = parseFloat(handle.style.top) || box.y;
+    handle.style.cursor = 'grabbing';
+    if (handle.setPointerCapture) {
+      handle.setPointerCapture(e.pointerId);
+    }
+    e.preventDefault();
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const box = getExtraImgBox(img);
+    if (!box) return;
+    const hw = handle.offsetWidth;
+    const hh = handle.offsetHeight;
+    const nl = Math.max(box.x, Math.min(box.x + box.w - hw, origLeft + (e.clientX - startX)));
+    const nt = Math.max(box.y, Math.min(box.y + box.h - hh, origTop + (e.clientY - startY)));
+    handle.style.left = nl + 'px';
+    handle.style.top = nt + 'px';
+    extraBadgeState.preset = 'custom';
+    extraBadgeState.xPct = ((nl - box.x + hw / 2) / box.w) * 100.0;
+    extraBadgeState.yPct = ((nt - box.y + hh / 2) / box.h) * 100.0;
+    handle.style.textAlign = extraBadgeState.xPct < 50 ? 'left' : 'right';
+    const lbl = document.getElementById('extraBadgePosLabel');
+    if (lbl) {
+      lbl.textContent = 'Frei (' + Math.round(extraBadgeState.xPct) + '% / ' + Math.round(extraBadgeState.yPct) + '%)';
+    }
+  });
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    handle.style.cursor = 'grab';
+  };
+  handle.addEventListener('pointerup', endDrag);
+  handle.addEventListener('pointercancel', endDrag);
+}
+
+function ensureExtraStage() {
+  const img = document.getElementById('extraPreview');
+  if (!img) return null;
+  let stage = document.getElementById('extraStage');
+  if (!stage) {
+    stage = document.createElement('div');
+    stage.id = 'extraStage';
+    stage.style.cssText = 'position:relative; display:inline-block; max-width:100%; line-height:0;';
+    img.parentNode.insertBefore(stage, img);
+    stage.appendChild(img);
+    const handle = document.createElement('div');
+    handle.id = 'extraBadgeHandle';
+    handle.title = 'Hinweis mit der Maus verschieben';
+    handle.style.cssText = 'position:absolute; display:none; box-sizing:border-box; cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none; background:rgba(20,20,22,0.70); border:1px dashed rgba(100,210,255,0.85); color:rgba(255,255,255,0.97); z-index:10; white-space:pre;';
+    stage.appendChild(handle);
+    bindExtraBadgeDrag(handle, img);
+    const mo = new MutationObserver(() => {
+      window.syncExtraBadge();
+    });
+    mo.observe(img, { attributes: true, attributeFilter: ['src', 'style', 'class'] });
+    img.addEventListener('load', window.syncExtraBadge);
+    window.addEventListener('resize', window.syncExtraBadge);
+  }
+  return stage;
+}
+
+window.syncExtraBadge = function() {
+  const stage = ensureExtraStage();
+  const img = document.getElementById('extraPreview');
+  const handle = document.getElementById('extraBadgeHandle');
+  const enEl = document.getElementById('extraBadgeEnabled');
+  const txtEl = document.getElementById('extraBadgeText');
+  if (!stage || !img || !handle) return;
+
+  const hasSrc = !!img.getAttribute('src') && img.style.display !== 'none';
+  stage.style.display = hasSrc ? 'inline-block' : 'none';
+  if (!hasSrc || !img.naturalWidth) {
+    handle.style.display = 'none';
+    return;
+  }
+
+  const raw = (txtEl ? txtEl.value : '').replaceAll(String.fromCharCode(13), '');
+  const lines = raw.split(String.fromCharCode(10)).map(s => s.trim()).filter(Boolean);
+  if (!enEl || !enEl.checked || !lines.length) {
+    handle.style.display = 'none';
+    return;
+  }
+
+  const box = getExtraImgBox(img);
+  if (!box) {
+    handle.style.display = 'none';
+    return;
+  }
+
+  const minSide = Math.min(box.w, box.h);
+  const mainSize = Math.max(7, minSide * 0.022);
+  const subSize = Math.max(6, mainSize * 0.76);
+  const gap = Math.max(2, mainSize * 0.24);
+  const px = Math.max(4, mainSize * 0.65);
+  const py = Math.max(3, mainSize * 0.40);
+  const rad = Math.max(3, mainSize * 0.35);
+  const margin = Math.max(4, minSide * 0.02);
+
+  handle.innerHTML = '';
+  lines.forEach((line, idx) => {
+    const row = document.createElement('div');
+    row.textContent = line;
+    row.style.fontSize = (idx === 0 ? mainSize : subSize).toFixed(2) + 'px';
+    row.style.lineHeight = '1.15';
+    row.style.color = idx === 0 ? 'rgba(255,255,255,0.97)' : 'rgba(225,225,232,0.88)';
+    if (idx > 0) row.style.marginTop = gap.toFixed(2) + 'px';
+    handle.appendChild(row);
+  });
+  handle.style.padding = py.toFixed(1) + 'px ' + px.toFixed(1) + 'px';
+  handle.style.borderRadius = rad.toFixed(1) + 'px';
+  handle.style.display = 'block';
+
+  const hw = handle.offsetWidth;
+  const hh = handle.offsetHeight;
+  let left = box.x + margin;
+  let top = box.y + margin;
+  const p = extraBadgeState.preset;
+  if (p === 'tr') {
+    left = box.x + box.w - margin - hw;
+    top = box.y + margin;
+  } else if (p === 'bl') {
+    left = box.x + margin;
+    top = box.y + box.h - margin - hh;
+  } else if (p === 'br') {
+    left = box.x + box.w - margin - hw;
+    top = box.y + box.h - margin - hh;
+  } else if (p === 'custom') {
+    const cx = box.x + (extraBadgeState.xPct / 100.0) * box.w;
+    const cy = box.y + (extraBadgeState.yPct / 100.0) * box.h;
+    left = Math.max(box.x, Math.min(box.x + box.w - hw, cx - hw / 2));
+    top = Math.max(box.y, Math.min(box.y + box.h - hh, cy - hh / 2));
+  }
+  handle.style.left = left + 'px';
+  handle.style.top = top + 'px';
+  extraBadgeState.xPct = ((left - box.x + hw / 2) / box.w) * 100.0;
+  extraBadgeState.yPct = ((top - box.y + hh / 2) / box.h) * 100.0;
+  handle.style.textAlign = extraBadgeState.xPct < 50 ? 'left' : 'right';
+};
+
+window.setExtraBadgePreset = function(p) {
+  extraBadgeState.preset = p;
+  const lbl = document.getElementById('extraBadgePosLabel');
+  const names = { tl: 'Oben links', tr: 'Oben rechts', bl: 'Unten links', br: 'Unten rechts' };
+  if (lbl) lbl.textContent = names[p] || 'Frei';
+  window.syncExtraBadge();
+};
+
+if (typeof window.saveExtraNow === 'function' && !window.saveExtraNow._badgeWrapped) {
+  const origSaveExtraNow = window.saveExtraNow;
+  const wrapped = async function(isAi) {
+    const sid = (typeof pendingAiId !== 'undefined' && pendingAiId)
+      ? pendingAiId
+      : ((typeof pendingExtraId !== 'undefined') ? pendingExtraId : null);
+    if (sid) {
+      const enEl = document.getElementById('extraBadgeEnabled');
+      const txtEl = document.getElementById('extraBadgeText');
+      const enabled = enEl ? !!enEl.checked : false;
+      const text = txtEl ? txtEl.value : '';
+      try {
+        const r = await fetch('/api/render/extra_badge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            shot_id: sid,
+            enabled: enabled,
+            text: text,
+            x_pct: extraBadgeState.xPct,
+            y_pct: extraBadgeState.yPct
+          })
+        });
+        const d = await r.json();
+        if (!d.success) {
+          alert(d.error || 'Hinweis-Stempel konnte nicht angewendet werden.');
+          return;
+        }
+      } catch (err) {
+        alert('Fehler beim Übernehmen des Hinweis-Stempels: ' + err);
+        return;
+      }
+    }
+    return await origSaveExtraNow(isAi);
+  };
+  wrapped._badgeWrapped = true;
+  window.saveExtraNow = wrapped;
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    ensureExtraStage();
+    window.syncExtraBadge();
+  });
+} else {
+  ensureExtraStage();
+  window.syncExtraBadge();
 }
 </script>
 <link rel="stylesheet" href="/stage2.css">
@@ -1964,7 +2410,7 @@ def api_recut_main():
     b = request.get_json(silent=True) or {}
     shot_id = str(b.get("shot_id", ""))
     bg_mode = b.get("bgMode", "magenta")
-    if bg_mode not in ("magenta", "black"):
+    if bg_mode not in ("magenta", "black", "none"):
         bg_mode = "magenta"
     with pending_lock:
         item = pending_shots.get(shot_id)
@@ -1991,7 +2437,7 @@ def api_capture_extra():
     if err:
         return jsonify({"success": False, "error": err})
     try:
-        out = cutout_main_image(raw, bg_mode) if bg_mode in ("magenta", "black") else raw
+        out = cutout_main_image(raw, "none" if bg_mode == "white" else bg_mode) if bg_mode in ("magenta", "black", "white") else raw
         sid = store_pending(out, is_ai=False, raw_bytes=raw)
         return jsonify({"success": True, "shot_id": sid, "image_b64": base64.b64encode(out).decode("utf-8")})
     except Exception as exc:
@@ -2006,7 +2452,7 @@ def api_upload_extra():
     bg_mode = request.form.get("bgMode", "none")
     raw = f.read()
     try:
-        out = cutout_main_image(raw, bg_mode) if bg_mode in ("magenta", "black") else raw
+        out = cutout_main_image(raw, "none" if bg_mode == "white" else bg_mode) if bg_mode in ("magenta", "black", "white") else raw
         sid = store_pending(out, is_ai=False, raw_bytes=raw)
         return jsonify({"success": True, "shot_id": sid, "image_b64": base64.b64encode(out).decode("utf-8")})
     except Exception as exc:
@@ -2024,7 +2470,7 @@ def api_recut_extra():
     if not item or not raw:
         return jsonify({"success": False, "error": "Originalfoto nicht mehr im Speicher – bitte neu aufnehmen."})
     try:
-        out = cutout_main_image(raw, bg_mode) if bg_mode in ("magenta", "black") else raw
+        out = cutout_main_image(raw, "none" if bg_mode == "white" else bg_mode) if bg_mode in ("magenta", "black", "white") else raw
         with pending_lock:
             if shot_id in pending_shots:
                 pending_shots[shot_id]["bytes"] = out
@@ -2057,6 +2503,51 @@ def api_gemini_scene_from_shot():
         return jsonify({"success": False, "error": str(exc)})
 
 
+@app.route("/api/render/extra_badge", methods=["POST"])
+def api_render_extra_badge():
+    import hashlib as _hashlib
+    b = request.get_json(silent=True) or {}
+    shot_id = str(b.get("shot_id", "")).strip()
+    enabled = bool(b.get("enabled", False))
+    raw_text = str(b.get("text") or "").replace("\r", "")
+    lines = [ln.strip() for ln in raw_text.split("\n") if ln.strip()]
+    x_pct = b.get("x_pct")
+    y_pct = b.get("y_pct")
+
+    with pending_lock:
+        item = pending_shots.get(shot_id)
+        if not item:
+            return jsonify({"success": False, "error": "Bild nicht mehr im Speicher – bitte erneut laden."})
+        cur_bytes = item.get("bytes")
+        if not cur_bytes:
+            return jsonify({"success": False, "error": "Bilddaten fehlen."})
+        cur_sha = _hashlib.sha1(cur_bytes).hexdigest()
+        if cur_sha != item.get("_badged_sha1"):
+            src_bytes = cur_bytes
+            item["_unbadged_bytes"] = cur_bytes
+        else:
+            src_bytes = item.get("_unbadged_bytes") or cur_bytes
+
+    try:
+        if enabled and lines:
+            pil_img = ImageOps.exif_transpose(Image.open(io.BytesIO(src_bytes))).convert("RGB")
+            badged = add_ai_badge(pil_img, lines=lines, x_pct=x_pct, y_pct=y_pct)
+            buf = io.BytesIO()
+            badged.save(buf, format="WEBP", quality=95, method=4)
+            out_bytes = buf.getvalue()
+        else:
+            out_bytes = src_bytes
+        out_sha = _hashlib.sha1(out_bytes).hexdigest()
+        with pending_lock:
+            if shot_id in pending_shots:
+                pending_shots[shot_id]["bytes"] = out_bytes
+                pending_shots[shot_id]["_badged_sha1"] = out_sha
+                pending_shots[shot_id]["badge_handled"] = True
+        return jsonify({"success": True})
+    except Exception as exc:
+        return jsonify({"success": False, "error": str(exc)})
+
+
 @app.route("/api/save_shot", methods=["POST"])
 def api_save_shot():
     b = request.get_json(silent=True) or {}
@@ -2071,7 +2562,8 @@ def api_save_shot():
     try:
         pil_img = ImageOps.exif_transpose(Image.open(io.BytesIO(item["bytes"]))).convert("RGB")
         if add_badge:
-            pil_img = add_ai_badge(pil_img)
+            if not item.get("badge_handled"):
+                pil_img = add_ai_badge(pil_img)
         fname, fpath = next_webp_filename(art_nr, force_main=force_main)
         save_webp_with_copyright(pil_img, fpath, art_nr, is_ai=add_badge)
         if force_main and item.get("clean_bytes"):
@@ -2081,10 +2573,43 @@ def api_save_shot():
         return jsonify({"success": False, "error": str(exc)})
 
 
+def _touch_meta(art_nr, patch):
+    art_dir = ARTICLES_DIR / art_nr
+    art_dir.mkdir(parents=True, exist_ok=True)
+    mp = art_dir / "meta.json"
+    cur = {}
+    if mp.exists():
+        try:
+            cur = json.loads(mp.read_text(encoding="utf-8"))
+        except Exception:
+            cur = {}
+    cur.update(patch)
+    cur["updated_at"] = datetime.now().strftime("%d.%m.%Y %H:%M")
+    mp.write_text(json.dumps(cur, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+@app.route("/api/article/delete_img", methods=["POST"])
+def api_article_delete_img():
+    b = request.get_json(silent=True) or {}
+    art_nr = sanitize_id(b.get("artikel_nr"))
+    filename = str(b.get("filename") or "").strip()
+    if not art_nr or not re.fullmatch(r"[0-9]{2,4}\.webp", filename):
+        return jsonify({"success": False, "error": "Ungültige Artikel-Nr. oder Datei."}), 400
+    target = ARTICLES_DIR / art_nr / filename
+    if not target.is_file():
+        return jsonify({"success": False, "error": "Datei nicht gefunden."}), 404
+    target.unlink()
+    _touch_meta(art_nr, {"uploaded_1und1_at": ""})
+    return jsonify({"success": True, "images": list_article_images(art_nr)})
+
+
 @app.route("/api/sftp/upload", methods=["POST"])
 def api_sftp_upload():
     art_nr = sanitize_id((request.get_json(silent=True) or {}).get("artikel_nr"))
-    return jsonify(uploader.upload_article_folder(art_nr, save_dir=str(ARTICLES_DIR), config_path=UPLOAD_CONFIG_PATH))
+    res = uploader.upload_article_folder(art_nr, save_dir=str(ARTICLES_DIR), config_path=UPLOAD_CONFIG_PATH)
+    if res.get("success") and art_nr:
+        _touch_meta(art_nr, {"uploaded_1und1_at": datetime.now().strftime("%d.%m.%Y %H:%M")})
+    return jsonify(res)
 
 
 def start_https_server():

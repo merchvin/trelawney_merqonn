@@ -450,7 +450,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
             if rp.get("name"):
                 any_resp_person = True
 
-            clean_html = re.sub(r"\s*\r?\n\s*", " ", meta.get("html") or "").strip()
+            clean_html = gemini_studio.apply_merqonn_h3(re.sub(r"\s*\r?\n\s*", " ", meta.get("html") or "").strip())
             rows_data.append({
                 "artikel_nr": art_nr,
                 "titel": (meta.get("titel") or fl["bezeichnung"])[:80],
@@ -575,6 +575,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     @app.route("/stage2.css")
     def stage2_css():
         css = """
+        #s4Preview h3 { color:#1B5352; }
         .s2-modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.72); display:none; align-items:center; justify-content:center; z-index:9999; padding:16px; }
         .s2-modal { background:#1c1c1e; border:1px solid #3a3a40; border-radius:14px; max-width:560px; width:100%; padding:20px; color:#f5f5f7; }
         .s2-field { margin-bottom:10px; }
