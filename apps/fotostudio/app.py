@@ -30,6 +30,7 @@ SHARED_DIR = TRELAWNEY_DIR / "shared"
 ARTICLES_DIR = SHARED_DIR / "articles"
 CONFIG_DIR = SHARED_DIR / "config"
 FLOUR_CSV = SHARED_DIR / "latest_flour.csv"
+QUEUE_FILE = SHARED_DIR / "fotostudio_queue.json"
 UPLOAD_CONFIG_PATH = str(CONFIG_DIR / "upload_config.json")
 
 CERT_FILE = BASE_DIR / "cert.pem"
@@ -576,6 +577,11 @@ WIZARD_HTML = r"""<!DOCTYPE html>
   .step-section.active { display: block; }
   .chip { padding: 5px 10px; border-radius: 999px; border: 1px solid #44444a; background: #28282d; color: #d1d1d6; font-size: 12px; cursor: pointer; }
   .chip:hover { border-color: #0a84ff; color: #fff; }
+  .queue-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .queue-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: #16161a; border: 1px solid #32323a; cursor: pointer; }
+  .queue-item:hover { border-color: #0a84ff; background: #1c222d; }
+  .queue-item.selected { border-color: #30d158; background: rgba(48,209,88,0.10); }
+  .queue-meta { font-size: 12px; color: #a1a1a6; margin-top: 2px; }
   input[type="file"] { display: none; }
 
   /* --- Stage 2 --- */
@@ -627,7 +633,17 @@ WIZARD_HTML = r"""<!DOCTYPE html>
       </div>
     </div>
     <div class="card">
-      <h2 style="margin-top:0; font-size:18px;">Schritt 1: EAN scannen oder Artikel-Nr. eingeben</h2>
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <h2 style="margin:0; font-size:18px;">📋 Freigegebene Warteschlange (aus eBay-Planer) <span id="queueCountBadge" class="badge">0</span></h2>
+          <div class="info">Nur im eBay-Planer (Port 5002) freigegebene Artikel erscheinen hier – anklicken zum direkten Laden.</div>
+        </div>
+        <button class="btn btn-dark" style="padding:7px 12px; font-size:13px;" onclick="loadFotostudioQueue()">🔄 Warteschlange aktualisieren</button>
+      </div>
+      <div id="fotostudioQueueList" class="queue-list"><div class="info">Lade Warteschlange…</div></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0; font-size:18px;">Schritt 1: Artikel-Prüfung (manuell / EAN-Scan)</h2>
       <div class="row">
         <input type="text" id="artQuery" placeholder="z. B. 10833 oder EAN scannen" style="min-width:260px; font-size:17px; font-weight:600;">
         <button class="btn btn-blue" onclick="checkArticle()">🔍 Artikel prüfen</button>
@@ -862,7 +878,7 @@ function goStep(n) {
     if (sec) sec.classList.toggle('active', i === n);
     if (pill) pill.classList.toggle('active', i === n);
   });
-  if (n === 1) loadFlourStatus();
+  if (n === 1) { loadFlourStatus(); loadFotostudioQueue(); }
   if (n === 3) refreshGallery();
 }
 
@@ -909,6 +925,62 @@ async function uploadFlourCsv(input) {
   } finally {
     input.value = '';
   }
+}
+
+async function loadFotostudioQueue() {
+  const box = document.getElementById('fotostudioQueueList');
+  const badge = document.getElementById('queueCountBadge');
+  if (!box) return;
+  try {
+    const d = await (await fetch('/api/queue')).json();
+    const items = d.items || [];
+    if (badge) badge.textContent = items.length + ' Artikel';
+    if (!items.length) {
+      box.innerHTML = '<div class="info">Noch keine Artikel aus dem eBay-Planer (Port 5002) freigegeben.</div>';
+      return;
+    }
+    box.innerHTML = items.map(it => {
+      const selCls = (String(currentArt || '') === String(it.artikel_nr)) ? ' selected' : '';
+      const vkTxt = it.ebay_vk > 0 ? (Number(it.ebay_vk).toFixed(2).replace('.', ',') + ' €') : '—';
+      const photoTag = `<span class="badge${it.photo_count > 0 ? ' on' : ''}">${it.photo_count} Foto(s)</span>`;
+      const textTag = `<span class="badge${it.has_text ? ' on' : ''}">${it.has_text ? '✓ Text' : 'Text offen'}</span>`;
+      return `
+        <div class="queue-item${selCls}" onclick="selectQueueArticle('${esc(it.artikel_nr)}', ${Number(it.ebay_qty || 1)})">
+          <div>
+            <strong>#${esc(it.artikel_nr)}</strong> · ${esc(it.bezeichnung || '(ohne Bezeichnung)')}
+            <div class="queue-meta">Menge: ${esc(it.ebay_qty || 1)}× · Plan-VK: ${esc(vkTxt)} · EAN: ${esc(it.ean || '—')} · Freigegeben: ${esc(it.released_at || '—')}</div>
+          </div>
+          <div class="row">
+            ${photoTag}
+            ${textTag}
+            <button type="button" class="btn btn-dark" style="padding:5px 9px; font-size:12px;" onclick="removeFromQueue('${esc(it.artikel_nr)}', event)">✓ Erledigt</button>
+          </div>
+        </div>`;
+    }).join('');
+  } catch (e) {
+    box.innerHTML = '<div class="info" style="color:#ff6961;">Warteschlange konnte nicht geladen werden.</div>';
+  }
+}
+
+async function selectQueueArticle(artNr, qty) {
+  const input = document.getElementById('artQuery');
+  if (input) input.value = artNr;
+  await checkArticle();
+  const badgeEl = document.getElementById('badgeText');
+  if (badgeEl && !badgeEl.value.trim() && qty > 1) {
+    badgeEl.value = qty + '×';
+  }
+  loadFotostudioQueue();
+}
+
+async function removeFromQueue(artNr, ev) {
+  if (ev) ev.stopPropagation();
+  await fetch('/api/queue/remove', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ artikel_nr: artNr }),
+  });
+  loadFotostudioQueue();
 }
 
 async function checkArticle() {
@@ -1097,6 +1169,7 @@ initImageSizeDisplay();
 setInterval(pollCam, 1200);
 pollCam();
 loadFlourStatus();
+loadFotostudioQueue();
 
 let mainRenderTimer = null;
 let lastBadgePreset = 'top-right';
@@ -1673,6 +1746,61 @@ def api_flour_upload():
 
     stats = _flour_csv_stats()
     return jsonify({"success": True, **stats})
+
+
+def _load_queue():
+    if QUEUE_FILE.exists():
+        try:
+            data = json.loads(QUEUE_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("items"), list):
+                return data
+        except Exception:
+            pass
+    return {"updated_at": "", "items": []}
+
+
+def _save_queue(queue_data):
+    queue_data["updated_at"] = datetime.now().strftime("%d.%m.%Y %H:%M")
+    tmp = QUEUE_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(queue_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(QUEUE_FILE)
+
+
+@app.route("/api/queue")
+def api_queue_list():
+    q = _load_queue()
+    enriched = []
+    for item in q.get("items", []):
+        art_nr = sanitize_id(item.get("artikel_nr"))
+        if not art_nr:
+            continue
+        imgs = list_article_images(art_nr)
+        meta_path = ARTICLES_DIR / art_nr / "meta.json"
+        has_text = False
+        if meta_path.exists():
+            try:
+                m = json.loads(meta_path.read_text(encoding="utf-8"))
+                has_text = bool((m.get("titel") or "").strip() and (m.get("html") or "").strip())
+            except Exception:
+                pass
+        enriched.append({
+            **item,
+            "artikel_nr": art_nr,
+            "photo_count": len(imgs),
+            "has_text": has_text,
+        })
+    return jsonify({"success": True, "updated_at": q.get("updated_at", ""), "items": enriched})
+
+
+@app.route("/api/queue/remove", methods=["POST"])
+def api_queue_remove():
+    art_nr = sanitize_id((request.get_json(silent=True) or {}).get("artikel_nr"))
+    if not art_nr:
+        return jsonify({"success": False, "error": "Artikel-Nr. fehlt."}), 400
+    q = _load_queue()
+    q["items"] = [x for x in q.get("items", []) if sanitize_id(x.get("artikel_nr")) != art_nr]
+    _save_queue(q)
+    return jsonify({"success": True, "remaining": len(q["items"])})
 
 
 @app.route("/api/article/check")

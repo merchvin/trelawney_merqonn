@@ -14,6 +14,7 @@ TRELAWNEY_DIR = BASE_DIR.parent.parent
 SHARED_DIR = TRELAWNEY_DIR / "shared"
 FLOUR_CSV = SHARED_DIR / "latest_flour.csv"
 STATE_FILE = SHARED_DIR / "ebay_planer_state.json"
+QUEUE_FILE = SHARED_DIR / "fotostudio_queue.json"
 
 PORT = 5002
 SHARED_DIR.mkdir(parents=True, exist_ok=True)
@@ -114,7 +115,9 @@ HTML = r"""<!DOCTYPE html>
   .btn { border: none; border-radius: 9px; padding: 8px 13px; font-size: 13px; font-weight: 600; cursor: pointer; }
   .btn-blue { background: #0a84ff; color: #fff; }
   .btn-green { background: #30d158; color: #08200f; }
+  .btn-orange { background: #ff9f0a; color: #1c1100; }
   .btn-dark { background: #2c2c30; color: #f5f5f7; border: 1px solid #44444a; }
+  .t-queue { background: rgba(10,132,255,0.20); color: #64d2ff; margin-left: 4px; }
   .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
   .kpi-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
   .kpi { background: #25252a; border: 1px solid #383840; border-radius: 8px; padding: 6px 12px; font-size: 12px; color: #d1d1d6; }
@@ -133,6 +136,9 @@ HTML = r"""<!DOCTYPE html>
   .t-offen { background: #2c2c30; color: #a1a1a6; }
   .name-col { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
   .status { font-size: 13px; color: #30d158; font-weight: 600; min-height: 18px; }
+  .csv-info { font-size: 13px; color: #a1a1a6; margin-top: 3px; }
+  label.btn { display: inline-flex; align-items: center; gap: 6px; }
+  input[type="file"] { display: none; }
 </style>
 </head>
 <body>
@@ -146,8 +152,22 @@ HTML = r"""<!DOCTYPE html>
       <button class="btn btn-dark" onclick="loadData()">🔄 Neu laden</button>
       <button class="btn btn-blue" onclick="exportLadenCsv()">🏪 Laden-VK Update-CSV (flour)</button>
       <button class="btn btn-green" onclick="exportBundlesCsv()">📦 eBay-Bundles Neuanlage-CSV (flour)</button>
+      <button class="btn btn-orange" onclick="releaseToFotostudio()">📸 Für Fotostudio freigeben</button>
     </div>
   </header>
+
+  <div class="card" style="padding:12px 16px;">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <div>
+        <strong style="font-size:14px;">Datenbasis (<code>shared/latest_flour.csv</code>)</strong>
+        <div id="flourCsvStatus" class="csv-info">Prüfe aktuelle flour-CSV…</div>
+      </div>
+      <div>
+        <label for="flourCsvInput" class="btn btn-dark">📄 Neue flour-CSV einlesen</label>
+        <input type="file" id="flourCsvInput" accept=".csv,text/csv" onchange="uploadFlourCsv(this)">
+      </div>
+    </div>
+  </div>
 
   <div class="card">
     <div class="row" style="justify-content:space-between;">
@@ -186,6 +206,7 @@ HTML = r"""<!DOCTYPE html>
           <option value="warn">eBay: Prüfen</option>
           <option value="nogo">eBay: NO-GO</option>
           <option value="has_comp">Mit Konkurrenzpreis</option>
+          <option value="queued">Im Fotostudio freigegeben</option>
         </select>
       </div>
       <div id="statusMsg" class="status"></div>
@@ -221,6 +242,7 @@ HTML = r"""<!DOCTYPE html>
 let DATA = [];
 let CFG = {};
 let SELECTED = new Set();
+let QUEUE_SET = new Set();
 
 function num(v, fb = NaN) {
   const n = parseFloat(String(v ?? '').replace(',', '.').replace(/[^\d.-]/g, ''));
@@ -294,9 +316,11 @@ function calcEbayMetrics(row) {
 }
 
 async function loadData() {
+  loadFlourStatus();
   const d = await (await fetch('/api/articles')).json();
   CFG = d.settings || {};
   DATA = d.articles || [];
+  QUEUE_SET = new Set(d.queued_ids || []);
   document.getElementById('cfgLadenSpanne').value = fmt(CFG.laden_spanne_pct, 1);
   document.getElementById('cfgLadenMin').value = fmt(CFG.laden_min_vk, 2);
   document.getElementById('cfgEbayDbPct').value = fmt(CFG.ebay_target_db_pct, 1);
@@ -387,6 +411,7 @@ function getFiltered() {
     if (st === 'warn' && m.status !== 'warn') return false;
     if (st === 'nogo' && m.status !== 'nogo') return false;
     if (st === 'has_comp' && !(num(r.plan.konk_unit, 0) > 0)) return false;
+    if (st === 'queued' && !QUEUE_SET.has(r.artikel_nr)) return false;
     return true;
   });
 }
@@ -408,7 +433,8 @@ function renderTable() {
     `<div class="kpi">Angezeigt:<strong>${rows.length}</strong></div>` +
     `<div class="kpi">Ausgewählt:<strong>${SELECTED.size}</strong></div>` +
     `<div class="kpi">Ohne Laden-VK:<strong>${cntNoVk}</strong></div>` +
-    `<div class="kpi">eBay GO:<strong>${cntGo}</strong></div>`;
+    `<div class="kpi">eBay GO:<strong>${cntGo}</strong></div>` +
+    `<div class="kpi">Für Fotostudio frei:<strong>${QUEUE_SET.size}</strong></div>`;
 
   const tb = document.getElementById('tbody');
   const slice = rows.slice(0, 300);
@@ -433,7 +459,7 @@ function renderTable() {
       <td><input class="cell-qty" type="text" value="${Math.max(1, Math.round(num(r.plan.ebay_qty, 1)))}" onchange="patchItem('${esc(r.artikel_nr)}', {ebay_qty: Math.max(1, Math.round(num(this.value, 1)))})"></td>
       <td><input class="cell-in" type="text" value="${Number.isFinite(m.vk) && m.vk > 0 ? fmt(m.vk, 2) : ''}" onchange="patchItem('${esc(r.artikel_nr)}', {ebay_vk: num(this.value, 0)})"></td>
       <td>${Number.isFinite(m.db) ? (fmt(m.db, 2) + ' € (' + fmt(m.dbPct, 1) + ' %)') : '—'}</td>
-      <td><span class="tag ${tagCls}">${esc(m.label)}</span></td>
+      <td><span class="tag ${tagCls}">${esc(m.label)}</span>${QUEUE_SET.has(r.artikel_nr) ? '<span class="tag t-queue">📸 Frei</span>' : ''}</td>
       <td><button class="btn btn-dark btn-sm" onclick="applyAutoBundle('${esc(r.artikel_nr)}')">Auto n<sub>min</sub></button></td>
     </tr>`;
   }).join('');
@@ -461,6 +487,70 @@ async function downloadCsv(url, filename) {
 function exportLadenCsv() { downloadCsv('/api/export/laden_vk_csv', 'flour_laden_vk_update.csv'); }
 function exportBundlesCsv() { downloadCsv('/api/export/ebay_bundles_csv', 'flour_ebay_bundles_neu.csv'); }
 
+async function releaseToFotostudio() {
+  const ids = Array.from(SELECTED);
+  if (!ids.length) { alert('Bitte zuerst mindestens einen Artikel anhaken.'); return; }
+  const r = await fetch('/api/queue/release', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ artikel_nrs: ids })
+  });
+  const d = await r.json();
+  if (d.success) {
+    QUEUE_SET = new Set(d.queued_ids || []);
+    document.getElementById('statusMsg').textContent = `✓ ${d.released} Artikel für das Fotostudio freigegeben (Warteschlange gesamt: ${d.total}).`;
+    renderTable();
+  } else {
+    alert(d.error || 'Freigabe fehlgeschlagen.');
+  }
+}
+
+async function loadFlourStatus() {
+  const el = document.getElementById('flourCsvStatus');
+  if (!el) return;
+  try {
+    const d = await (await fetch('/api/flour/status')).json();
+    if (d.exists) {
+      el.style.color = '#30d158';
+      el.textContent = `✓ Aktiv: ${d.articles} Artikel (${d.bundles} Bundles) · Stand: ${d.updated_at} (${d.size_kb} KB)`;
+    } else {
+      el.style.color = '#ffd08a';
+      el.textContent = '⚠️ Noch keine flour-CSV hinterlegt – bitte rechts einlesen.';
+    }
+  } catch (e) {
+    el.style.color = '#ff6961';
+    el.textContent = 'CSV-Status konnte nicht gelesen werden.';
+  }
+}
+
+async function uploadFlourCsv(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const el = document.getElementById('flourCsvStatus');
+  const msg = document.getElementById('statusMsg');
+  el.style.color = '#64d2ff';
+  el.textContent = 'Lese ' + file.name + ' ein…';
+  const fd = new FormData();
+  fd.append('csv', file);
+  try {
+    const r = await fetch('/api/flour/upload', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (d.success) {
+      el.style.color = '#30d158';
+      el.textContent = `✓ Eingelesen: ${d.articles} Artikel (${d.bundles} Bundles) · Stand: ${d.updated_at} (${d.size_kb} KB)`;
+      if (msg) msg.textContent = `✓ Neue flour-CSV aktiv (${d.articles} Artikel).`;
+      SELECTED.clear();
+      await loadData();
+    } else {
+      el.style.color = '#ff6961';
+      el.textContent = '⚠️ ' + (d.error || 'CSV ungültig.');
+    }
+  } catch (e) {
+    el.style.color = '#ff6961';
+    el.textContent = 'Verbindungsfehler beim CSV-Upload.';
+  } finally {
+    input.value = '';
+  }
+}
+
 loadData();
 </script>
 </body>
@@ -471,6 +561,66 @@ loadData();
 @app.route("/")
 def index():
     return render_template_string(HTML)
+
+
+def _flour_csv_stats():
+    if not FLOUR_CSV.exists():
+        return {"exists": False, "articles": 0, "bundles": 0, "updated_at": "", "size_kb": 0}
+    raw = FLOUR_CSV.read_text(encoding="utf-8-sig", errors="replace")
+    rows = list(csv.DictReader(io.StringIO(raw), delimiter=";"))
+    articles = sum(1 for r in rows if (r.get("Artikel-Nr") or "").strip())
+    bundles = sum(1 for r in rows if (r.get("Bundle Artikelnummer: 0") or "").strip())
+    st = FLOUR_CSV.stat()
+    updated_at = datetime.fromtimestamp(st.st_mtime).strftime("%d.%m.%Y %H:%M")
+    return {
+        "exists": True,
+        "articles": articles,
+        "bundles": bundles,
+        "updated_at": updated_at,
+        "size_kb": round(st.st_size / 1024, 1),
+    }
+
+
+@app.route("/api/flour/status")
+def api_flour_status():
+    return jsonify(_flour_csv_stats())
+
+
+@app.route("/api/flour/upload", methods=["POST"])
+def api_flour_upload():
+    f = request.files.get("csv")
+    if not f:
+        return jsonify({"success": False, "error": "Keine CSV-Datei empfangen."}), 400
+    raw_bytes = f.read()
+    try:
+        text = raw_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw_bytes.decode("cp1252", errors="replace")
+
+    reader = csv.DictReader(io.StringIO(text), delimiter=";")
+    headers = [h.strip() for h in (reader.fieldnames or [])]
+    if "Artikel-Nr" not in headers:
+        return jsonify({
+            "success": False,
+            "error": "Ungültige flour-CSV (Spalte 'Artikel-Nr' fehlt oder falsches Trennzeichen – erwartet wird Semikolon ';').",
+        }), 400
+
+    rows = list(reader)
+    if not rows:
+        return jsonify({"success": False, "error": "Die CSV-Datei enthält keine Datenzeilen."}), 400
+
+    if FLOUR_CSV.exists():
+        backup_dir = SHARED_DIR / "csv_backups"
+        backup_dir.mkdir(exist_ok=True)
+        stamp_b = datetime.now().strftime("%Y%m%d_%H%M%S")
+        (backup_dir / f"flour_{stamp_b}.csv").write_bytes(FLOUR_CSV.read_bytes())
+
+    tmp_path = FLOUR_CSV.with_suffix(".csv.tmp")
+    tmp_path.write_text(text, encoding="utf-8")
+    tmp_path.replace(FLOUR_CSV)
+
+    stats = _flour_csv_stats()
+    return jsonify({"success": True, **stats})
 
 
 @app.route("/api/articles")
@@ -502,7 +652,8 @@ def api_articles():
             "plan": state["items"].get(art_nr, {}),
         })
     suppliers = [{"nr": s, "label": SUPPLIER_LABELS.get(s, s)} for s in sorted(sup_set)]
-    return jsonify({"success": True, "settings": state["settings"], "articles": articles, "suppliers": suppliers})
+    queued_ids = [x.get("artikel_nr") for x in _load_queue().get("items", []) if x.get("artikel_nr")]
+    return jsonify({"success": True, "settings": state["settings"], "articles": articles, "suppliers": suppliers, "queued_ids": queued_ids})
 
 
 @app.route("/api/settings", methods=["POST"])
@@ -621,6 +772,73 @@ def api_export_ebay_bundles():
         mimetype="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{fname}"'},
     )
+
+
+def _load_queue():
+    if QUEUE_FILE.exists():
+        try:
+            data = json.loads(QUEUE_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("items"), list):
+                return data
+        except Exception:
+            pass
+    return {"updated_at": "", "items": []}
+
+
+def _save_queue(queue_data):
+    queue_data["updated_at"] = datetime.now().strftime("%d.%m.%Y %H:%M")
+    tmp = QUEUE_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(queue_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(QUEUE_FILE)
+
+
+@app.route("/api/queue/release", methods=["POST"])
+def api_queue_release():
+    ids = [str(x).strip() for x in ((request.get_json(silent=True) or {}).get("artikel_nrs") or []) if str(x).strip()]
+    if not ids:
+        return jsonify({"success": False, "error": "Keine Artikel ausgewählt."}), 400
+    state = _load_state()
+    _, by_nr = _load_flour_rows()
+    q = _load_queue()
+    by_q = {str(item.get("artikel_nr")): item for item in q.get("items", []) if item.get("artikel_nr")}
+    order = [str(item.get("artikel_nr")) for item in q.get("items", []) if item.get("artikel_nr")]
+    now = datetime.now().strftime("%d.%m.%Y %H:%M")
+
+    released = 0
+    for art_nr in ids:
+        row = by_nr.get(art_nr) or {}
+        bundle_ref = (row.get("Bundle Artikelnummer: 0") or "").strip()
+        base_row = by_nr.get(bundle_ref) or {} if bundle_ref else {}
+        plan = state["items"].get(art_nr, {})
+        ek_net = _to_float(base_row.get("Einkauf Preis 0") or row.get("Einkauf Preis 0"), 0.0)
+        qty_default = int(round(_to_float(row.get("Bundle Menge: 0"), 1))) or 1
+        ebay_qty = max(1, int(round(_to_float(plan.get("ebay_qty"), qty_default))))
+        ebay_vk = _to_float(plan.get("ebay_vk"), 0.0) or _to_float(row.get("Preis: Endkundenpreis"), 0.0)
+
+        entry = {
+            "artikel_nr": art_nr,
+            "bezeichnung": (row.get("Bezeichnung") or "").strip(),
+            "hersteller": (row.get("Hersteller") or base_row.get("Hersteller") or "").strip(),
+            "ean": (base_row.get("EAN") or row.get("EAN") or "").strip(),
+            "ek_net": round(ek_net, 4),
+            "ebay_qty": ebay_qty,
+            "ebay_vk": round(ebay_vk, 2),
+            "konk_unit": round(_to_float(plan.get("konk_unit"), 0.0), 4),
+            "released_at": now,
+        }
+        if art_nr not in by_q:
+            order.append(art_nr)
+        by_q[art_nr] = entry
+        released += 1
+
+    q["items"] = [by_q[k] for k in order if k in by_q]
+    _save_queue(q)
+    return jsonify({
+        "success": True,
+        "released": released,
+        "total": len(q["items"]),
+        "queued_ids": [x["artikel_nr"] for x in q["items"]],
+    })
 
 
 if __name__ == "__main__":
