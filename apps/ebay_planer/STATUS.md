@@ -1,11 +1,11 @@
-# Omnichannel-Preiskalkulator & eBay-Planer – Status
+# Omnichannel-Kalkulator & eBay-Planer – Status
 Stand: 22.12.2026
 
 ## Gerade abgeschlossen
-- Grundgerüst `apps/ebay_planer/` (Port 5002) angelegt.
-- Liest `shared/latest_flour.csv`, speichert Planungsdaten persistent in `shared/ebay_planer_state.json`.
-- Live-Kalkulation für Laden-VK und eBay-Einzel-/Bundle-Rentabilität + 2 `flour`-CSV-Exporte (Laden-VK-Update & Bundle-Neuanlage).
+- Komplettumbau auf SQLite (`shared/trelawney.db`, WAL-Modus, indiziert für 100.000+ Artikel) mit serverseitiger Paginierung (100/Seite).
+- Automatische Vor-Segmentierung nach EK, EAN und sauberem `Bild 0` (`fast_track`, `bundle_studio`, `kein_bild`, `nogo`, `unvollstaendig`).
+- Regelbasierte Massen-Aktionen ohne manuelles Anhaken auf den gesamten aktiven Filter (Laden-VK-Massenberechnung, flour-Update-CSV, eBay-Bundle-CSV, „Top N automatisch für Fotostudio freigeben“ in `shared/fotostudio_queue.json`).
 
 ## Nächster Schritt
-- In `hub/` als dritte laufende Anwendung (Port 5002) eintragen.
-- Mit frischer `latest_flour.csv` (Filmer/BGS/Interbosch) erste Laden-VKs & eBay-Bundles exportieren.
+- Im Trelawney Hub (Port 8000) den eBay-Planer neu starten und per 1-Klick-Filter erste Laden-VKs exportieren & Top-N ans Fotostudio übergeben.
+- Danach: Automatischen eBay Browse API Worker (Konkurrenzpreise per EAN im Hintergrund) an `shared/trelawney.db` andocken.
