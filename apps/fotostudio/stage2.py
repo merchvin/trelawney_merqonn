@@ -160,12 +160,14 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         hersteller = (row.get("Hersteller") or base_row.get("Hersteller") or "").strip()
         herstellernummer = (row.get("Herstellernummer") or base_row.get("Herstellernummer") or "").strip()
         lieferant_nr = (row.get("Einkauf Lieferant Nummer 0") or base_row.get("Einkauf Lieferant Nummer 0") or "").strip()
+        ek_netto = (base_row.get("Einkauf Preis 0") or row.get("Einkauf Preis 0") or "").strip()
         return {
             "artikel_nr": art_nr,
             "bezeichnung": (row.get("Bezeichnung") or "").strip(),
             "hersteller": hersteller,
             "herstellernummer": herstellernummer,
             "lieferant_nr": lieferant_nr,
+            "ek_netto": ek_netto,
             "langtext": (row.get("Langtext") or "").strip(),
             "bild0": (row.get("Bild 0") or "").strip(),
             "bundle_menge": (row.get("Bundle Menge: 0") or "").strip(),
@@ -297,6 +299,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         allowed = (
             "titel", "html", "ebay_kategorie", "ebay_merkmale",
             "vk_brutto", "extra_notes", "marke", "herstellernummer", "gpsr_key",
+            "ek_netto", "bundle_menge", "konk_stueckpreis", "versand_brutto", "ebay_gebuehr_pct",
         )
         patch = {k: str(b[k]).strip() for k in allowed if k in b}
         if "titel" in patch:
@@ -587,6 +590,14 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         .s2-thumb { background:#25252a; border:1px solid #3c3c44; border-radius:8px; padding:6px; text-align:center; width:110px; font-size:12px; }
         .s2-thumb img { width:96px; height:96px; object-fit:contain; background:#fff; border-radius:6px; display:block; margin:0 auto 5px; }
         .s2-gpsr-box { background:#18181b; border:1px solid #383840; border-radius:9px; padding:10px 12px; font-size:12px; color:#d1d1d6; margin-bottom:10px; line-height:1.5; }
+        .s2-calc-box { background:#18181b; border:1px solid #383840; border-radius:10px; padding:12px; margin-bottom:12px; }
+        .s2-calc-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-top:8px; }
+        .s2-kpi { background:#232328; border:1px solid #383840; border-radius:8px; padding:8px 10px; font-size:12px; }
+        .s2-kpi strong { display:block; font-size:15px; margin-top:2px; color:#fff; }
+        .s2-ampel { padding:6px 10px; border-radius:8px; font-size:13px; font-weight:600; margin-top:8px; }
+        .s2-ampel.go { background:rgba(48,209,88,0.16); border:1px solid rgba(48,209,88,0.45); color:#30d158; }
+        .s2-ampel.warn { background:rgba(255,159,10,0.16); border:1px solid rgba(255,159,10,0.45); color:#ffd08a; }
+        .s2-ampel.nogo { background:rgba(255,69,58,0.18); border:1px solid rgba(255,69,58,0.45); color:#ff6961; }
         """
         return Response(css, mimetype="text/css")
 
@@ -615,7 +626,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
           </div>
           <div class="row" style="margin-bottom:10px;">
             <input type="text" id="s4Notes" placeholder="Zusatzhinweise für die KI (z. B. Besonderheit, Lieferumfang, Einsatzbereich)…" style="flex:1;">
-            <input type="text" id="s4Price" placeholder="VK Brutto € (z. B. 19,90)" style="width:170px;">
+            <input type="text" id="s4Price" placeholder="VK Brutto € (z. B. 19,90)" style="width:170px;" oninput="s4RecalcBundle()">
           </div>
           <div class="row">
             <div class="s2-field" style="flex:1; min-width:170px;">
@@ -632,6 +643,36 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
             </div>
           </div>
           <div id="s4GpsrPreview" class="s2-gpsr-box">Noch kein GPSR-Herstellerprofil gewählt.</div>
+          <div id="s4CalcBox" class="s2-calc-box">
+            <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+              <strong style="font-size:13px;">📊 Bundle-Rentabilitäts-Check (Go / No-Go)</strong>
+              <button type="button" class="btn btn-dark" style="padding:4px 10px; font-size:12px;" onclick="s4ApplyFlourVk()">💰 flour-Bundle-VK übernehmen</button>
+            </div>
+            <div class="row">
+              <div class="s2-field" style="flex:1; min-width:110px;">
+                <label>EK netto (€/Stk)</label>
+                <input type="text" id="s4CalcEk" placeholder="z. B. 0,50" oninput="s4RecalcBundle()">
+              </div>
+              <div class="s2-field" style="flex:0.8; min-width:90px;">
+                <label>Menge (Stk)</label>
+                <input type="text" id="s4CalcQty" placeholder="24" oninput="s4RecalcBundle()">
+              </div>
+              <div class="s2-field" style="flex:1.1; min-width:130px;">
+                <label>Konkurrenz (€/Stk inkl. Vers.)</label>
+                <input type="text" id="s4CalcComp" placeholder="z. B. 1,293" oninput="s4RecalcBundle()">
+              </div>
+              <div class="s2-field" style="flex:0.9; min-width:100px;">
+                <label>Versand brutto (€)</label>
+                <input type="text" id="s4CalcShip" value="6,00" oninput="s4RecalcBundle()">
+              </div>
+              <div class="s2-field" style="flex:0.9; min-width:100px;">
+                <label>eBay-Gebühr (%)</label>
+                <input type="text" id="s4CalcFee" value="12,0" oninput="s4RecalcBundle()">
+              </div>
+            </div>
+            <div id="s4CalcKpis" class="s2-calc-kpis"></div>
+            <div id="s4CalcAmpel" class="s2-ampel warn">EK und VK eingeben für Rentabilitätsprüfung.</div>
+          </div>
           <div id="s4Status" class="status" style="margin-bottom:10px;"></div>
           <div class="s2-field">
             <label>eBay-Titel (<span id="s4TitleLen">0</span>/80 Zeichen)</label>
@@ -766,6 +807,90 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
       'E-Mail: ' + escHtml(p.email || '-') + (p.phone ? (' · Tel: ' + escHtml(p.phone)) : '');
   };
 
+  function s4Num(val, fallback) {
+    const n = parseFloat(String(val ?? '').replace(',', '.').replace(/[^\d.-]/g, ''));
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  function s4Fmt(n, dec) {
+    return n.toFixed(dec ?? 2).replace('.', ',');
+  }
+
+  function s4FlourUnitVk(ekNet) {
+    if (!(ekNet > 0)) return 1.00;
+    return Math.max(1.00, Math.ceil(((ekNet / 0.65) * 1.19) * 10) / 10);
+  }
+
+  window.s4ApplyFlourVk = function() {
+    const ek = s4Num(document.getElementById('s4CalcEk').value, 0);
+    const qty = Math.max(1, Math.round(s4Num(document.getElementById('s4CalcQty').value, 1)));
+    const ship = s4Num(document.getElementById('s4CalcShip').value, 6.0);
+    const vk = qty * s4FlourUnitVk(ek) + ship;
+    document.getElementById('s4Price').value = s4Fmt(vk, 2);
+    s4RecalcBundle();
+  };
+
+  window.s4RecalcBundle = function() {
+    const ek = s4Num(document.getElementById('s4CalcEk').value, NaN);
+    const qty = Math.max(1, Math.round(s4Num(document.getElementById('s4CalcQty').value, 1)));
+    const comp = s4Num(document.getElementById('s4CalcComp').value, NaN);
+    const shipGross = s4Num(document.getElementById('s4CalcShip').value, 6.0);
+    const feePct = s4Num(document.getElementById('s4CalcFee').value, 12.0);
+    const vkGross = s4Num(document.getElementById('s4Price').value, NaN);
+
+    const kpiBox = document.getElementById('s4CalcKpis');
+    const ampel = document.getElementById('s4CalcAmpel');
+
+    if (!Number.isFinite(ek) || !Number.isFinite(vkGross) || vkGross <= 0) {
+      kpiBox.innerHTML = '';
+      ampel.className = 's2-ampel warn';
+      ampel.textContent = 'Bitte EK netto und VK Brutto eintragen (oder „flour-Bundle-VK übernehmen“ klicken).';
+      return;
+    }
+
+    const revNet = vkGross / 1.19;
+    const shipNet = shipGross / 1.19;
+    const ekTot = qty * ek;
+    const ebayFee = vkGross * (feePct / 100.0) + 0.35;
+    const db = revNet - ekTot - shipNet - ebayFee;
+    const dbPct = revNet > 0 ? (db / revNet) * 100.0 : 0.0;
+    const myUnit = vkGross / qty;
+
+    const unitVkFlour = s4FlourUnitVk(ek);
+    let minQtyTxt = '—';
+    let compDiffTxt = 'kein Vergleich';
+    let isCheaper = true;
+
+    if (Number.isFinite(comp) && comp > 0) {
+      const diff = myUnit - comp;
+      const diffPct = (diff / comp) * 100.0;
+      isCheaper = myUnit < comp;
+      compDiffTxt = (diff <= 0 ? '' : '+') + s4Fmt(diff, 3) + ' € (' + (diffPct <= 0 ? '' : '+') + s4Fmt(diffPct, 1) + ' %)';
+      minQtyTxt = comp > unitVkFlour
+        ? ('ab ' + Math.ceil(shipGross / (comp - unitVkFlour)) + ' Stk')
+        : 'nicht billiger möglich';
+    }
+
+    kpiBox.innerHTML =
+      `<div class="s2-kpi">Dein Stückpreis<strong>${s4Fmt(myUnit, 3)} €</strong><span>vs. Konk.: ${compDiffTxt}</span></div>` +
+      `<div class="s2-kpi">Mindestmenge (flour-VK ${s4Fmt(unitVkFlour, 2)} €)<strong>${minQtyTxt}</strong><span>inkl. ${s4Fmt(shipGross, 2)} € Versand</span></div>` +
+      `<div class="s2-kpi">eBay-Gebühr (${s4Fmt(feePct, 1)}% + 0,35 €)<strong>${s4Fmt(ebayFee, 2)} €</strong><span>EK ges.: ${s4Fmt(ekTot, 2)} €</span></div>` +
+      `<div class="s2-kpi">Deckungsbeitrag (DB)<strong>${s4Fmt(db, 2)} € (${s4Fmt(dbPct, 1)} %)</strong><span>Netto-Umsatz: ${s4Fmt(revNet, 2)} €</span></div>`;
+
+    if (db <= 0 || !isCheaper) {
+      ampel.className = 's2-ampel nogo';
+      ampel.textContent = !isCheaper
+        ? `⛔ NO-GO: Teurer als Konkurrenz (${s4Fmt(myUnit, 3)} € vs. ${s4Fmt(comp, 3)} €) – Menge erhöhen (${minQtyTxt}) oder Artikel überspringen.`
+        : `⛔ NO-GO: Negativer Deckungsbeitrag (${s4Fmt(db, 2)} €).`;
+    } else if (db >= 4.0 && dbPct >= 15.0) {
+      ampel.className = 's2-ampel go';
+      ampel.textContent = `✅ GO: Rentables Bundle (${s4Fmt(db, 2)} € DB / ${s4Fmt(dbPct, 1)} %)` + (Number.isFinite(comp) ? ' und günstiger als Konkurrenz.' : '.');
+    } else {
+      ampel.className = 's2-ampel warn';
+      ampel.textContent = `⚠️ PRÜFEN: Positiver DB (${s4Fmt(db, 2)} € / ${s4Fmt(dbPct, 1)} %), aber unter Zielwert (≥ 4,00 € und ≥ 15 %).`;
+    }
+  };
+
   window.s4LoadMeta = async function() {
     const art = window.currentArt;
     if (!art) {
@@ -797,6 +922,12 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     document.getElementById('s4Preview').innerHTML = m.html || '';
     document.getElementById('s4Notes').value = m.extra_notes || '';
     document.getElementById('s4Price').value = m.vk_brutto || fl.vk_brutto || '';
+    document.getElementById('s4CalcEk').value = m.ek_netto || fl.ek_netto || '';
+    document.getElementById('s4CalcQty').value = m.bundle_menge || fl.bundle_menge || '1';
+    document.getElementById('s4CalcComp').value = m.konk_stueckpreis || '';
+    document.getElementById('s4CalcShip').value = m.versand_brutto || '6,00';
+    document.getElementById('s4CalcFee').value = m.ebay_gebuehr_pct || '12,0';
+    s4RecalcBundle();
     document.getElementById('s4Status').textContent = m.updated_at
       ? ('Zuletzt gespeichert: ' + m.updated_at)
       : 'Noch kein Text gespeichert – klicke auf „KI-Text vorschlagen“.';
@@ -853,6 +984,11 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         marke: document.getElementById('s4Marke').value.trim(),
         herstellernummer: document.getElementById('s4Mpn').value.trim(),
         gpsr_key: document.getElementById('s4GpsrKey').value.trim(),
+        ek_netto: document.getElementById('s4CalcEk').value.trim(),
+        bundle_menge: document.getElementById('s4CalcQty').value.trim(),
+        konk_stueckpreis: document.getElementById('s4CalcComp').value.trim(),
+        versand_brutto: document.getElementById('s4CalcShip').value.trim(),
+        ebay_gebuehr_pct: document.getElementById('s4CalcFee').value.trim(),
       }),
     });
     const d = await r.json();

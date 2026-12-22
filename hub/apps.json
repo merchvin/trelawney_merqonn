@@ -12,6 +12,18 @@
     ]
   },
   {
+    "id": "ebay_planer",
+    "name": "Omnichannel-Kalkulator & eBay-Planer",
+    "icon": "📊",
+    "description": "Laden-VK kalkulieren, Einzel- vs. Bundle-Rentabilität gegen Konkurrenz prüfen und flour-CSVs (VK-Update & neue Bundles) erzeugen.",
+    "port": 5002,
+    "workdir": "../apps/ebay_planer",
+    "command": [
+      "./venv/bin/python",
+      "app.py"
+    ]
+  },
+  {
     "id": "fotostudio",
     "name": "MerQonn Fotostudio",
     "icon": "📸",
