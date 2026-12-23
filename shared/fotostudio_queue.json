@@ -1,28 +1,6 @@
 {
-  "updated_at": "22.12.2026 14:07",
+  "updated_at": "23.12.2026 15:59",
   "items": [
-    {
-      "artikel_nr": "10835",
-      "bezeichnung": "48x Heftzwecken im 80er Pack",
-      "hersteller": "Global Partner",
-      "ean": "4030681015587",
-      "ek_net": 0.46,
-      "ebay_qty": 48,
-      "ebay_vk": 48.0,
-      "konk_unit": 0.0,
-      "released_at": "22.12.2026 14:07"
-    },
-    {
-      "artikel_nr": "10834",
-      "bezeichnung": "48x Verschluss-Clips 10er Pack = 480 Stück",
-      "hersteller": "Global Partner",
-      "ean": "4030681022837",
-      "ek_net": 0.59,
-      "ebay_qty": 48,
-      "ebay_vk": 57.0,
-      "konk_unit": 0.0,
-      "released_at": "22.12.2026 14:07"
-    },
     {
       "artikel_nr": "10833",
       "bezeichnung": "24x Spielblock Würfelspiel Knobel Block große Schrift insg. 960 Seiten",
@@ -32,7 +10,7 @@
       "ebay_qty": 24,
       "ebay_vk": 29.92,
       "konk_unit": 0.0,
-      "released_at": "22.12.2026 14:07"
+      "released_at": "23.12.2026 15:59"
     }
   ]
 }

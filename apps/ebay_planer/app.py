@@ -1,5 +1,6 @@
 import base64
 import csv
+import html as _html
 import io
 import json
 import math
@@ -7,6 +8,7 @@ import re
 import socket
 import sqlite3
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -517,7 +519,59 @@ def sync_flour_csv(force=False):
         return {"synced": True, "articles": len(upsert)}
 
 
-def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set):
+def _parse_specs_dict(raw_str, hersteller="", herstellernummer=""):
+    specs = {}
+    for part in str(raw_str or "").split(";"):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            k, v = k.strip(), v.strip()
+            if k and v:
+                if k.lower() == "hersteller":
+                    k = "Marke"
+                specs[k] = v
+    if hersteller and not any(k.lower() == "marke" for k in specs):
+        specs = {"Marke": str(hersteller).strip(), **specs}
+    if herstellernummer and not any(k.lower() in ("herstellernummer", "mpn") for k in specs):
+        specs["Herstellernummer"] = str(herstellernummer).strip()
+    return specs
+
+
+def _missing_required_aspects(req_list, raw_str, hersteller="", herstellernummer=""):
+    specs = _parse_specs_dict(raw_str, hersteller, herstellernummer)
+    present = {k.strip().lower(): v for k, v in specs.items() if str(v).strip()}
+    missing = []
+    for a in (req_list or []):
+        name = str(a or "").strip()
+        if name and name.lower() not in present:
+            missing.append(name)
+    return missing
+
+
+def _fetch_required_aspects_live(kat_id):
+    cid = str(kat_id or "").strip()
+    if not cid:
+        return []
+    if str(SHARED_DIR) not in sys.path:
+        sys.path.insert(0, str(SHARED_DIR))
+    try:
+        import ebay_taxonomy as et
+        return [str(x).strip() for x in (et.get_required_aspects(cid) or []) if str(x).strip()]
+    except Exception:
+        return []
+
+
+def _load_blocked_categories():
+    p = CONFIG_DIR / "ebay_kategorien.json"
+    if p.is_file():
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            return {str(k).strip() for k in (data.get("blocked") or {}).keys() if str(k).strip()}
+        except Exception:
+            pass
+    return set()
+
+
+def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set, blocked_cats=None):
     qty = max(1, int(offer_row["offer_qty"] or 1))
     flour_nr = (offer_row["flour_artikel_nr"] or "").strip()
     if qty == 1 and not flour_nr:
@@ -578,12 +632,21 @@ def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set):
     else:
         a4_ok, a4_state, a4_txt = False, "missing", "Fotostudio nötig"
 
-    # Ampel 5: Text & eBay-Kategorie
+    # Ampel 5: Text, eBay-Kategorie & Pflichtmerkmale
     titel = (meta.get("titel") or "").strip()
     html = (meta.get("html") or "").strip()
     ebay_kat = (meta.get("ebay_kategorie") or "").strip()
+    ebay_kat_pfad = (meta.get("ebay_kategorie_pfad") or "").strip()
     ebay_merkmale = (meta.get("ebay_merkmale") or "").strip()
-    if titel and html and ebay_kat:
+    ebay_req = [str(a).strip() for a in (meta.get("ebay_pflichtmerkmale") or []) if str(a).strip()]
+    missing_aspects = _missing_required_aspects(ebay_req, ebay_merkmale, marke, mpn_eff)
+    blocked_set = blocked_cats if ("blocked_cats" in locals() and blocked_cats is not None) else (_load_blocked_categories() if "_load_blocked_categories" in globals() else set())
+    if ebay_kat and ebay_kat in blocked_set:
+        a5_ok, a5_state, a5_txt = False, "bad", f"Kat. {ebay_kat} gesperrt"
+    elif titel and html and ebay_kat and missing_aspects:
+        miss_lbl = ", ".join(missing_aspects[:2]) + (" …" if len(missing_aspects) > 2 else "")
+        a5_ok, a5_state, a5_txt = False, "warn", f"Fehlt: {miss_lbl}"
+    elif titel and html and ebay_kat:
         a5_ok, a5_state, a5_txt = True, "ok", f"Kat. {ebay_kat}"
     elif titel or html:
         a5_ok, a5_state, a5_txt = False, "warn", "Kat./HTML offen"
@@ -620,6 +683,9 @@ def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set):
         "html": html,
         "ebay_kategorie": ebay_kat,
         "ebay_merkmale": ebay_merkmale,
+        "ebay_kategorie_pfad": ebay_kat_pfad,
+        "ebay_pflichtmerkmale": ebay_req,
+        "missing_aspects": missing_aspects,
         "floor_vk": m["floor_vk"],
         "min_qty": m["min_qty"],
         "unit_vk": m["unit_vk"],
@@ -640,12 +706,13 @@ def _load_evaluated_offers(conn, supplier="", ampel_filter="", q=""):
     cfg = _get_settings(conn)
     profiles = _load_gpsr_profiles()
     queued_set = {str(x.get("artikel_nr") or "").strip() for x in _load_queue_file().get("items", [])}
+    blocked_cats = _load_blocked_categories()
 
     rows = conn.execute("SELECT * FROM online_offers ORDER BY id DESC").fetchall()
     if not rows:
         return [], {
             "total": 0, "selected": 0, "ready": 0, "no_flour": 0, "bad_margin": 0,
-            "no_gpsr": 0, "no_photo": 0, "no_text": 0, "exported": 0,
+            "no_gpsr": 0, "no_photo": 0, "no_text": 0, "exported": 0, "live": 0, "not_live": 0,
         }
 
     needed_nrs = set()
@@ -660,11 +727,15 @@ def _load_evaluated_offers(conn, supplier="", ampel_filter="", q=""):
         for a in conn.execute(f"SELECT * FROM articles WHERE artikel_nr IN ({placeholders})", list(needed_nrs)).fetchall()
     }
 
+    live_map, _ = _get_live_ebay_sku_map(force=False)
     sup_items = []
     for r in rows:
         base_art = art_map.get(r["base_artikel_nr"])
         bundle_art = art_map.get(r["flour_artikel_nr"]) if (r["flour_artikel_nr"] and r["offer_qty"] > 1) else None
-        ev = _evaluate_offer(r, base_art, bundle_art, cfg, profiles, queued_set)
+        ev = _evaluate_offer(r, base_art, bundle_art, cfg, profiles, queued_set, blocked_cats)
+        live_iid = live_map.get(str(ev.get("flour_artikel_nr") or "").strip(), "")
+        ev["ebay_live"] = bool(live_iid)
+        ev["ebay_item_id"] = live_iid
         if supplier and ev["lieferant_nr"] != supplier:
             continue
         sup_items.append(ev)
@@ -679,6 +750,8 @@ def _load_evaluated_offers(conn, supplier="", ampel_filter="", q=""):
         "no_photo": sum(1 for x in sup_items if not x["a4_ok"]),
         "no_text": sum(1 for x in sup_items if not x["a5_ok"]),
         "exported": sum(1 for x in sup_items if x["ebay_exported_at"]),
+        "live": sum(1 for x in sup_items if x["ebay_live"]),
+        "not_live": sum(1 for x in sup_items if x["all_green"] and not x["ebay_live"]),
     }
 
     ql = (q or "").strip().lower()
@@ -702,12 +775,125 @@ def _load_evaluated_offers(conn, supplier="", ampel_filter="", q=""):
             continue
         elif ampel_filter == "exported" and not x["ebay_exported_at"]:
             continue
+        elif ampel_filter == "live" and not x["ebay_live"]:
+            continue
+        elif ampel_filter == "not_live" and (not x["all_green"] or x["ebay_live"]):
+            continue
         filtered.append(x)
 
     return filtered, summary
 
 
-def _build_listing_prompt(ev):
+def _get_ebay_taxonomy():
+    if str(SHARED_DIR) not in sys.path:
+        sys.path.insert(0, str(SHARED_DIR))
+    try:
+        import ebay_taxonomy as et
+        return et
+    except Exception:
+        return None
+
+
+_EBAY_LIVE_CACHE = {"ts": 0.0, "map": {}, "error": ""}
+
+
+def _get_live_ebay_sku_map(force=False, ttl=120):
+    now_ts = datetime.now().timestamp()
+    if not force and _EBAY_LIVE_CACHE["ts"] > 0 and (now_ts - _EBAY_LIVE_CACHE["ts"]) < ttl:
+        return dict(_EBAY_LIVE_CACHE["map"]), _EBAY_LIVE_CACHE["error"]
+    if str(SHARED_DIR) not in sys.path:
+        sys.path.insert(0, str(SHARED_DIR))
+    try:
+        import ebay_carousel_sync as ecs
+        api_cfg = ecs._load_json(ecs.API_CFG_PATH, {})
+        at = ecs._refresh_access_token(api_cfg)
+        active = ecs.fetch_all_active_listings(at)
+        sku_map = {}
+        for row in active:
+            sku = str(row.get("sku") or "").strip()
+            iid = str(row.get("item_id") or "").strip()
+            if sku and iid:
+                sku_map[sku] = iid
+        _EBAY_LIVE_CACHE["ts"] = now_ts
+        _EBAY_LIVE_CACHE["map"] = sku_map
+        _EBAY_LIVE_CACHE["error"] = ""
+        return dict(sku_map), ""
+    except Exception as exc:
+        err = str(exc)
+        _EBAY_LIVE_CACHE["error"] = err
+        return dict(_EBAY_LIVE_CACHE["map"]), err
+
+
+def _taxonomy_candidates(query_text, top_n=5):
+    et = _get_ebay_taxonomy()
+    if not et or not str(query_text or "").strip():
+        return [], ""
+    try:
+        res = et.suggest_category(str(query_text).strip(), top_n=top_n)
+        return list(res.get("candidates") or []), ""
+    except Exception as exc:
+        return [], str(exc)
+
+
+def _resolve_taxonomy_category(ai_cat, ai_keyword, pre_candidates):
+    ai_cat = str(ai_cat or "").strip()
+    ai_keyword = str(ai_keyword or "").strip()
+    et = _get_ebay_taxonomy()
+    blocked = set()
+    if et:
+        try:
+            blocked = set((et.load_cache().get("blocked") or {}).keys())
+        except Exception:
+            blocked = set()
+
+    pre_map = {str(c.get("id") or ""): c for c in (pre_candidates or []) if str(c.get("id") or "") not in blocked}
+    chosen_id = ""
+    chosen_path = ""
+    source = ""
+
+    if ai_cat and ai_cat in pre_map:
+        chosen_id = ai_cat
+        chosen_path = str(pre_map[ai_cat].get("path") or "")
+        source = "taxonomy_ai_pick"
+    elif et and ai_keyword:
+        kw_cands, _ = _taxonomy_candidates(ai_keyword, top_n=5)
+        kw_valid = [c for c in kw_cands if str(c.get("id") or "") not in blocked]
+        kw_map = {str(c["id"]): c for c in kw_valid}
+        if ai_cat and ai_cat in kw_map:
+            chosen_id = ai_cat
+            chosen_path = str(kw_map[ai_cat].get("path") or "")
+            source = "taxonomy_kw_match"
+        elif kw_valid:
+            chosen_id = str(kw_valid[0]["id"])
+            chosen_path = str(kw_valid[0].get("path") or "")
+            source = "taxonomy_kw_top1"
+
+    if not chosen_id and pre_map:
+        first = next(iter(pre_map.values()))
+        chosen_id = str(first["id"])
+        chosen_path = str(first.get("path") or "")
+        source = "taxonomy_pre_top1"
+
+    if not chosen_id and ai_cat and ai_cat not in blocked:
+        chosen_id = ai_cat
+        source = "ai_fallback"
+
+    req_aspects = []
+    if et and chosen_id and source.startswith("taxonomy"):
+        try:
+            req_aspects = list(et.get_required_aspects(chosen_id) or [])
+        except Exception:
+            req_aspects = []
+
+    return {
+        "ebay_kategorie": chosen_id,
+        "ebay_kategorie_pfad": chosen_path,
+        "ebay_kategorie_quelle": source,
+        "ebay_pflichtmerkmale": req_aspects,
+    }
+
+
+def _build_listing_prompt(ev, cat_candidates=None):
     is_bundle = ev["offer_qty"] > 1
     offer_type = f"Bundle-Angebot ({ev['offer_qty']} Stueck)" if is_bundle else "Einzelartikel"
     menge_rule = (
@@ -724,17 +910,28 @@ def _build_listing_prompt(ev):
         f"Endpreis brutto: {_fmt_de(ev['offer_vk'])} EUR",
         f"Vorhandener Langtext: {(ev['langtext'] or '-')[:700]}",
     ]
+    cand_block = ""
+    if cat_candidates:
+        cand_lines = [f"- [{c['id']}] {c['path']}" for c in cat_candidates]
+        cand_block = "\nVerifizierte eBay.de Blatt-Kategorien (Taxonomy API):\n" + "\n".join(cand_lines) + "\n"
+        kat_rule = (
+            "4. ebay_kategorie: Waehle genau die sachlich passendste ID aus der obigen Liste verifizierter Blatt-Kategorien. "
+            "Falls KEINE davon fachlich zum Produkt passt, gib einen leeren String \"\" zurueck.\n"
+        )
+    else:
+        kat_rule = "4. ebay_kategorie: Passende numerische eBay.de Kategorie-ID als String (oder \"\" falls unsicher).\n"
     return (
         f"Du erstellst eine verkaufsstarke deutsche eBay.de-Artikelbeschreibung fuer ein {offer_type}.\n"
-        "Stammdaten:\n" + "\n".join(lines) + "\n\n"
+        "Stammdaten:\n" + "\n".join(lines) + cand_block + "\n\n"
         "STRIKTE REGELN:\n"
-        '1. Antworte ausschliesslich als gueltiges JSON mit den Schluesseln: "titel", "html", "ebay_kategorie", "ebay_merkmale".\n'
+        "1. Antworte ausschliesslich als gueltiges JSON mit den Schluesseln: \"titel\", \"html\", \"ebay_kategorie\", \"kategorie_suchbegriff\", \"ebay_merkmale\".\n"
         f"2. titel: Maximal 80 Zeichen, verkaufsstark, {menge_rule}keine Sonderzeichen-Spams.\n"
-        "3. html: Nur einfaches HTML fuer eBay & Webshop (ausschliesslich <h3 style=\"color:#1B5352;\">, <p>, <ul>, <li>, <b>, <hr> – "
+        "3. html: Nur einfaches HTML fuer eBay & Webshop (ausschliesslich <h3 style=\"color:#1B5352;\">, <p>, <ul>, <li>, <b>, <hr> - "
         "KEIN <div>, KEIN <table>, KEINE class-Attribute, KEIN <script>). Keine internen Artikelnummern nennen. "
         "Klare Vorteile, technische Daten/Lieferumfang als Liste und kurzer Hinweis auf versicherten Versand mit Sendungsverfolgung.\n"
-        "4. ebay_kategorie: Passende numerische eBay.de Kategorie-ID als String.\n"
-        "5. ebay_merkmale: Semikolon-getrennte eBay-Artikelmerkmale im Format 'Key=Wert; Key2=Wert2'. "
+        + kat_rule +
+        "5. kategorie_suchbegriff: 1 bis 3 praezise deutsche Produkt-Nomen fuer die eBay-Kategoriesuche ohne Menge, Packung oder Marke (z. B. \"Heftzwecken\", \"Verschlussclips\").\n"
+        "6. ebay_merkmale: Semikolon-getrennte eBay-Artikelmerkmale im Format 'Key=Wert; Key2=Wert2'. "
         "Immer 'Marke=<Herstellername>' (sofern bekannt) sowie relevante Produktmerkmale angeben."
     )
 
@@ -742,7 +939,9 @@ def _build_listing_prompt(ev):
 def _generate_copy_ai(ev):
     import time as _time
     cfg = _load_ai_cfg()
-    prompt = _build_listing_prompt(ev)
+    seed_title = (ev.get("base_bezeichnung") or ev.get("bezeichnung") or "").strip()
+    pre_cands, _ = _taxonomy_candidates(seed_title, top_n=5)
+    prompt = _build_listing_prompt(ev, cat_candidates=pre_cands)
     if cfg.get("text_provider") == "ollama":
         url = cfg["ollama_url"].rstrip("/") + "/api/generate"
         body = json.dumps({
@@ -805,10 +1004,18 @@ def _generate_copy_ai(ev):
         text_out = re.sub(r"^```json\s*|\s*```$", "", text_out.strip())
         parsed = json.loads(text_out)
 
+    cat_info = _resolve_taxonomy_category(
+        parsed.get("ebay_kategorie"),
+        parsed.get("kategorie_suchbegriff"),
+        pre_cands,
+    )
     return {
         "titel": str(parsed.get("titel") or "")[:80].strip(),
         "html": str(parsed.get("html") or "").strip(),
-        "ebay_kategorie": str(parsed.get("ebay_kategorie") or "").strip(),
+        "ebay_kategorie": cat_info["ebay_kategorie"],
+        "ebay_kategorie_pfad": cat_info["ebay_kategorie_pfad"],
+        "ebay_kategorie_quelle": cat_info["ebay_kategorie_quelle"],
+        "ebay_pflichtmerkmale": cat_info["ebay_pflichtmerkmale"],
         "ebay_merkmale": str(parsed.get("ebay_merkmale") or "").strip(),
     }
 
@@ -887,7 +1094,16 @@ HTML = r"""<!DOCTYPE html>
   .status { font-size: 13px; color: #30d158; font-weight: 600; min-height: 18px; }
   .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; color: #a1a1a6; }
   .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.74); display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
-  .modal { background: #1e1e22; border: 1px solid #3c3c44; border-radius: 14px; max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 18px; }
+  .modal { background: #1e1e22; border: 1px solid #3c3c44; border-radius: 14px; max-width: 960px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 18px; }
+  .req-box { background: #16161a; border: 1px solid #3a3a44; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .req-box.has-missing { border-color: #f59e0b; background: #231b10; }
+  .req-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+  .req-item label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .req-item.missing input { border-color: #f59e0b; background: #261f12; }
+  .pv-card { background: #151519; border: 1px solid #33333c; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .pv-imgs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .pv-imgs img { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 6px; border: 1px solid #444; }
+  .pv-frame { width: 100%; height: 470px; border: 1px solid #3c3c44; border-radius: 10px; background: #fff; }
 </style>
 </head>
 <body>
@@ -1013,6 +1229,8 @@ HTML = r"""<!DOCTYPE html>
             <option value="no_gpsr">3. GPSR fehlt</option>
             <option value="no_photo">4. Foto / 1&amp;1 fehlt</option>
             <option value="no_text">5. KI-Text / Kategorie fehlt</option>
+            <option value="not_live">🆕 eBay-bereit &amp; noch nicht live</option>
+            <option value="live">🟢 Bereits live auf eBay</option>
             <option value="exported">Bereits als eBay-CSV exportiert</option>
           </select>
         </div>
@@ -1026,7 +1244,8 @@ HTML = r"""<!DOCTYPE html>
           <button class="btn btn-purple" id="batchAiBtn" onclick="generateTextBatch()">3️⃣ KI-Text erzeugen (angehakte)</button>
         </div>
         <div class="row" style="align-items:center;">
-          <button class="btn btn-green" onclick="exportEbayCsv()">🚀 eBay-CSV exportieren (angehakte, ab 1 Stk.)</button>
+          <button class="btn btn-blue" id="liveCheckBtn" onclick="refreshEbayLive()">🔄 eBay-Live prüfen</button>
+          <button class="btn btn-green" onclick="exportEbayCsv()">🚀 eBay-CSV exportieren (nur neue)</button>
         </div>
       </div>
 
@@ -1036,6 +1255,7 @@ HTML = r"""<!DOCTYPE html>
         <table>
           <thead>
             <tr>
+              <th><input type="checkbox" id="oCheckAll" title="Alle sichtbaren Angebote an-/abwählen" onchange="toggleAllOffers(this.checked)"></th>
               <th>Basis / Menge</th>
               <th>Bezeichnung</th>
               <th>EK</th>
@@ -1060,30 +1280,70 @@ HTML = r"""<!DOCTYPE html>
 <div id="editModalBg" class="modal-bg" onclick="if(event.target===this) closeEditModal()">
   <div class="modal">
     <div class="row" style="justify-content:space-between; margin-bottom:10px;">
-      <strong id="emTitle" style="font-size:16px;">Angebot bearbeiten</strong>
-      <button class="btn btn-dark btn-sm" onclick="closeEditModal()">✕</button>
+      <strong id="emTitle" style="font-size:16px;">Angebot prüfen &amp; bearbeiten</strong>
+      <div class="row" style="gap:6px;">
+        <button class="btn btn-blue btn-sm" id="emModePreviewBtn" onclick="setEditMode('preview')">👁️ Vorschau</button>
+        <button class="btn btn-dark btn-sm" id="emModeEditBtn" onclick="setEditMode('edit')">✏️ Details &amp; HTML</button>
+        <button class="btn btn-dark btn-sm" onclick="closeEditModal()">✕</button>
+      </div>
     </div>
-    <div class="row" style="margin-bottom:8px;">
-      <div class="field" style="flex:1;"><label>Marke</label><input id="emMarke" type="text"></div>
-      <div class="field" style="flex:1;"><label>Herstellernummer (MPN)</label><input id="emMpn" type="text"></div>
-      <div class="field" style="flex:1.2;"><label>GPSR-Herstellerprofil</label><select id="emGpsr"></select></div>
+
+    <!-- PFLICHTMERKMALE-BOX (IMMER SICHTBAR, FEHLENDE FELDER DIREKT NACHTRAGBAR) -->
+    <div id="emReqBox" class="req-box">
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <div>
+          <strong id="emReqHead" style="font-size:13px;">Pflichtmerkmale prüfen…</strong>
+          <div id="emKatPath" style="font-size:11.5px; color:#a1a1a6;"></div>
+        </div>
+        <button class="btn btn-dark btn-sm" id="emCheckReqBtn" onclick="refreshRequiredAspects()">🔄 Pflichtfelder von eBay prüfen</button>
+      </div>
+      <div id="emReqGrid" class="req-grid"></div>
     </div>
-    <div class="field" style="margin-bottom:8px;">
-      <label>eBay-Titel (<span id="emTitleLen">0</span>/80)</label>
-      <input id="emTitel" type="text" maxlength="80" oninput="document.getElementById('emTitleLen').textContent=this.value.length">
+
+    <!-- ANSICHT 1: LIVE-VORSCHAU INKL. 3D-KARUSSELL -->
+    <div id="emPreviewPane" style="display:none;">
+      <div class="pv-card">
+        <div class="row" style="justify-content:space-between; align-items:flex-start;">
+          <div style="flex:1; min-width:260px;">
+            <div id="pvTitle" style="font-size:15px; font-weight:700; margin-bottom:4px;"></div>
+            <div id="pvMeta" style="font-size:12px; color:#b8b8c2;"></div>
+          </div>
+          <div id="pvPrice" style="font-size:18px; font-weight:700; color:#4ade80;"></div>
+        </div>
+        <div id="pvImgs" class="pv-imgs"></div>
+        <div id="pvSpecs" style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;"></div>
+      </div>
+      <iframe id="emPreviewFrame" class="pv-frame" sandbox="allow-same-origin allow-popups"></iframe>
     </div>
-    <div class="row" style="margin-bottom:8px;">
-      <div class="field" style="width:160px;"><label>eBay-Kategorie-ID</label><input id="emKat" type="text"></div>
-      <div class="field" style="flex:1;"><label>eBay-Merkmale (Key=Wert; ...)</label><input id="emMerkmale" type="text"></div>
+
+    <!-- ANSICHT 2: DETAIL-EDITOR -->
+    <div id="emEditPane">
+      <div class="row" style="margin-bottom:8px;">
+        <div class="field" style="flex:1;"><label>Marke</label><input id="emMarke" type="text" oninput="syncMarkeToReq()"></div>
+        <div class="field" style="flex:1;"><label>Herstellernummer (MPN)</label><input id="emMpn" type="text"></div>
+        <div class="field" style="flex:1.2;"><label>GPSR-Herstellerprofil</label><select id="emGpsr"></select></div>
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>eBay-Titel (<span id="emTitleLen">0</span>/80)</label>
+        <input id="emTitel" type="text" maxlength="80" oninput="document.getElementById('emTitleLen').textContent=this.value.length">
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <div class="field" style="width:160px;"><label>eBay-Kategorie-ID</label><input id="emKat" type="text"></div>
+        <div class="field" style="flex:1;"><label>eBay-Merkmale (Key=Wert; ...)</label><input id="emMerkmale" type="text" oninput="renderReqInputs()"></div>
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label>Beschreibung (HTML)</label>
+        <textarea id="emHtml" rows="8"></textarea>
+      </div>
     </div>
-    <div class="field" style="margin-bottom:10px;">
-      <label>Beschreibung (HTML)</label>
-      <textarea id="emHtml" rows="8"></textarea>
-    </div>
-    <div id="emStatus" class="status" style="margin-bottom:8px;"></div>
+
+    <div id="emStatus" class="status" style="margin:8px 0;"></div>
     <div class="row" style="justify-content:space-between;">
       <button class="btn btn-purple" id="emAiBtn" onclick="generateSingleText()">✨ KI-Text vorschlagen</button>
-      <button class="btn btn-green" onclick="saveEditModal()">💾 Speichern</button>
+      <div class="row" style="gap:8px;">
+        <button class="btn btn-dark" onclick="setEditMode('preview')">👁️ Vorschau aktualisieren</button>
+        <button class="btn btn-green" onclick="saveEditModal()">💾 Speichern</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1383,6 +1643,8 @@ async function loadOffers() {
     `<div class="pill ${ampel === 'no_gpsr' ? 'active' : ''}" onclick="setAmpelFilter('no_gpsr')">3. GPSR fehlt<strong>${s.no_gpsr || 0}</strong></div>` +
     `<div class="pill ${ampel === 'no_photo' ? 'active' : ''}" onclick="setAmpelFilter('no_photo')">4. Foto/1&amp;1 fehlt<strong>${s.no_photo || 0}</strong></div>` +
     `<div class="pill ${ampel === 'no_text' ? 'active' : ''}" onclick="setAmpelFilter('no_text')">5. Text fehlt<strong>${s.no_text || 0}</strong></div>` +
+    `<div class="pill ${ampel === 'not_live' ? 'active' : ''}" onclick="setAmpelFilter('not_live')">🆕 Noch nicht live<strong>${s.not_live || 0}</strong></div>` +
+    `<div class="pill ${ampel === 'live' ? 'active' : ''}" onclick="setAmpelFilter('live')">🟢 Live auf eBay<strong>${s.live || 0}</strong></div>` +
     `<div class="pill ${ampel === 'exported' ? 'active' : ''}" onclick="setAmpelFilter('exported')">📄 Exportiert<strong>${s.exported || 0}</strong></div>`;
 
   const tb = document.getElementById('offerBody');
@@ -1398,11 +1660,12 @@ async function loadOffers() {
   const clsOf = (ok, st) => ok ? 'ok' : (st === 'bad' ? 'bad' : 'warn');
   tb.innerHTML = items.map(x => {
     const qTag = x.in_queue ? ' <span class="tag info-tag">📸 Queue</span>' : '';
-    const expTag = x.ebay_exported_at ? ' <span class="tag ok">CSV ✓</span>' : '';
+    const liveTag = x.ebay_live ? ` <a class="tag ok" href="https://www.ebay.de/itm/${esc(x.ebay_item_id)}" target="_blank" rel="noopener" style="text-decoration:none;" title="Aktiv auf eBay (${esc(x.ebay_item_id)})">🟢 Live</a>` : '';
+    const expTag = (x.ebay_exported_at && !x.ebay_live) ? ' <span class="tag warn">CSV (nicht live)</span>' : '';
     return `<tr>
       <td><input type="checkbox" ${x.selected ? 'checked' : ''} onchange="toggleOfferSelect(${x.id}, this.checked)"></td>
       <td><strong>#${esc(x.base_artikel_nr)}</strong> · <input class="cell-qty" type="number" min="1" value="${x.offer_qty}" onchange="updateOffer(${x.id}, {offer_qty: parseInt(this.value || '1', 10)})">×</td>
-      <td class="name-col" title="${esc(x.bezeichnung)}">${esc(x.bezeichnung)}${expTag}</td>
+      <td class="name-col" title="${esc(x.bezeichnung)}">${x.a1_ok ? `<button class="btn btn-blue btn-sm" style="padding:2px 6px; margin-right:6px;" title="Vorschau & Pflichtfelder prüfen" onclick="openEditModal(${x.id}, 'preview')">👁️</button>` : ''}${esc(x.bezeichnung)}${liveTag}${expTag}</td>
       <td>${x.ek_net > 0 ? fmt(x.ek_net, 2) + ' €' : '—'}</td>
       <td><input class="cell-in" type="text" placeholder="z.B. 1,29" value="${x.konk_unit > 0 ? fmt(x.konk_unit, 3) : ''}" onchange="updateOffer(${x.id}, {konk_unit: num(this.value, 0)})"></td>
       <td><input class="cell-in" type="text" value="${x.offer_vk > 0 ? fmt(x.offer_vk, 2) : ''}" onchange="updateOffer(${x.id}, {offer_vk: num(this.value, 0)})"></td>
@@ -1410,8 +1673,9 @@ async function loadOffers() {
       <td><span class="tag ${clsOf(x.a2_ok, x.a2_state)}" title="Min-VK: ${fmt(x.floor_vk)} €">${esc(x.a2_txt)}</span></td>
       <td><span class="tag ${x.a3_ok ? 'ok' : 'bad'}">${esc(x.a3_txt)}</span></td>
       <td><span class="tag ${clsOf(x.a4_ok, x.a4_state)}">${esc(x.a4_txt)}</span>${qTag}</td>
-      <td><span class="tag ${clsOf(x.a5_ok, x.a5_state)}">${esc(x.a5_txt)}</span></td>
+      <td><span class="tag ${clsOf(x.a5_ok, x.a5_state)}" style="${x.a1_ok ? 'cursor:pointer;' : ''}" title="Klicken für Vorschau & Pflichtfelder" onclick="if(${x.a1_ok ? 'true' : 'false'}) openEditModal(${x.id}, 'preview')">${esc(x.a5_txt)}</span></td>
       <td>
+        <button class="btn btn-blue btn-sm" onclick="openEditModal(${x.id}, 'preview')" ${x.a1_ok ? '' : 'disabled'} title="Vorschau & Pflichtfelder prüfen">👁️</button>
         <button class="btn btn-dark btn-sm" onclick="openEditModal(${x.id})" ${x.a1_ok ? '' : 'disabled title="Erst Bundle in flour anlegen"'}>✏️ Text/GPSR</button>
         <button class="btn btn-red btn-sm" onclick="deleteOffer(${x.id})">✕</button>
       </td>
@@ -1527,21 +1791,222 @@ async function exportEbayCsv() {
   });
   if (!r.ok) { const e = await r.json().catch(() => ({})); alert(e.error || 'Keine 5× grünen Angebote zum Exportieren.'); return; }
   const cnt = r.headers.get('X-Export-Count') || '?';
+  const skipped = r.headers.get('X-Skipped-Live') || '';
   const blob = await r.blob();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'ebay_angebote_fertig.csv';
   a.click();
   URL.revokeObjectURL(a.href);
-  document.getElementById('offerStatus').textContent = `✓ eBay-CSV mit ${cnt} Angebot(en) (inkl. GPSR & Bilder) heruntergeladen!`;
+  const skipTxt = skipped ? ` (übersprungen, da schon live auf eBay: ${skipped})` : '';
+  document.getElementById('offerStatus').textContent = `✓ eBay-CSV mit ${cnt} neuem/n Angebot(en) heruntergeladen!${skipTxt}`;
   loadOffers();
 }
 
-async function openEditModal(id) {
+async function refreshEbayLive() {
+  const btn = document.getElementById('liveCheckBtn');
+  if (btn) btn.disabled = true;
+  document.getElementById('offerStatus').textContent = '⏳ Prüfe aktive Angebote live bei eBay…';
+  try {
+    const r = await fetch('/api/ebay/live_refresh', { method: 'POST' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.success) {
+      document.getElementById('offerStatus').textContent = '✗ eBay-Live-Prüfung fehlgeschlagen: ' + (d.error || r.status);
+    } else {
+      document.getElementById('offerStatus').textContent = `✓ eBay-Live-Status aktualisiert: ${d.live_count} aktive SKU-Angebote gefunden.`;
+      loadOffers();
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+let EDIT_OFFER_OBJ = null;
+let EDIT_REQ_ASPECTS = [];
+let EDIT_MODE = 'preview';
+
+function parseSpecsMap(raw) {
+  const list = [];
+  (raw || '').split(';').forEach(part => {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      if (k) list.push([k, v]);
+    }
+  });
+  return list;
+}
+
+function getSpecValue(aspectName) {
+  const low = (aspectName || '').trim().toLowerCase();
+  const pairs = parseSpecsMap(document.getElementById('emMerkmale').value);
+  for (const [k, v] of pairs) {
+    if (k.toLowerCase() === low || (low === 'marke' && k.toLowerCase() === 'hersteller')) return v;
+  }
+  if (low === 'marke') return document.getElementById('emMarke').value.trim();
+  if (low === 'herstellernummer') return document.getElementById('emMpn').value.trim();
+  return '';
+}
+
+function setSpecValue(aspectName, val) {
+  const cleanVal = (val || '').trim();
+  const low = (aspectName || '').trim().toLowerCase();
+  const pairs = parseSpecsMap(document.getElementById('emMerkmale').value);
+  let found = false;
+  const out = [];
+  for (const [k, v] of pairs) {
+    if (k.toLowerCase() === low || (low === 'marke' && k.toLowerCase() === 'hersteller')) {
+      found = true;
+      if (cleanVal) out.push([aspectName, cleanVal]);
+    } else if (v) {
+      out.push([k, v]);
+    }
+  }
+  if (!found && cleanVal) out.push([aspectName, cleanVal]);
+  document.getElementById('emMerkmale').value = out.map(([k, v]) => `${k}=${v}`).join('; ');
+  if (low === 'marke') document.getElementById('emMarke').value = cleanVal;
+  updateReqStatusOnly();
+}
+
+function syncMarkeToReq() {
+  renderReqInputs();
+}
+
+function updateReqStatusOnly() {
+  const box = document.getElementById('emReqBox');
+  const head = document.getElementById('emReqHead');
+  const kat = document.getElementById('emKat').value.trim();
+  let missing = 0;
+  document.querySelectorAll('#emReqGrid .req-item').forEach(el => {
+    const inp = el.querySelector('input');
+    const badge = el.querySelector('.req-badge');
+    const ok = !!(inp && inp.value.trim());
+    el.classList.toggle('missing', !ok);
+    if (badge) {
+      badge.textContent = ok ? '✓' : '⚠️ Fehlt';
+      badge.style.color = ok ? '#4ade80' : '#fbbf24';
+    }
+    if (!ok) missing++;
+  });
+  box.classList.toggle('has-missing', missing > 0);
+  if (!EDIT_REQ_ASPECTS.length) {
+    head.textContent = kat ? `Kat. ${kat}: Keine zusätzlichen Pflichtmerkmale gemeldet` : 'Keine eBay-Kategorie gesetzt';
+  } else if (missing > 0) {
+    head.textContent = `⚠️ ${missing} Pflichtmerkmal(e) für Kat. ${kat} fehlen – hier direkt eintragen:`;
+  } else {
+    head.textContent = `✓ Alle ${EDIT_REQ_ASPECTS.length} Pflichtmerkmale für Kat. ${kat} ausgefüllt`;
+  }
+  if (EDIT_MODE === 'preview') renderPreviewMetaChips();
+}
+
+function renderReqInputs() {
+  const grid = document.getElementById('emReqGrid');
+  if (!EDIT_REQ_ASPECTS.length) {
+    grid.innerHTML = '';
+    updateReqStatusOnly();
+    return;
+  }
+  grid.innerHTML = EDIT_REQ_ASPECTS.map((name, idx) => {
+    const val = getSpecValue(name);
+    const ok = !!val;
+    const ph = /länge|breite|höhe|maß|größe/i.test(name)
+      ? `z.B. 1,5 cm oder Verschiedene Größen`
+      : `Wert für ${name} eingeben`;
+    return `<div class="req-item ${ok ? '' : 'missing'}">
+      <label><span>${esc(name)}</span><span class="req-badge" style="color:${ok ? '#4ade80' : '#fbbf24'};">${ok ? '✓' : '⚠️ Fehlt'}</span></label>
+      <input type="text" data-aspect-idx="${idx}" value="${esc(val)}" placeholder="${esc(ph)}" oninput="setSpecValue(EDIT_REQ_ASPECTS[${idx}], this.value)">
+    </div>`;
+  }).join('');
+  updateReqStatusOnly();
+}
+
+function renderPreviewMetaChips() {
+  const x = EDIT_OFFER_OBJ || {};
+  const titel = document.getElementById('emTitel').value.trim() || x.bezeichnung || '(Kein Titel)';
+  const kat = document.getElementById('emKat').value.trim() || '—';
+  const gpsrKey = document.getElementById('emGpsr').value;
+  const gpsrName = (GPSR_PROFILES[gpsrKey] && GPSR_PROFILES[gpsrKey].name) ? GPSR_PROFILES[gpsrKey].name : '⚠️ GPSR fehlt';
+  document.getElementById('pvTitle').textContent = titel;
+  document.getElementById('pvMeta').textContent = `Kat. ${kat} · GPSR: ${gpsrName} · Artikel #${x.flour_artikel_nr || '—'} · EAN: ${x.ean || '—'}`;
+  document.getElementById('pvPrice').textContent = x.offer_vk > 0 ? fmt(x.offer_vk, 2) + ' €' : '—';
+  const pairs = parseSpecsMap(document.getElementById('emMerkmale').value);
+  const chips = pairs.map(([k, v]) => `<span class="tag ok">${esc(k)}: ${esc(v)}</span>`);
+  EDIT_REQ_ASPECTS.forEach(req => {
+    if (!getSpecValue(req)) chips.unshift(`<span class="tag bad">⚠️ ${esc(req)} fehlt</span>`);
+  });
+  document.getElementById('pvSpecs').innerHTML = chips.join('') || '<span class="tag warn">Noch keine Merkmale</span>';
+}
+
+async function refreshPreviewFrame() {
+  renderPreviewMetaChips();
+  const x = EDIT_OFFER_OBJ || {};
+  const frame = document.getElementById('emPreviewFrame');
+  const r = await fetch('/api/offers/render_preview', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      html: document.getElementById('emHtml').value,
+      artikel_nr: (EDIT_OFFER_OBJ && EDIT_OFFER_OBJ.flour_artikel_nr) || '',
+    }),
+  });
+  const d = await r.json();
+  const body = (d && d.preview_html) ? d.preview_html : document.getElementById('emHtml').value;
+  frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:12px;background:#fff;}</style></head><body>' + body + '</body></html>';
+}
+
+async function refreshRequiredAspects() {
+  const kat = document.getElementById('emKat').value.trim();
+  if (!kat) { document.getElementById('emStatus').textContent = 'Bitte zuerst eine eBay-Kategorie-ID eingeben.'; return; }
+  const btn = document.getElementById('emCheckReqBtn');
+  btn.disabled = true;
+  document.getElementById('emStatus').textContent = `Frage Pflichtmerkmale für Kat. ${kat} bei eBay ab…`;
+  try {
+    const r = await fetch('/api/offers/render_preview', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        html: document.getElementById('emHtml').value,
+        artikel_nr: (EDIT_OFFER_OBJ && EDIT_OFFER_OBJ.flour_artikel_nr) || '',
+        ebay_kategorie: kat,
+        refresh_aspects: true,
+      }),
+    });
+    const d = await r.json();
+    EDIT_REQ_ASPECTS = d.required_aspects || [];
+    renderReqInputs();
+    document.getElementById('emStatus').textContent = `✓ ${EDIT_REQ_ASPECTS.length} Pflichtmerkmal(e) von eBay geladen.`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function setEditMode(mode) {
+  EDIT_MODE = (mode === 'preview') ? 'preview' : 'edit';
+  const isPv = EDIT_MODE === 'preview';
+  document.getElementById('emPreviewPane').style.display = isPv ? 'block' : 'none';
+  document.getElementById('emEditPane').style.display = isPv ? 'none' : 'block';
+  document.getElementById('emModePreviewBtn').className = isPv ? 'btn btn-blue btn-sm' : 'btn btn-dark btn-sm';
+  document.getElementById('emModeEditBtn').className = isPv ? 'btn btn-dark btn-sm' : 'btn btn-blue btn-sm';
+  if (isPv) refreshPreviewFrame();
+}
+
+async function openEditModal(id, mode) {
   EDIT_OFFER_ID = id;
-  const d = await (await fetch('/api/offers/' + id + '/detail')).json();
-  if (!d.success) { alert(d.error || 'Fehler'); return; }
+  let d = null;
+  try {
+    const resp = await fetch('/api/offers/' + id + '/detail');
+    const txt = await resp.text();
+    d = JSON.parse(txt);
+    if (!resp.ok || !d || !d.success) {
+      alert((d && d.error) || ('Detail-Fehler (HTTP ' + resp.status + ')'));
+      return;
+    }
+  } catch (err) {
+    alert('Vorschau/Detail konnte nicht geladen werden: ' + err.message);
+    return;
+  }
   const x = d.offer;
+  EDIT_OFFER_OBJ = x;
+  EDIT_REQ_ASPECTS = x.ebay_pflichtmerkmale || [];
   document.getElementById('emTitle').textContent = `#${x.flour_artikel_nr} · ${x.bezeichnung}`;
   document.getElementById('emMarke').value = x.hersteller || '';
   document.getElementById('emMpn').value = x.herstellernummer || '';
@@ -1552,14 +2017,20 @@ async function openEditModal(id) {
   document.getElementById('emTitel').value = x.titel || '';
   document.getElementById('emTitleLen').textContent = (x.titel || '').length;
   document.getElementById('emKat').value = x.ebay_kategorie || '';
+  document.getElementById('emKatPath').textContent = x.ebay_kategorie_pfad || '';
   document.getElementById('emMerkmale').value = x.ebay_merkmale || '';
   document.getElementById('emHtml').value = x.html || '';
   document.getElementById('emStatus').textContent = '';
+  const imgs = d.pic_urls || [];
+  document.getElementById('pvImgs').innerHTML = imgs.map(u => `<img src="${esc(u)}" alt="Produktbild">`).join('') || '<span class="tag warn">Keine Bilder</span>';
+  renderReqInputs();
   document.getElementById('editModalBg').style.display = 'flex';
+  setEditMode(mode || 'edit');
 }
 
 function closeEditModal() {
   EDIT_OFFER_ID = null;
+  EDIT_OFFER_OBJ = null;
   document.getElementById('editModalBg').style.display = 'none';
 }
 
@@ -1574,7 +2045,7 @@ async function generateSingleText() {
     });
     const d = await r.json();
     if (d.done > 0) {
-      await openEditModal(EDIT_OFFER_ID);
+      await openEditModal(EDIT_OFFER_ID, EDIT_MODE);
       document.getElementById('emStatus').textContent = '✓ KI-Vorschlag erstellt & in meta.json gespeichert.';
       loadOffers();
     } else {
@@ -1597,6 +2068,7 @@ async function saveEditModal() {
       titel: document.getElementById('emTitel').value.trim(),
       ebay_kategorie: document.getElementById('emKat').value.trim(),
       ebay_merkmale: document.getElementById('emMerkmale').value.trim(),
+      ebay_pflichtmerkmale: EDIT_REQ_ASPECTS,
       html: document.getElementById('emHtml').value.trim(),
     }),
   });
@@ -1979,6 +2451,24 @@ def api_offers():
     return jsonify({"success": True, "summary": summary, "offers": offers})
 
 
+@app.route("/api/offers/select_bulk", methods=["POST"])
+def api_offers_select_bulk():
+    b = request.get_json(silent=True) or {}
+    ids = [int(x) for x in (b.get("ids") or []) if str(x).isdigit()]
+    sel = 1 if bool(b.get("selected")) else 0
+    if not ids:
+        return jsonify({"success": False, "error": "Keine Angebots-IDs übergeben."}), 400
+    now = datetime.now().strftime("%d.%m.%Y %H:%M")
+    placeholders = ",".join("?" for _ in ids)
+    with _db() as conn:
+        conn.execute(
+            f"UPDATE online_offers SET selected = ?, updated_at = ? WHERE id IN ({placeholders})",
+            [sel, now, *ids],
+        )
+        conn.commit()
+    return jsonify({"success": True, "updated": len(ids)})
+
+
 @app.route("/api/offers/<int:offer_id>", methods=["POST", "DELETE"])
 def api_offer_update(offer_id):
     with _db() as conn:
@@ -2019,7 +2509,40 @@ def api_offer_detail(offer_id):
     match = next((x for x in offers if x["id"] == offer_id), None)
     if not match:
         return jsonify({"success": False, "error": "Angebot nicht gefunden."}), 404
-    return jsonify({"success": True, "offer": match})
+    if match["flour_artikel_nr"] and match["ebay_kategorie"] and not match.get("ebay_pflichtmerkmale"):
+        req = _fetch_required_aspects_live(match["ebay_kategorie"])
+        if req:
+            _save_meta(match["flour_artikel_nr"], {"ebay_pflichtmerkmale": req})
+            match["ebay_pflichtmerkmale"] = req
+            match["missing_aspects"] = _missing_required_aspects(
+                req, match["ebay_merkmale"], match["hersteller"], match["herstellernummer"]
+            )
+    cfg = _load_ebay_cfg()
+    media_base = (cfg.get("media_base_url") or "https://trelawney-group.com/media").rstrip("/")
+    pic_urls = (
+        [f"{media_base}/{match['flour_artikel_nr']}/{fn}" for fn in match["studio_imgs"]]
+        if match["studio_imgs"]
+        else ([match["bild0"]] if match["bild0"] else [])
+    )
+    return jsonify({"success": True, "offer": match, "pic_urls": pic_urls})
+
+
+@app.route("/api/offers/render_preview", methods=["POST"])
+def api_offer_render_preview():
+    b = request.get_json(silent=True) or {}
+    body_html = str(b.get("html") or "")
+    art_nr = str(b.get("artikel_nr") or "").strip()
+    if "_render_ebay_description" in globals():
+        preview_html = _render_ebay_description(body_html, art_nr)
+    else:
+        preview_html = body_html
+    out = {"success": True, "preview_html": preview_html}
+    if b.get("refresh_aspects") and str(b.get("ebay_kategorie") or "").strip():
+        req = _fetch_required_aspects_live(b.get("ebay_kategorie"))
+        out["required_aspects"] = req
+        if art_nr and req:
+            _save_meta(art_nr, {"ebay_pflichtmerkmale": req})
+    return jsonify(out)
 
 
 @app.route("/api/offers/<int:offer_id>/meta", methods=["POST"])
@@ -2030,13 +2553,20 @@ def api_offer_save_meta(offer_id):
     if not ev or not ev["flour_artikel_nr"]:
         return jsonify({"success": False, "error": "Erst Bundle in flour anlegen (flour-Nr. fehlt)."}), 400
     b = request.get_json(silent=True) or {}
+    new_kat = str(b.get("ebay_kategorie") or "").strip()
+    req = [str(a).strip() for a in (b.get("ebay_pflichtmerkmale") or []) if str(a).strip()]
+    if new_kat and (new_kat != ev["ebay_kategorie"] or not req):
+        live_req = _fetch_required_aspects_live(new_kat)
+        if live_req:
+            req = live_req
     patch = {
         "marke": str(b.get("marke") or "").strip(),
         "herstellernummer": str(b.get("herstellernummer") or "").strip(),
         "gpsr_key": str(b.get("gpsr_key") or "").strip(),
         "titel": str(b.get("titel") or "").strip()[:80],
-        "ebay_kategorie": str(b.get("ebay_kategorie") or "").strip(),
+        "ebay_kategorie": new_kat,
         "ebay_merkmale": str(b.get("ebay_merkmale") or "").strip(),
+        "ebay_pflichtmerkmale": req,
         "html": str(b.get("html") or "").strip(),
         "vk_brutto": _fmt_de(ev["offer_vk"], 2) if ev["offer_vk"] > 0 else "",
     }
@@ -2201,6 +2731,85 @@ def api_generate_text_batch():
     return jsonify({"success": done > 0, "done": done, "attempted": len(targets), "errors": errors})
 
 
+def _render_ebay_description(body_html, current_art_nr=""):
+    tpl_path = SHARED_DIR / "templates" / "ebay_carousel.html"
+    cfg_path = CONFIG_DIR / "carousel.json"
+    body = (body_html or "").strip()
+    if not tpl_path.is_file():
+        return body
+    tpl = tpl_path.read_text(encoding="utf-8")
+    cfg = {}
+    if cfg_path.is_file():
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        except Exception:
+            cfg = {}
+    mode = str(cfg.get("mode") or "fill_shop").strip().lower()
+    shop_url = str(cfg.get("shop_url") or "https://www.ebay.de/").strip()
+    subtitle = str(cfg.get("subtitle") or "").strip()
+    raw_items = cfg.get("items") or []
+    cur_nr = str(current_art_nr or "").strip()
+    valid_items = []
+    for it in raw_items:
+        if not isinstance(it, dict):
+            continue
+        if cur_nr and str(it.get("artikel_nr") or "").strip() == cur_nr:
+            continue
+        img = str(it.get("image_url") or "").strip()
+        url = str(it.get("ebay_url") or shop_url).strip()
+        if "](" in url:
+            url = url.split("](", 1)[0].strip()
+        lbl = str(it.get("label") or "").strip()
+        if img and url:
+            valid_items.append({"kind": "item", "image_url": img, "ebay_url": url, "label": lbl})
+    karussell_block = ""
+    if mode != "off" and (valid_items or mode == "fill_shop"):
+        n_slots = max(9, min(12, len(valid_items)))
+        if mode == "repeat" and valid_items:
+            slots = [valid_items[i % len(valid_items)] for i in range(n_slots)]
+        else:
+            shop_card = {"kind": "shop", "ebay_url": shop_url}
+            slots = [shop_card] * n_slots
+            if valid_items:
+                step = n_slots / len(valid_items)
+                used = set()
+                for idx, it in enumerate(valid_items[:n_slots]):
+                    pos = int(round(idx * step)) % n_slots
+                    while pos in used:
+                        pos = (pos + 1) % n_slots
+                    slots[pos] = it
+                    used.add(pos)
+        angle_step = 360.0 / n_slots
+        radius = int(round((176.0 / 2.0) / math.tan(math.pi / n_slots))) + 24
+        cards_html = []
+        for i, sl in enumerate(slots):
+            deg = round(i * angle_step, 2)
+            tr_front = f"transform: rotateY({deg}deg) translateZ({radius}px);"
+            tr_back = f"transform: rotateY({deg}deg) translateZ({radius}px) rotateY(180deg);"
+            href = _html.escape(sl["ebay_url"], quote=True)
+            if sl["kind"] == "item":
+                img_esc = _html.escape(sl["image_url"], quote=True)
+                lbl_esc = _html.escape(sl["label"])
+                lbl_html = f"<span class=\"mq-label\">{lbl_esc}</span>" if lbl_esc else ""
+                inner = f"<span class=\"mq-inner\"><img src=\"{img_esc}\" alt=\"{lbl_esc}\">{lbl_html}</span>"
+            else:
+                inner = "<span class=\"mq-inner mq-shop-card\"><span class=\"mq-shop-brand\">MerQonn</span><span class=\"mq-shop-cta\">Weitere Angebote im Shop entdecken</span></span>"
+            cards_html.append(f"<a class=\"mq-slide\" href=\"{href}\" target=\"_blank\" rel=\"noopener\" style=\"{tr_front}\">{inner}</a>")
+            cards_html.append(f"<div class=\"mq-back\" style=\"{tr_back}\"></div>")
+        sub_html = f"<div class=\"mq-subtitle\">{_html.escape(subtitle)}</div>" if subtitle else ""
+        karussell_block = sub_html + "<div class=\"mq-stage\"><div class=\"mq-carousel\"><div class=\"mq-ring\">" + "".join(cards_html) + "</div></div></div>"
+    out = tpl.replace("{{KARUSSELL_BLOCK}}", karussell_block).replace("{{ONLINE_BESCHREIBUNG}}", body)
+    return re.sub(r"\s*\r?\n\s*", " ", out).strip()
+
+
+@app.route("/api/ebay/live_refresh", methods=["POST"])
+def api_ebay_live_refresh():
+    live_map, err = _get_live_ebay_sku_map(force=True)
+    if err:
+        return jsonify({"success": False, "error": err}), 502
+    return jsonify({"success": True, "live_count": len(live_map), "skus": sorted(live_map.keys())})
+
+
 @app.route("/api/offers/export_ebay_csv", methods=["POST"])
 def api_export_ebay_csv():
     sup = ((request.get_json(silent=True) or {}).get("supplier") or "").strip()
@@ -2227,6 +2836,17 @@ def api_export_ebay_csv():
         return jsonify({
             "success": False,
             "error": f"Keines der {len(selected_offers)} angehakten Angebote ist komplett fertig – noch offen: {', '.join(reasons)}.",
+        }), 400
+
+    live_map, live_err = _get_live_ebay_sku_map(force=True)
+    if live_err:
+        return jsonify({"success": False, "error": f"eBay-Live-Prüfung fehlgeschlagen (Duplikat-Schutz): {live_err}"}), 502
+    skipped_live = [str(x["flour_artikel_nr"]) for x in ready if str(x["flour_artikel_nr"]) in live_map]
+    ready = [x for x in ready if str(x["flour_artikel_nr"]) not in live_map]
+    if not ready:
+        return jsonify({
+            "success": False,
+            "error": f"Alle {len(skipped_live)} angehakten fertigen Angebote sind bereits live auf eBay (SKU: {', '.join(skipped_live)}). Keine neue CSV erzeugt.",
         }), 400
 
     cfg = _load_ebay_cfg()
@@ -2267,7 +2887,7 @@ def api_export_ebay_csv():
             if x["studio_imgs"]
             else x["bild0"]
         )
-        clean_html = re.sub(r"\s*\r?\n\s*", " ", x["html"] or "").strip()
+        clean_html = _render_ebay_description(x["html"] or "", x["flour_artikel_nr"])
         rows_data.append({
             "artikel_nr": x["flour_artikel_nr"],
             "ebay_kategorie": x["ebay_kategorie"],
@@ -2337,7 +2957,12 @@ def api_export_ebay_csv():
     return Response(
         "\ufeff" + out.getvalue(),
         mimetype="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{fname}"', "X-Export-Count": str(len(rows_data))},
+        headers={
+            "Content-Disposition": f'attachment; filename="{fname}"',
+            "X-Export-Count": str(len(rows_data)),
+            "X-Skipped-Live": ", ".join(skipped_live),
+            "X-Skipped-Live-Count": str(len(skipped_live)),
+        },
     )
 
 
