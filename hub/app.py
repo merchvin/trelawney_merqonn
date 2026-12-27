@@ -384,7 +384,19 @@ HTML = r"""<!DOCTYPE html>
 <title>Trelawney Hub</title>
 <style>
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #111114; color: #f5f5f7; margin: 0; padding: 24px; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #f5f5f7;
+    margin: 0;
+    padding: 24px;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 14% 8%, rgba(10, 132, 255, 0.22), transparent 34rem),
+      radial-gradient(circle at 88% 16%, rgba(48, 209, 88, 0.13), transparent 30rem),
+      radial-gradient(circle at 72% 92%, rgba(255, 159, 10, 0.08), transparent 32rem),
+      linear-gradient(135deg, #090d14 0%, #111114 54%, #18131d 100%);
+    background-attachment: fixed;
+  }
   .wrap { max-width: 1120px; margin: 0 auto; }
   .test-banner { background: #ff9f0a; color: #1c1200; font-weight: 700; padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; display: none; }
   header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
