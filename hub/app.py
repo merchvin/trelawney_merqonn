@@ -9,6 +9,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+if __package__:
+    from . import mailer
+else:
+    import mailer
+
 PORT = int(os.environ.get("HUB_PORT", "8000"))
 HUB_DIR = Path(__file__).resolve().parent
 BASE_DIR = HUB_DIR.parent
@@ -445,6 +450,7 @@ HTML = r"""<!DOCTYPE html>
       <div class="sub">Deine Startseite für Betrieb &amp; Entwicklung · Port <span id="portLabel">8000</span></div>
     </div>
     <div class="top-actions">
+      <button class="btn btn-dark" onclick="location.href='/mail'">✉ E-Mail</button>
       <button class="btn btn-dark" onclick="downloadSnapshot('uebersicht')">📦 Gesamt-Übersicht</button>
       <button class="btn btn-dark" onclick="downloadSnapshot('hub')">🛠️ Hub-Snapshot</button>
       <button class="btn btn-open" onclick="openNewProject()">➕ Neues Projekt</button>
@@ -842,6 +848,26 @@ class HubHandler(BaseHTTPRequestHandler):
         path = parsed.path
         qs = parse_qs(parsed.query)
 
+        if path in ("/mail", "/mail/guide"):
+            if not mailer.allowed(self):
+                self.send_error(403, "Bitte den Hub direkt am Rechner ueber localhost oeffnen.")
+                return
+            guide = path == "/mail/guide"
+            source = mailer.GUIDE if guide else HUB_DIR / "mail.html"
+            if not source.is_file():
+                self.send_error(404)
+                return
+            raw = source.read_bytes()
+            if not guide:
+                raw = raw.replace(b"__ACCOUNT__", mailer.ACCOUNT.encode())
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf" if guide else "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if path == "/api/info":
             self.send_json({"port": PORT, "base_dir": str(BASE_DIR)})
             return
@@ -894,6 +920,20 @@ class HubHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path = parsed.path
+
+        if path == "/api/mail":
+            if not mailer.allowed(self, post=True):
+                self.send_json({"ok": False, "message": "Nur lokal über den Hub möglich."}, 403)
+                return
+            try:
+                size = int(self.headers.get("Content-Length", 0))
+                if not 0 < size <= 15 * 1024 * 1024:
+                    raise ValueError
+                ok, message = mailer.deliver(json.loads(self.rfile.read(size)))
+            except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+                ok, message = False, "Bitte Eingaben und Dateigröße prüfen."
+            self.send_json({"ok": ok, "message": message}, 200 if ok else 400)
+            return
 
         if path.startswith("/api/start/"):
             app_id = unquote(path.split("/api/start/", 1)[1])

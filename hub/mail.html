@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E-Mail · Trelawney Hub</title>
+<style>
+*{box-sizing:border-box}body{background:#edf3f7;color:#172e42;font:16px/1.5 system-ui;margin:0}
+main,dialog{background:white;border:0;border-radius:16px;padding:clamp(16px,4vw,36px);width:min(94%,680px);box-shadow:0 10px 40px #17314b16}
+main{margin:4vh auto}a{color:#006d71}h1{margin:14px 0 0}label{display:block;font-weight:600;margin:16px 0}
+input,textarea,button{font:inherit;padding:10px 14px;border:1px solid #b7c8d4;border-radius:8px}
+input,textarea{width:100%;margin-top:5px;color:inherit}button{background:#e8f2f4;color:#164155;cursor:pointer;margin:4px 0}
+button.primary{background:#006b64;color:white}button:disabled{opacity:.55;cursor:default}
+dialog::backdrop{background:#11273999}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#f3f6fa;padding:14px}
+[role=status]{font-weight:600}
+</style>
+<main>
+<a href="/">← Trelawney Hub</a>
+<h1>E-Mail schreiben</h1>
+Von __ACCOUNT__ über IONOS
+<p><button id="guide">Kurzanleitung vorbereiten</button> <a href="/mail/guide" target="_blank" rel="noopener">PDF ansehen</a></p>
+<form id="compose">
+<label>Empfänger<input id="recipient" type="email" required value="__ACCOUNT__"></label>
+<label>Betreff<input id="subject" required maxlength="200"></label>
+<label>Nachricht<textarea id="bodyText" required rows="5" maxlength="50000"></textarea></label>
+<label>Anhang (optional, bis 10 MB)<input type="file" id="file" accept=".pdf,.csv,.txt,.md"></label>
+PDF, CSV, TXT oder Markdown
+<p role="status" id="statusText"></p>
+<button class="primary">Vorschau öffnen</button>
+</form>
+</main>
+<dialog id="review">
+<h2>Versand prüfen</h2>
+<pre id="preview"></pre>
+<label>IONOS-Postfachpasswort<input id="password" type="password" autocomplete="off"></label>
+<p>Der Hub speichert dein Passwort nicht.</p>
+<button id="back">Zurück</button> <button class="primary" id="send">Jetzt senden</button>
+</dialog>
+<script>
+const el = id => document.getElementById(id);
+const review = el('review'), password = el('password'), statusText = el('statusText');
+let draft;
+el('guide').onclick = async () => {
+  if ((el('subject').value || el('bodyText').value || el('file').files.length)
+      && !confirm('Entwurf durch die Kurzanleitung ersetzen?')) return;
+  try {
+    const response = await fetch('/mail/guide');
+    if (!response.ok) throw Error();
+    const files = new DataTransfer();
+    files.items.add(new File([await response.blob()], 'Trelawney-Kurzanleitung.pdf',{type:'application/pdf'}));
+    el('file').files = files.files;
+    el('recipient').value = '__ACCOUNT__';
+    el('subject').value = 'Trelawney – Kurzanleitung für Codex';
+    el('bodyText').value = 'Hallo Enrico,\n\nim Anhang findest du die Kurzanleitung für die Zusammenarbeit mit Codex in VS Code.';
+    statusText.textContent = '';
+  } catch { statusText.textContent = 'Die Kurzanleitung konnte nicht geladen werden. Bitte wähle die Datei von Hand aus.'; }
+};
+el('compose').onsubmit = async event => {
+  event.preventDefault();
+  const file = el('file').files[0];
+  const message = {to:el('recipient').value.trim(), subject:el('subject').value.trim(), body:el('bodyText').value};
+  if (!message.subject || !message.body.trim()) { statusText.textContent='Bitte Betreff und Nachricht ausfüllen.'; return; }
+  if (file) {
+    if (!file.size || file.size > 10485760 || !/\.(pdf|txt|md|csv)$/i.test(file.name)) {
+      statusText.textContent='Bitte eine gültige Datei bis 10 MB auswählen.'; return;
+    }
+    const reader = new FileReader();
+    try {
+      const url = await new Promise((resolve,reject) => {
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      message.attachment = {name:file.name,content:url.split(',')[1]};
+    } catch { statusText.textContent='Datei konnte nicht gelesen werden.'; return; }
+  }
+  draft = message;
+  el('preview').textContent = ['An: '+draft.to,'Betreff: '+draft.subject,'Anhang: '+(file?.name || 'keiner'),'',draft.body].join('\n');
+  review.showModal();
+};
+review.onclose = () => {password.value=''; draft=null;};
+el('back').onclick = () => review.close();
+el('send').onclick = async () => {
+  if (!password.value) { password.focus(); return; }
+  const payload = JSON.stringify({...draft,password:password.value});
+  password.value='';
+  review.close();
+  document.querySelectorAll('button,input,textarea').forEach(node => node.disabled=true);
+  statusText.textContent='Nachricht wird gesendet …';
+  try {
+    const response = await fetch('/api/mail',{method:'POST',headers:{'Content-Type':'application/json'},body:payload});
+    const result = await response.json();
+    statusText.textContent=result.message;
+    if (result.ok) el('compose').reset();
+  } catch { statusText.textContent='Versand unbestätigt. Bitte vor erneutem Versuch den Posteingang prüfen.'; }
+  finally { document.querySelectorAll('button,input,textarea').forEach(node => node.disabled=false); }
+};
+</script>
+</html>
