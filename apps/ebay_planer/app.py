@@ -1,3 +1,6 @@
+import gpsr_search
+import market_research as research
+from online_pricing import _calc_floor_vk, _calc_offer_margin, recommend
 import base64
 import csv
 import html as _html
@@ -22,6 +25,9 @@ app = Flask(__name__)
 BASE_DIR = Path(__file__).resolve().parent
 TRELAWNEY_DIR = BASE_DIR.parent.parent
 SHARED_DIR = TRELAWNEY_DIR / "shared"
+sys.path.insert(0, str(SHARED_DIR))
+from merqonn_listing import COPY_RULE, render_listing
+
 ARTICLES_DIR = SHARED_DIR / "articles"
 CONFIG_DIR = SHARED_DIR / "config"
 FLOUR_CSV = SHARED_DIR / "latest_flour.csv"
@@ -226,6 +232,10 @@ def init_db():
     with _db() as conn:
         conn.executescript(
             """
+            CREATE TABLE IF NOT EXISTS market_results (
+                offer_id INTEGER PRIMARY KEY,
+                data TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
@@ -300,89 +310,6 @@ def _set_setting(conn, key, value):
     )
 
 
-def _calc_floor_vk(ek_net, qty, cfg):
-    """Mindest-Brutto-VK für eBay, der Ziel-DB % UND Mindest-DB € einhält."""
-    if ek_net <= 0 or qty < 1:
-        return 0.0
-    vat = 1.0 + cfg["vat_pct"] / 100.0
-    ship_net = cfg["ebay_ship_gross"] / vat
-    fee_pct = cfg["ebay_fee_pct"] / 100.0
-    fee_fix = cfg["ebay_fee_fix"]
-    target_pct = cfg["ebay_target_db_pct"] / 100.0
-    min_db_eur = cfg["ebay_min_db_eur"]
-
-    fixed_sum = qty * ek_net + ship_net + fee_fix
-    d_abs = (1.0 / vat) - fee_pct
-    d_pct = ((1.0 - target_pct) / vat) - fee_pct
-    if d_abs <= 0 or d_pct <= 0:
-        return 0.0
-    p1 = (fixed_sum + min_db_eur) / d_abs
-    p2 = fixed_sum / d_pct
-    return round(math.ceil(max(p1, p2) * 100.0 - 1e-9) / 100.0, 2)
-
-
-def _calc_offer_margin(ek_net, qty, vk_gross, konk_unit, cfg):
-    vat = 1.0 + cfg["vat_pct"] / 100.0
-    ship_net = cfg["ebay_ship_gross"] / vat
-    fee_pct = cfg["ebay_fee_pct"] / 100.0
-    fee_fix = cfg["ebay_fee_fix"]
-    floor_vk = _calc_floor_vk(ek_net, qty, cfg)
-
-    min_qty = 0
-    if ek_net > 0 and konk_unit > 0:
-        p_target = konk_unit * (1.0 - cfg["ebay_undercut_pct"] / 100.0)
-        denom_pct = (p_target * (1.0 - cfg["ebay_target_db_pct"] / 100.0)) / vat - p_target * fee_pct - ek_net
-        denom_abs = (p_target / vat) - p_target * fee_pct - ek_net
-        if denom_pct > 0 and denom_abs > 0:
-            n1 = math.ceil((ship_net + fee_fix) / denom_pct)
-            n2 = math.ceil((ship_net + fee_fix + cfg["ebay_min_db_eur"]) / denom_abs)
-            min_qty = max(1, n1, n2)
-        else:
-            min_qty = -1
-
-    if ek_net <= 0 or vk_gross <= 0:
-        return {
-            "floor_vk": floor_vk,
-            "min_qty": min_qty,
-            "unit_vk": 0.0,
-            "ebay_fee": 0.0,
-            "db": 0.0,
-            "db_pct": 0.0,
-            "margin_ok": False,
-            "margin_state": "missing",
-            "margin_msg": "EK/VK fehlt",
-        }
-
-    rev_net = vk_gross / vat
-    ebay_fee = round(vk_gross * fee_pct + fee_fix, 2)
-    db = round(rev_net - qty * ek_net - ship_net - ebay_fee, 2)
-    db_pct = round((db / rev_net) * 100.0, 1) if rev_net > 0 else 0.0
-    unit_vk = round(vk_gross / qty, 4)
-    cheaper = (konk_unit <= 0) or (unit_vk < konk_unit)
-
-    if db <= 0 or not cheaper:
-        state = "bad"
-        msg = "Teurer als Konk." if not cheaper else "Verlust"
-    elif db >= cfg["ebay_min_db_eur"] and db_pct >= cfg["ebay_target_db_pct"]:
-        state = "ok"
-        msg = f"{_fmt_de(db)} € ({_fmt_de(db_pct, 1)} %)"
-    else:
-        state = "warn"
-        msg = f"Knapp: {_fmt_de(db)} € ({_fmt_de(db_pct, 1)} %)"
-
-    return {
-        "floor_vk": floor_vk,
-        "min_qty": min_qty,
-        "unit_vk": unit_vk,
-        "ebay_fee": ebay_fee,
-        "db": db,
-        "db_pct": db_pct,
-        "margin_ok": state == "ok",
-        "margin_state": state,
-        "margin_msg": msg,
-    }
-
-
 def _load_queue_file():
     if QUEUE_FILE.is_file():
         try:
@@ -419,7 +346,7 @@ def _sync_offers_with_flour(conn):
                 (base_artikel_nr, flour_artikel_nr, offer_qty, offer_vk, konk_unit, notes, created_at, updated_at)
             VALUES (?, ?, ?, ?, 0.0, 'Aus flour übernommen', ?, ?)
             """,
-            (b["bundle_ref"], b["artikel_nr"], key[1], float(b["flour_vk"] or 0.0), now, now),
+            (b["bundle_ref"], b["artikel_nr"], key[1], 0.0, now, now),
         )
 
     offers = conn.execute("SELECT id, base_artikel_nr, flour_artikel_nr, offer_qty FROM online_offers").fetchall()
@@ -436,7 +363,122 @@ def _sync_offers_with_flour(conn):
             )
 
 
-def sync_flour_csv(force=False):
+def market_item(conn, offer_id):
+    return conn.execute("""SELECT a.*, o.offer_qty, o.base_artikel_nr, o.flour_artikel_nr
+        FROM online_offers o JOIN articles a ON a.artikel_nr=o.base_artikel_nr
+        WHERE o.id=? AND o.selected=1""", (offer_id,)).fetchone()
+
+
+def saved_market(conn, offer_id, product):
+    row = conn.execute("SELECT data FROM market_results WHERE offer_id=?", (offer_id,)).fetchone()
+    if row:
+        saved = json.loads(row["data"])
+        if saved["product"] == product:
+            return research.shortlist(saved)
+
+
+def save_market(offer_id, data):
+    with _db() as conn:
+        conn.execute("INSERT OR REPLACE INTO market_results(offer_id,data) VALUES (?,?)",
+                     (offer_id, json.dumps(data, ensure_ascii=False)))
+
+
+@app.post("/api/pricing/search/<int:offer_id>")
+def search_market(offer_id):
+    with _db() as conn:
+        item = market_item(conn, offer_id)
+        if not item:
+            return jsonify(error="Auswahl prüfen."), 400
+        product = research.product(item, FLOUR_CSV)
+        saved = saved_market(conn, offer_id, product)
+    options = request.get_json(silent=True) or {}
+    cfg = _load_ai_cfg()
+    queries = research.searches(product)
+    if options.get("refresh"):
+        saved = None
+    if not saved:
+        if not cfg.get("serper_api_key"):
+            return jsonify(error="Serper-Schlüssel fehlt."), 400
+        hits, completed = [], []
+        for query in queries:
+            try:
+                hits.extend(research.shopping(query, cfg["serper_api_key"]))
+                completed.append(query)
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                if not completed:
+                    return jsonify(error="Serper-Suche fehlgeschlagen. Zugang und Guthaben prüfen."), 502
+                break
+        saved = dict(product=product, query=queries[0], queries=completed, partial=len(completed)<len(queries),
+                     results=research.merge(hits, product["qty"]), checked=0,
+                     stamp=datetime.now().strftime("%d.%m.%Y %H:%M"))
+        research.shortlist(saved)
+        save_market(offer_id, saved)
+    if options.get("inspect") and saved["checked"] < len(saved["results"]):
+        start = saved["checked"]
+        batch = saved["results"][start:start+10]
+        try:
+            if not cfg.get("api_key"):
+                raise KeyError("api_key")
+            research.inspect_pages(product, batch, cfg)
+        except urllib.error.HTTPError as error:
+            saved["warning"] = f"Gemini HTTP {error.code} · " + (
+                "Abrechnung prüfen." if error.code == 402 else "Zugang und Kontingent prüfen.")
+        except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+            saved["warning"] = "KI-Prüfung fehlgeschlagen. Gemini-Zugang und Antwort prüfen."
+        else:
+            saved["checked"] += len(batch)
+            save_market(offer_id, saved)
+    return jsonify(saved)
+
+
+@app.post("/api/pricing/<action>")
+def plan_prices(action):
+    items = (request.get_json(silent=True) or {}).get("items")
+    if action not in ("preview", "apply") or not isinstance(items, list) or not items:
+        return jsonify(error="Angebote auswählen."), 400
+    plans = []
+    with _db() as conn:
+        conn.execute("BEGIN IMMEDIATE" if action == "apply" else "BEGIN")
+        cfg = _get_settings(conn)
+        for item in items:
+            row = conn.execute("""SELECT o.*, a.ek_net FROM online_offers o JOIN articles a
+                ON a.artikel_nr=o.base_artikel_nr WHERE o.id=? AND o.selected=1""",
+                (item.get("id"),)).fetchone()
+            if not row or row["offer_qty"] != item.get("qty"):
+                return jsonify(error="Auswahl oder Menge geändert. Neu berechnen."), 409
+            market = round(_to_float(str(item.get("market", "")), -1), 2)
+            if not math.isfinite(market) or market < 0:
+                return jsonify(error="Gesamtpreis prüfen."), 400
+            qty = row["offer_qty"]
+            floor = _calc_floor_vk(row["ek_net"], qty, cfg)
+            price = recommend(floor, market, cfg["ebay_undercut_pct"])
+            margin = _calc_offer_margin(row["ek_net"], qty, price or 0, market / qty, cfg)
+            plan = dict(id=row["id"], qty=qty, market=market, floor=floor, price=price,
+                        old=row["offer_vk"], db=margin["db"], ok=margin["margin_ok"])
+            if action == "apply" and (plan != item or not plan["ok"]):
+                return jsonify(error="Kalkulation geändert oder Marge unzureichend. Bitte neu prüfen."), 409
+            plans.append(plan)
+        if action == "apply":
+            conn.executemany("""UPDATE online_offers SET offer_vk=:price,
+                konk_unit=:market * 1.0 / :qty, updated_at=strftime('%d.%m.%Y %H:%M','now','localtime'),
+                notes=CASE WHEN notes='Aus flour übernommen' THEN '' ELSE notes END WHERE id=:id""", plans)
+    return jsonify(plans=plans)
+
+
+def _flour_diff(previous, current):
+    common = previous.keys() & current.keys()
+    def ek(row):
+        return _to_float(row.get("Einkauf Preis 0"), 0.0)
+
+    return {
+        "added": len(current.keys() - previous.keys()),
+        "removed": len(previous.keys() - current.keys()),
+        "changed": sum(previous[k] != current[k] for k in common),
+        "prices": sum(ek(previous[k]) != ek(current[k]) for k in common),
+    }
+
+
+def sync_flour_csv(force=False, upload=None):
     init_db()
     if not FLOUR_CSV.is_file():
         return {"synced": False, "articles": 0}
@@ -446,7 +488,7 @@ def sync_flour_csv(force=False):
             cur = conn.execute("SELECT value FROM settings WHERE key = 'csv_mtime'").fetchone()
             ver = conn.execute("SELECT value FROM settings WHERE key = 'schema_v'").fetchone()
             cnt = conn.execute("SELECT COUNT(*) AS c FROM articles").fetchone()["c"]
-            if cur and cur["value"] == mtime_str and ver and ver["value"] == "3" and cnt > 0:
+            if cur and cur["value"] == mtime_str and ver and ver["value"] == "4" and cnt > 0:
                 return {"synced": False, "articles": cnt}
 
         raw = FLOUR_CSV.read_text(encoding="utf-8-sig", errors="replace")
@@ -470,7 +512,7 @@ def sync_flour_csv(force=False):
             sup_nr = (r.get("Einkauf Lieferant Nummer 0") or base_row.get("Einkauf Lieferant Nummer 0") or "").strip()
             hersteller = (r.get("Hersteller") or base_row.get("Hersteller") or "").strip()
             mpn = (r.get("Herstellernummer") or base_row.get("Herstellernummer") or "").strip()
-            ean = (base_row.get("EAN") or r.get("EAN") or "").strip()
+            ean = (r.get("EAN") or "").strip()
             bild0 = (r.get("Bild 0") or base_row.get("Bild 0") or "").strip()
             langtext = (r.get("Langtext") or base_row.get("Langtext") or "").strip()
             bez = (r.get("Bezeichnung") or "").strip()
@@ -513,8 +555,19 @@ def sync_flour_csv(force=False):
         )
 
         _sync_offers_with_flour(conn)
+        stats = {"articles": len(upsert), "bundles": sum(row[8] for row in upsert),
+                 "mtime_ns": FLOUR_CSV.stat().st_mtime_ns}
+        if upload is not None:
+            filename, previous = upload
+            stats.update(filename=filename, imported=datetime.now().isoformat(),
+                         diff=_flour_diff(previous, by_nr))
+        else:
+            old = conn.execute("SELECT value FROM settings WHERE key='flour_import'").fetchone()
+            if old and json.loads(old["value"])["mtime_ns"] == stats["mtime_ns"]:
+                stats = json.loads(old["value"])
+        _set_setting(conn, "flour_import", json.dumps(stats))
         _set_setting(conn, "csv_mtime", mtime_str)
-        _set_setting(conn, "schema_v", "3")
+        _set_setting(conn, "schema_v", "4")
         conn.commit()
         return {"synced": True, "articles": len(upsert)}
 
@@ -587,7 +640,7 @@ def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set, 
     sup_nr = (base_art["lieferant_nr"] if base_art else "") or ""
     hersteller = (base_art["hersteller"] if base_art else "") or ""
     mpn = (base_art["herstellernummer"] if base_art else "") or ""
-    ean = (base_art["ean"] if base_art else "") or ""
+    ean = ((bundle_art if qty > 1 else base_art) or {}).get("ean") or ""
     bild0 = (bundle_art["bild0"] if (bundle_art and bundle_art["bild0"]) else (base_art["bild0"] if base_art else "")) or ""
     has_clean_img = _is_clean_img(bild0)
     langtext = (bundle_art["langtext"] if (bundle_art and bundle_art["langtext"]) else (base_art["langtext"] if base_art else "")) or ""
@@ -597,10 +650,11 @@ def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set, 
     uploaded_1und1 = str(meta.get("uploaded_1und1_at") or "").strip()
 
     vk = float(offer_row["offer_vk"] or 0.0)
-    if vk <= 0 and meta.get("vk_brutto"):
-        vk = _to_float(meta.get("vk_brutto"), 0.0)
-    if vk <= 0 and bundle_art and float(bundle_art["flour_vk"] or 0.0) > 0:
-        vk = float(bundle_art["flour_vk"])
+    shop = bundle_art if qty > 1 else base_art
+    store_vk = float(shop["flour_vk"] or 0) if shop else 0
+    # Alte Importe nicht löschen. Bei identischem Ladenpreis Bestätigung verlangen.
+    if offer_row["notes"] == "Aus flour übernommen" and vk == store_vk:
+        vk = 0.0
     konk = float(offer_row["konk_unit"] or 0.0)
 
     # Ampel 1: flour-Nr. vorhanden
@@ -663,6 +717,10 @@ def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set, 
         "base_artikel_nr": offer_row["base_artikel_nr"],
         "flour_artikel_nr": flour_nr,
         "offer_qty": qty,
+        "store_vk": round(store_vk, 2),
+        "cost_total": round(ek_net * qty, 2),
+        "market_total": round(konk * qty, 2),
+        "ebay_quantity": meta.get("ebay_quantity"),
         "offer_vk": round(vk, 2),
         "konk_unit": round(konk, 4),
         "bezeichnung": bez_display,
@@ -808,6 +866,7 @@ def _get_live_ebay_sku_map(force=False, ttl=120):
         api_cfg = ecs._load_json(ecs.API_CFG_PATH, {})
         at = ecs._refresh_access_token(api_cfg)
         active = ecs.fetch_all_active_listings(at)
+        ecs.refresh_local_pool(active)
         sku_map = {}
         for row in active:
             sku = str(row.get("sku") or "").strip()
@@ -924,11 +983,9 @@ def _build_listing_prompt(ev, cat_candidates=None):
         f"Du erstellst eine verkaufsstarke deutsche eBay.de-Artikelbeschreibung fuer ein {offer_type}.\n"
         "Stammdaten:\n" + "\n".join(lines) + cand_block + "\n\n"
         "STRIKTE REGELN:\n"
-        "1. Antworte ausschliesslich als gueltiges JSON mit den Schluesseln: \"titel\", \"html\", \"ebay_kategorie\", \"kategorie_suchbegriff\", \"ebay_merkmale\".\n"
+        "1. Antworte ausschliesslich als gueltiges JSON mit den Schluesseln: \"titel\", \"beschreibung\", \"ebay_kategorie\", \"kategorie_suchbegriff\", \"ebay_merkmale\".\n"
         f"2. titel: Maximal 80 Zeichen, verkaufsstark, {menge_rule}keine Sonderzeichen-Spams.\n"
-        "3. html: Nur einfaches HTML fuer eBay & Webshop (ausschliesslich <h3 style=\"color:#1B5352;\">, <p>, <ul>, <li>, <b>, <hr> - "
-        "KEIN <div>, KEIN <table>, KEINE class-Attribute, KEIN <script>). Keine internen Artikelnummern nennen. "
-        "Klare Vorteile, technische Daten/Lieferumfang als Liste und kurzer Hinweis auf versicherten Versand mit Sendungsverfolgung.\n"
+        + COPY_RULE
         + kat_rule +
         "5. kategorie_suchbegriff: 1 bis 3 praezise deutsche Produkt-Nomen fuer die eBay-Kategoriesuche ohne Menge, Packung oder Marke (z. B. \"Heftzwecken\", \"Verschlussclips\").\n"
         "6. ebay_merkmale: Semikolon-getrennte eBay-Artikelmerkmale im Format 'Key=Wert; Key2=Wert2'. "
@@ -1011,7 +1068,7 @@ def _generate_copy_ai(ev):
     )
     return {
         "titel": str(parsed.get("titel") or "")[:80].strip(),
-        "html": str(parsed.get("html") or "").strip(),
+        "html": render_listing(parsed.get("beschreibung")),
         "ebay_kategorie": cat_info["ebay_kategorie"],
         "ebay_kategorie_pfad": cat_info["ebay_kategorie_pfad"],
         "ebay_kategorie_quelle": cat_info["ebay_kategorie_quelle"],
@@ -1024,13 +1081,21 @@ def _flour_csv_stats():
     if not FLOUR_CSV.is_file():
         return {"exists": False, "articles": 0, "bundles": 0, "updated_at": "", "size_kb": 0}
     with _db() as conn:
-        tot = conn.execute("SELECT COUNT(*) AS c, SUM(is_bundle) AS b FROM articles").fetchone()
+        row = conn.execute("SELECT value FROM settings WHERE key='flour_import'").fetchone()
     st = FLOUR_CSV.stat()
+    info = json.loads(row["value"]) if row else {}
+    if info.get("mtime_ns") != st.st_mtime_ns:
+        with FLOUR_CSV.open(encoding="utf-8-sig", errors="replace") as f:
+            rows = {r["Artikel-Nr"].strip(): r for r in csv.DictReader(f, delimiter=";")
+                    if (r.get("Artikel-Nr") or "").strip()}
+        info = {"articles": len(rows), "bundles": sum(bool((r.get("Bundle Artikelnummer: 0") or "").strip())
+                                                       for r in rows.values())}
+    stamp = datetime.fromisoformat(info["imported"]) if info.get("imported") else datetime.fromtimestamp(st.st_mtime)
     return {
+        **info,
         "exists": True,
-        "articles": int(tot["c"] or 0),
-        "bundles": int(tot["b"] or 0),
-        "updated_at": datetime.fromtimestamp(st.st_mtime).strftime("%d.%m.%Y %H:%M"),
+        "updated_at": stamp.strftime("%d.%m.%Y %H:%M"),
+        "day": stamp.date().isoformat(),
         "size_kb": round(st.st_size / 1024.0, 1),
     }
 
@@ -1126,7 +1191,7 @@ HTML = r"""<!DOCTYPE html>
 
   <div class="card" style="padding:10px 15px;">
     <div class="row" style="justify-content:space-between; align-items:center;">
-      <div id="flourCsvStatus" style="font-size:12.5px; color:#a1a1a6;">Prüfe Datenbasis…</div>
+      <div id="flourCsvStatus" role="status" style="font-size:13px;line-height:1.55;overflow-wrap:anywhere">Prüfe Datenbasis…</div>
       <div class="row" style="align-items:flex-end;">
         <div class="field"><label>eBay Ziel-DB (%)</label><input id="cfgDbPct" type="text" style="width:68px" onchange="saveSettings()"></div>
         <div class="field"><label>Min-DB (€)</label><input id="cfgDbEur" type="text" style="width:66px" onchange="saveSettings()"></div>
@@ -1249,6 +1314,17 @@ HTML = r"""<!DOCTYPE html>
         </div>
       </div>
 
+      <div class="row">
+        <button class="btn btn-blue" onclick="findPrices(this)">🔍 Marktpreise recherchieren</button>
+        <label><input type="checkbox" id="inspectPages"> KI-Detailprüfung</label>
+        <label><input type="checkbox" id="refreshPrices"> Neu suchen</label>
+        <button class="btn btn-dark" onclick="calculatePrices()">Online-Preise berechnen</button>
+        <button class="btn btn-green" id="applyPrices" onclick="applyPrices()" disabled>Preisvorschläge übernehmen</button>
+      </div>
+      <p style="font-size:13px">Für sichtbare, angehakte Angebote: Modell, Menge und Lieferbarkeit prüfen. Eigene Treffer ausschließen. Günstigsten bestätigten Gesamtpreis inkl. Versand eintragen. Änderungen bleiben im Planer.</p>
+      <div id="priceProgress" role="status" aria-atomic="true" style="font-weight:600;line-height:2"></div>
+      <label style="font-size:13px"><input type="checkbox" id="onlyUnclear" onchange="filterResearch()"> Nur Angebote ohne passenden Direkttreffer zeigen</label>
+      <div id="priceResults" style="max-height:280px;overflow:auto;line-height:1.7;font-size:13px"></div>
       <div id="offerStatus" class="status" style="margin-bottom:8px;"></div>
 
       <div class="table-wrap">
@@ -1258,8 +1334,10 @@ HTML = r"""<!DOCTYPE html>
               <th><input type="checkbox" id="oCheckAll" title="Alle sichtbaren Angebote an-/abwählen" onchange="toggleAllOffers(this.checked)"></th>
               <th>Basis / Menge</th>
               <th>Bezeichnung</th>
-              <th>EK</th>
-              <th>Konk. €/Stk</th>
+              <th>EK netto<br>Stück / gesamt</th>
+              <th>Laden-VK<br>Min. online</th>
+              <th>Markt gesamt (€)</th>
+              <th>Vorschlag</th>
               <th>eBay-VK (€)</th>
               <th>1. flour-Nr.</th>
               <th>2. Marge</th>
@@ -1384,8 +1462,10 @@ HTML = r"""<!DOCTYPE html>
       <div class="field" style="flex:0.9;"><label>Telefon (optional)</label><input id="gpPhone" type="text"></div>
       <div class="field" style="flex:1;"><label>Website / Kontakt-URL (optional)</label><input id="gpUrl" type="text"></div>
     </div>
+    <div id="gpResearch" role="status" style="font-size:13px;line-height:1.6;overflow-wrap:anywhere"></div>
     <div id="gpStatus" class="status" style="margin-bottom:8px;"></div>
     <div class="row" style="justify-content:flex-end;">
+      <button class="btn btn-blue" id="gpSearch" onclick="researchGpsr()" title="Suche nach Marke oder Firmenname über Gemini mit Websuche">🔍 Herstellerdaten recherchieren</button>
       <button class="btn btn-green" onclick="saveGpsrProfile()">💾 GPSR-Profil speichern</button>
     </div>
   </div>
@@ -1470,16 +1550,12 @@ async function loadBootstrap() {
     (d.suppliers || []).map(s => `<option value="${esc(s.nr)}">${esc(s.label)} (${s.cnt})</option>`).join('');
   sel.value = prev;
 
-  const st = d.flour || {};
-  const el = document.getElementById('flourCsvStatus');
-  el.style.color = st.exists ? '#30d158' : '#ffd08a';
-  el.textContent = st.exists
-    ? `✓ flour-Datenbasis: ${st.articles} Artikel (${st.bundles} Bundles) · Stand: ${st.updated_at} (${st.size_kb} KB)`
-    : '⚠️ Noch keine flour-CSV eingelesen.';
+  flourStatus = d.flour || {};
+  renderFlourStatus();
 
   const ec = d.ebay_cfg || {};
   document.getElementById('ebayCfgHint').textContent =
-    `eBay-Export-Standard: Menge=${ec.default_quantity ?? 1} · Versandprofil="${ec.shipping_profile || '(nicht gesetzt)'}"`;
+    `eBay-Menge je Artikel im Fotostudio (Schritt 5) · Versandprofil="${ec.shipping_profile || '(nicht gesetzt)'}"`;
 }
 
 async function saveSettings() {
@@ -1496,19 +1572,62 @@ async function saveSettings() {
   loadOffers();
 }
 
+let flourStatus = null;
+let flourBusy = false;
+function renderFlourStatus() {
+  const st = flourStatus;
+  if (!st || flourBusy) return;
+  const el = document.getElementById('flourCsvStatus');
+  const now = new Date();
+  const age = (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.parse(st.day)) / 86400000;
+  const [color, label] = !st.exists ? ['#ccc', 'Keine flour-Daten · CSV einlesen']
+    : age === 0 ? ['#30d158', 'Heute']
+    : age === 1 ? ['#ffd08a', 'Gestern · Aktualisierung empfohlen']
+    : age > 1 ? ['#ff7777', 'Veraltet · Neue flour-CSV einlesen']
+    : ['#ffd08a', 'Datum prüfen'];
+  const title = document.createElement('strong');
+  title.style.cssText = 'font-size:16px;color:' + color;
+  title.textContent = '● ' + label;
+  el.replaceChildren(title);
+  if (!st.exists) return;
+  const line = text => {
+    const div = document.createElement('div');
+    div.textContent = text;
+    el.append(div);
+  };
+  line((st.imported ? 'flour-Import erfolgreich · ' : 'Dateistand · ') + st.updated_at +
+       ' Uhr · ' + (st.filename || 'latest_flour.csv'));
+  line(st.articles.toLocaleString('de-DE') + ' Artikel, davon ' + st.bundles + ' Bundles');
+  const d = st.diff;
+  if (d) line(d.added + ' neu · ' + d.changed + ' geändert (davon ' + d.prices +
+              ' mit EK-Änderung) · ' + d.removed + ' nicht mehr in der CSV');
+}
+setInterval(renderFlourStatus, 60000);
+
 async function uploadFlourCsv(input) {
   const file = input.files && input.files[0];
-  if (!file) return;
+  if (!file || flourBusy) return;
+  flourBusy = true;
+  input.disabled = true;
   document.getElementById('flourCsvStatus').textContent = 'Lese ' + file.name + ' ein…';
-  const fd = new FormData();
-  fd.append('csv', file);
-  const r = await fetch('/api/flour/upload', { method: 'POST', body: fd });
-  const d = await r.json();
-  input.value = '';
-  if (!d.success) { alert(d.error || 'CSV ungültig.'); return; }
-  await loadBootstrap();
-  loadCatalog();
-  loadOffers();
+  try {
+    const fd = new FormData();
+    fd.append('csv', file);
+    const r = await fetch('/api/flour/upload', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (!d.success) throw new Error(d.error || 'CSV ungültig.');
+    flourStatus = d;
+    await loadBootstrap();
+    loadCatalog();
+    loadOffers();
+  } catch (error) {
+    alert('Bitte Importstatus prüfen: ' + error.message);
+  } finally {
+    input.value = '';
+    input.disabled = false;
+    flourBusy = false;
+    renderFlourStatus();
+  }
 }
 
 async function resyncAll() {
@@ -1649,11 +1768,18 @@ async function loadOffers() {
 
   const tb = document.getElementById('offerBody');
   const items = d.offers || [];
+  invalidatePrices();
+  priceRows = items.filter(x => x.selected);
+  priceBox('priceResults').replaceChildren();
+  priceBox('priceProgress').textContent = '';
+  for (const x of priceRows) {
+    if (x.research) showResearch(x, x.research);
+  }
   VISIBLE_OFFER_IDS = items.map(x => x.id);
   const chkAll = document.getElementById('oCheckAll');
   if (chkAll) chkAll.checked = items.length > 0 && items.every(x => x.selected);
   if (!items.length) {
-    tb.innerHTML = '<tr><td colspan="12" style="color:#a1a1a6; text-align:center; padding:18px;">Keine geplanten Online-Angebote in dieser Ansicht – wähle in Tab 1 Artikel aus.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="14" style="color:#a1a1a6; text-align:center; padding:18px;">Keine geplanten Online-Angebote in dieser Ansicht – wähle in Tab 1 Artikel aus.</td></tr>';
     return;
   }
 
@@ -1666,8 +1792,10 @@ async function loadOffers() {
       <td><input type="checkbox" ${x.selected ? 'checked' : ''} onchange="toggleOfferSelect(${x.id}, this.checked)"></td>
       <td><strong>#${esc(x.base_artikel_nr)}</strong> · <input class="cell-qty" type="number" min="1" value="${x.offer_qty}" onchange="updateOffer(${x.id}, {offer_qty: parseInt(this.value || '1', 10)})">×</td>
       <td class="name-col" title="${esc(x.bezeichnung)}">${x.a1_ok ? `<button class="btn btn-blue btn-sm" style="padding:2px 6px; margin-right:6px;" title="Vorschau & Pflichtfelder prüfen" onclick="openEditModal(${x.id}, 'preview')">👁️</button>` : ''}${esc(x.bezeichnung)}${liveTag}${expTag}</td>
-      <td>${x.ek_net > 0 ? fmt(x.ek_net, 2) + ' €' : '—'}</td>
-      <td><input class="cell-in" type="text" placeholder="z.B. 1,29" value="${x.konk_unit > 0 ? fmt(x.konk_unit, 3) : ''}" onchange="updateOffer(${x.id}, {konk_unit: num(this.value, 0)})"></td>
+      <td>${fmt(x.ek_net)} €<br><b>${fmt(x.cost_total)} €</b></td>
+      <td>${x.store_vk ? fmt(x.store_vk)+' €' : '—'}<br><b style="color:#63caff">${x.floor_vk ? fmt(x.floor_vk)+' €' : '—'}</b></td>
+      <td><input id="market${x.id}" class="cell-in" inputmode="decimal" placeholder="inkl. Versand" title="Geprüfter Gesamtpreis für ${x.offer_qty} Stück" value="${x.market_total ? fmt(x.market_total) : ''}" oninput="invalidatePrices()" ${x.selected ? '' : 'disabled'}></td>
+      <td class="pricePreview" id="suggest${x.id}">—</td>
       <td><input class="cell-in" type="text" value="${x.offer_vk > 0 ? fmt(x.offer_vk, 2) : ''}" onchange="updateOffer(${x.id}, {offer_vk: num(this.value, 0)})"></td>
       <td><span class="tag ${x.a1_ok ? 'ok' : 'warn'}">${esc(x.a1_txt)}</span></td>
       <td><span class="tag ${clsOf(x.a2_ok, x.a2_state)}" title="Min-VK: ${fmt(x.floor_vk)} €">${esc(x.a2_txt)}</span></td>
@@ -1681,6 +1809,183 @@ async function loadOffers() {
       </td>
     </tr>`;
   }).join('');
+}
+
+let priceRows = [], pricePlans = [], priceRevision = 0;
+const priceBox = id => document.getElementById(id);
+function invalidatePrices() {
+  priceRevision++;
+  pricePlans = [];
+  priceBox('applyPrices').disabled = true;
+  document.querySelectorAll('.pricePreview').forEach(el => el.textContent = '—');
+}
+async function priceRequest(path, body) {
+  const response = await fetch('/api/pricing/' + path, {method:'POST',
+    headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Anfrage fehlgeschlagen');
+  return result;
+}
+function filterResearch() {
+  const only = priceBox('onlyUnclear').checked;
+  for (const group of priceBox('priceResults').children) {
+    group.hidden = only && group.dataset.exact === 'yes';
+  }
+}
+function showResearch(x, d) {
+  const panel = priceBox('priceResults');
+  const group = document.createElement('details');
+  group.open = priceRows.length === 1;
+  const label = document.createElement('summary');
+  const ranks = ['exact','scaled','open','excluded'];
+  const names = ['🟢 Menge und Kennung passend','🟡 Hochrechnung','⚪ Prüfung offen','🔴 Abweichend oder nicht lieferbar'];
+  const hits = [...d.results].sort((a,b) => ranks.indexOf(a.rating)-ranks.indexOf(b.rating) ||
+    (a.comparison.total ?? Infinity)-(b.comparison.total ?? Infinity));
+  const pending = hits.length - d.checked;
+  const other = d.other || [];
+  const exactCount = hits.filter(h=>h.rating==='exact').length;
+  label.textContent = d.query + ' · ' + d.stamp + ' · ' + hits.length + ' von ' +
+    (hits.length + other.length) + ' nach Titel vorausgewählt' +
+    (d.partial ? ' · Suche unvollständig' : '') +
+    (d.checked ? ' · ' + exactCount + ' Direkttreffer · ' + pending + ' ungeprüft' :
+      hits.length ? ' · KI-Prüfung ausstehend' : '');
+  group.append(label);
+  const info = document.createElement('div');
+  info.textContent = 'Suchanfragen: ' + d.queries.join(' | ');
+  group.append(info);
+  const extras = document.createElement('details');
+  const more = document.createElement('summary');
+  more.textContent = other.length + ' weitere Treffer mit geringer Titelähnlichkeit anzeigen';
+  extras.append(more);
+  for (const h of [...hits, ...other]) {
+    const line = document.createElement('div');
+    const link = document.createElement('a');
+    link.textContent = h.title || 'Angebot';
+    if (h.link) { link.href = h.link; link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+    link.style.color = '#63caff';
+    line.append(link, ' · ' + (h.seller || 'Händler unbekannt') + ' · ' +
+      (h.price || 'Preis offen') + ' · ' + (h.shipping || 'Versand offen'));
+    const c = h.comparison;
+    const detail = document.createElement('div');
+    detail.style.color = '#ffd08a';
+    line.style.cssText = 'padding:5px 0;border-bottom:1px solid #38383c';
+    if (!c.size) {
+      detail.textContent = 'Packungsgröße unklar · kein Stückpreis';
+    } else if (!c.packs) {
+      detail.textContent = c.size + ' Stück · Packungspreis prüfen';
+    } else {
+      const exact = c.pieces === x.offer_qty;
+      const kind = !exact ? 'Mehrmenge' : c.packs === 1 ? 'Passende Menge' : 'Hochrechnung';
+      if (exact) detail.style.color = '#e5e5ea';
+      const unit = fmt(c.unit, 4).replace(/0{1,2}$/, '');
+      detail.textContent = kind + ' · ' + c.packs + ' × ' + c.size + ' = ' + c.pieces +
+        ' Stück · ' + unit + ' €/Stk. ohne Versand · Warenwert ' + fmt(c.goods) + ' €' +
+        (c.total != null ? ' · inkl. Versand ' + fmt(c.total) + ' €' : ' · Gesamtversand prüfen');
+    }
+    line.append(detail);
+    const note = document.createElement('div');
+    note.textContent = [names[ranks.indexOf(h.rating)],h.codes,h.availability,h.reason].filter(Boolean).join(' · ');
+    for (const [i,url] of (h.sources || []).entries()) {
+      const a = document.createElement('a');
+      a.textContent = ' Quelle ' + (i+1);
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.color = '#63caff';
+      note.append(a);
+    }
+    line.append(note);
+    if (['exact','scaled'].includes(h.rating)) {
+      const use = document.createElement('button');
+      use.className = 'btn btn-dark btn-sm';
+      use.textContent = 'Geprüften Gesamtpreis eintragen';
+      use.onclick = () => {
+        priceBox('market'+x.id).value = fmt(c.total);
+        invalidatePrices();
+      };
+      line.append(use);
+    }
+    if (other.includes(h)) extras.append(line);
+    else group.append(line);
+  }
+  if (other.length) group.append(extras);
+  group.dataset.exact = hits.some(h=>h.rating==='exact') ? 'yes' : 'no';
+  group.hidden = priceBox('onlyUnclear').checked && group.dataset.exact === 'yes';
+  panel.append(group);
+}
+
+async function findPrices(button) {
+  const rows = priceRows;
+  if (!rows.length) return alert('Bitte sichtbare Angebote anhaken.');
+  const refresh = priceBox('refreshPrices').checked;
+  let inspect = priceBox('inspectPages').checked;
+  const fresh = rows.filter(x=>refresh || !x.research).length;
+  const checks = inspect ? rows.filter(x=>refresh || !x.research || x.research.checked < x.research.results.length).length : 0;
+  if ((fresh || checks) && !confirm('Bis zu ' + fresh*4 + ' Serper-Suchen und ' + checks +
+    ' Gemini-Anfragen mit Websuche (kostenpflichtig möglich). Je Durchlauf bis zu 10 weitere Treffer pro Angebot prüfen?')) return;
+  priceBox('refreshPrices').checked = false;
+  button.disabled = true;
+  const status = priceBox('priceProgress');
+  const panel = priceBox('priceResults');
+  panel.replaceChildren();
+  let done = 0, hits = 0, candidates = 0, warning = '';
+  status.style.color = '#63caff';
+  try {
+    for (const x of rows) {
+      if (rows !== priceRows) return;
+      status.textContent = `Marktpreisrecherche läuft · Angebot ${done+1} von ${rows.length} …`;
+      const d = await priceRequest('search/' + x.id, {refresh,inspect});
+      if (rows !== priceRows) return;
+      x.research = d;
+      if (d.warning) { warning = d.warning; inspect = false; }
+      if (d.partial && !warning) warning = 'Einzelne Suchanfragen fehlgeschlagen.';
+      showResearch(x,d);
+      candidates += d.results.length;
+      hits += d.results.length + d.other.length;
+      done++;
+    }
+    status.style.color = warning || !hits ? '#ffd08a' : '#30d158';
+    status.textContent = `✓ Marktpreisrecherche fertig · ${done} von ${rows.length} abgeschlossen · ` +
+      (hits ? hits + ' Treffer · ' + candidates + ' nach Titel vorausgewählt' : 'Keine Treffer gefunden') + (warning ? ' · ' + warning : '');
+  } catch (e) {
+    if (rows !== priceRows) return;
+    status.style.color = '#ff7777';
+    status.textContent = `Recherche abgebrochen · ${done} von ${rows.length} abgeschlossen · ${e.message}`;
+  } finally { button.disabled = false; }
+}
+async function calculatePrices() {
+  invalidatePrices();
+  const rev = priceRevision;
+  if (!priceRows.length) return alert('Bitte sichtbare Angebote anhaken.');
+  const items = [];
+  for (const x of priceRows) {
+    const input = priceBox('market'+x.id);
+    const raw = input.value.trim();
+    if (raw && !/^\d{1,8}([.,]\d{1,2})?$/.test(raw)) {
+      input.focus();
+      return alert('Gesamtpreis ohne Tausendertrennzeichen eingeben, z. B. 89,90.');
+    }
+    items.push({id:x.id, qty:x.offer_qty, market:raw ? Number(raw.replace(',', '.')) : 0});
+  }
+  try {
+    const d = await priceRequest('preview', {items});
+    if (rev !== priceRevision) return;
+    for (const p of d.plans) {
+      const cell = priceBox('suggest'+p.id);
+      cell.textContent = !p.floor ? 'EK / Kosten prüfen' : !p.market ? 'Marktpreis fehlt' :
+        !p.price ? 'Unterbietung prüfen' : fmt(p.price) + ' € · DB ' + fmt(p.db) + ' €' +
+        (p.ok ? '' : ' · gesperrt: Markt / Marge prüfen');
+      cell.style.color = p.ok ? '#30d158' : '#ffd08a';
+    }
+    pricePlans = d.plans.filter(p => p.ok);
+    priceBox('applyPrices').disabled = !pricePlans.length;
+  } catch (e) { alert(e.message); }
+}
+async function applyPrices() {
+  if (!pricePlans.length || !confirm(pricePlans.length + ' geprüfte Gesamtpreise im Planer speichern? Gesperrte Positionen werden übersprungen.')) return;
+  priceBox('applyPrices').disabled = true;
+  try {
+    const applied = await priceRequest('apply', {items:pricePlans});
+    priceBox('offerStatus').textContent = applied.plans.length + ' Online-Preise im Planer gespeichert.';
+    await loadOffers();
+  } catch (e) { invalidatePrices(); alert(e.message); }
 }
 
 async function toggleOfferSelect(id, checked) {
@@ -2080,6 +2385,70 @@ async function saveEditModal() {
   }
 }
 
+let gpsrRevision = 0;
+function resetResearch() {
+  gpsrRevision++;
+  document.getElementById('gpResearch').replaceChildren();
+  document.getElementById('gpSearch').disabled = false;
+}
+
+async function researchGpsr() {
+  const field = id => document.getElementById('gp' + id);
+  const revision = ++gpsrRevision;
+  const panel = field('Research');
+  const snapshot = () => JSON.stringify([...document.querySelectorAll('#gpsrModalBg input')].map(i => i.value));
+  const before = snapshot();
+  const supplier = field('SupNrs').value.trim();
+  const brand = field('Name').value.trim() || field('Brands').value.split(',')[0].trim();
+  panel.textContent = 'Hersteller wird gesucht …';
+  field('Search').disabled = true;
+  try {
+    const response = await fetch('/api/gpsr/search', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({supplier,brand})
+    });
+    const data = await response.json();
+    if (revision !== gpsrRevision) return;
+    if (!response.ok) { panel.textContent = data.error; return; }
+    if (snapshot() !== before) { panel.textContent = 'Eingaben geändert. Bitte erneut suchen.'; return; }
+    const ids = {Name:'name',Addr1:'address1',Plz:'postal_code',City:'city',Country:'country',
+                 Email:'email',Phone:'phone',Url:'contact_url'};
+    const fresh = !field('Select').value && !field('Addr1').value && !field('Email').value;
+    const conflicts = Object.entries(ids).some(([id,key]) => field(id).value &&
+      field(id).value !== (data.fields[key] || '') && !(fresh && (id==='Name' || id==='Country')));
+    const apply = () => {
+      for (const [id,key] of Object.entries(ids)) field(id).value = data.fields[key] || '';
+      if (!field('Brands').value) field('Brands').value = data.brand;
+      if (!field('Key').value || field('Key').value === 'lief_' + supplier) {
+        const key = data.brand.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+        if (!GPSR_PROFILES[key]) field('Key').value = key;
+      }
+    };
+    panel.textContent = conflicts ? 'Vorschlag: ' + Object.values(data.fields).filter(Boolean).join(' · ')
+                                  : 'Vorschlag eingefügt. Vor dem Speichern Hersteller und Anschrift prüfen.';
+    if (!conflicts) apply();
+    else {
+      const button = document.createElement('button');
+      button.className = 'btn btn-dark btn-sm';
+      button.textContent = 'Kontaktdaten ersetzen';
+      button.onclick = () => { apply(); button.remove(); };
+      panel.append(' ', button);
+    }
+    data.sources.forEach((url,i) => {
+      const link = document.createElement('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.style.color = '#64d2ff';
+      link.textContent = 'Quelle ' + (i+1);
+      panel.append(' ', link);
+    });
+  } catch {
+    if (revision === gpsrRevision) panel.textContent = 'Recherche fehlgeschlagen. Bitte erneut versuchen.';
+  } finally {
+    if (revision === gpsrRevision) field('Search').disabled = false;
+  }
+}
+
 function openGpsrModal() {
   const sel = document.getElementById('gpSelect');
   sel.innerHTML = '<option value="">— Neues Profil anlegen —</option>' +
@@ -2103,10 +2472,12 @@ function openGpsrModal() {
 }
 
 function closeGpsrModal() {
+  resetResearch();
   document.getElementById('gpsrModalBg').style.display = 'none';
 }
 
 function selectGpsrProfile(key) {
+  resetResearch();
   if (!key || !GPSR_PROFILES[key]) { newGpsrProfile(); return; }
   const p = GPSR_PROFILES[key];
   document.getElementById('gpKey').value = key;
@@ -2124,6 +2495,7 @@ function selectGpsrProfile(key) {
 }
 
 function newGpsrProfile() {
+  resetResearch();
   const curSup = document.getElementById('globalSupplier').value || '';
   const sel = document.getElementById('globalSupplier');
   const rawTxt = curSup ? (sel.options[sel.selectedIndex]?.text || '') : '';
@@ -2231,13 +2603,16 @@ def api_flour_upload():
         text = raw_bytes.decode("cp1252", errors="replace")
 
     reader = csv.DictReader(io.StringIO(text), delimiter=";")
-    headers = [h.strip() for h in (reader.fieldnames or [])]
-    if "Artikel-Nr" not in headers:
+    if "Artikel-Nr" not in (reader.fieldnames or []):
         return jsonify({"success": False, "error": "Ungültige flour-CSV (Spalte 'Artikel-Nr' fehlt oder falsches Trennzeichen ';')."}), 400
-    if not list(reader):
+    if not any((r.get("Artikel-Nr") or "").strip() for r in reader):
         return jsonify({"success": False, "error": "Die CSV-Datei enthält keine Datenzeilen."}), 400
 
+    previous = {}
     if FLOUR_CSV.is_file():
+        with FLOUR_CSV.open(encoding="utf-8-sig", errors="replace") as old:
+            previous = {r["Artikel-Nr"].strip(): r for r in csv.DictReader(old, delimiter=";")
+                        if (r.get("Artikel-Nr") or "").strip()}
         backup_dir = SHARED_DIR / "csv_backups"
         backup_dir.mkdir(exist_ok=True)
         (backup_dir / f"flour_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv").write_bytes(FLOUR_CSV.read_bytes())
@@ -2246,8 +2621,33 @@ def api_flour_upload():
     tmp_path.write_text(text, encoding="utf-8")
     tmp_path.replace(FLOUR_CSV)
 
-    sync_flour_csv(force=True)
+    sync_flour_csv(force=True, upload=(f.filename, previous))
     return jsonify({"success": True, **_flour_csv_stats()})
+
+
+@app.route("/api/gpsr/search", methods=["POST"])
+def api_gpsr_search():
+    data = request.get_json(silent=True) or {}
+    supplier = str(data.get("supplier") or "").strip()
+    brand = str(data.get("brand") or "").strip()
+    if supplier:
+        with _db() as conn:
+            brands = [r[0] for r in conn.execute(
+                "SELECT DISTINCT trim(hersteller) COLLATE NOCASE FROM articles "
+                "WHERE lieferant_nr=? AND trim(hersteller)<>''", (supplier,))]
+        if len(brands) > 1:
+            return jsonify(error="Mehrere Marken gefunden. Lieferanten-Nr. für ein Markenprofil leeren und eine Marke angeben."), 400
+        if not brand and brands:
+            brand = brands[0]
+    if not brand or len(brand) > 120:
+        return jsonify(error="Bitte Marke oder offiziellen Firmennamen eintragen."), 400
+    try:
+        fields, sources = gpsr_search.lookup(brand, _load_ai_cfg())
+    except (OSError, KeyError, IndexError, TypeError, AttributeError, json.JSONDecodeError):
+        return jsonify(error="Websuche fehlgeschlagen. Bitte Gemini-Zugang und Modell prüfen."), 502
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 422
+    return jsonify(fields=fields, sources=sources, brand=brand)
 
 
 @app.route("/api/gpsr/save", methods=["POST"])
@@ -2391,7 +2791,7 @@ def api_offers_create():
             INSERT INTO online_offers (base_artikel_nr, flour_artikel_nr, offer_qty, offer_vk, konk_unit, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(base_artikel_nr, offer_qty) DO UPDATE SET
-                offer_vk = excluded.offer_vk,
+                offer_vk = excluded.offer_vk, notes = CASE WHEN online_offers.notes = 'Aus flour übernommen' THEN '' ELSE online_offers.notes END,
                 konk_unit = CASE WHEN excluded.konk_unit > 0 THEN excluded.konk_unit ELSE online_offers.konk_unit END,
                 updated_at = excluded.updated_at
             """,
@@ -2448,6 +2848,11 @@ def api_offers():
     q = (request.args.get("q") or "").strip()
     with _db() as conn:
         offers, summary = _load_evaluated_offers(conn, supplier=sup, ampel_filter=ampel, q=q)
+        for offer in offers:
+            if offer["selected"]:
+                item = market_item(conn, offer["id"])
+                if item:
+                    offer["research"] = saved_market(conn, offer["id"], research.product(item, FLOUR_CSV))
     return jsonify({"success": True, "summary": summary, "offers": offers})
 
 
@@ -2483,8 +2888,12 @@ def api_offer_update(offer_id):
             return jsonify({"success": False, "error": "Angebot nicht gefunden."}), 404
 
         qty = max(1, int(_to_float(b.get("offer_qty"), row["offer_qty"])))
-        vk = _to_float(b.get("offer_vk"), row["offer_vk"])
-        konk = _to_float(b.get("konk_unit"), row["konk_unit"])
+        vk = _to_float(str(b.get("offer_vk")), row["offer_vk"])
+        konk = _to_float(str(b.get("konk_unit")), row["konk_unit"])
+        if qty != row["offer_qty"]:
+            konk = vk = 0.0
+        if "offer_vk" in b:
+            conn.execute("UPDATE online_offers SET notes='' WHERE id=? AND notes='Aus flour übernommen'", (offer_id,))
         cur_sel = int(row["selected"]) if "selected" in row.keys() else 1
         sel = (1 if bool(b["selected"]) else 0) if "selected" in b else cur_sel
         now = datetime.now().strftime("%d.%m.%Y %H:%M")
@@ -2497,7 +2906,7 @@ def api_offer_update(offer_id):
         updated = conn.execute("SELECT flour_artikel_nr FROM online_offers WHERE id = ?", (offer_id,)).fetchone()
         conn.commit()
 
-    if updated and updated["flour_artikel_nr"] and vk > 0:
+    if "offer_vk" in b and updated and updated["flour_artikel_nr"] and vk > 0:
         _save_meta(updated["flour_artikel_nr"], {"vk_brutto": _fmt_de(vk, 2)})
     return jsonify({"success": True})
 
@@ -2532,10 +2941,7 @@ def api_offer_render_preview():
     b = request.get_json(silent=True) or {}
     body_html = str(b.get("html") or "")
     art_nr = str(b.get("artikel_nr") or "").strip()
-    if "_render_ebay_description" in globals():
-        preview_html = _render_ebay_description(body_html, art_nr)
-    else:
-        preview_html = body_html
+    preview_html = _render_ebay_description(body_html, art_nr)
     out = {"success": True, "preview_html": preview_html}
     if b.get("refresh_aspects") and str(b.get("ebay_kategorie") or "").strip():
         req = _fetch_required_aspects_live(b.get("ebay_kategorie"))
@@ -2591,7 +2997,6 @@ def api_export_flour_bundles():
         "Hersteller",
         "Herstellernummer",
         "Einkauf Lieferant Nummer 0",
-        "Preis: Endkundenpreis",
         "Bundle Artikelnummer: 0",
         "Bundle Menge: 0",
         "Bild 0",
@@ -2602,7 +3007,6 @@ def api_export_flour_bundles():
             x["hersteller"],
             x["herstellernummer"],
             x["lieferant_nr"],
-            _fmt_de(x["offer_vk"], 2),
             x["base_artikel_nr"],
             str(x["offer_qty"]),
             x["bild0"] if x["has_clean_img"] else "",
@@ -2732,74 +3136,10 @@ def api_generate_text_batch():
 
 
 def _render_ebay_description(body_html, current_art_nr=""):
-    tpl_path = SHARED_DIR / "templates" / "ebay_carousel.html"
-    cfg_path = CONFIG_DIR / "carousel.json"
-    body = (body_html or "").strip()
-    if not tpl_path.is_file():
-        return body
-    tpl = tpl_path.read_text(encoding="utf-8")
-    cfg = {}
-    if cfg_path.is_file():
-        try:
-            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-        except Exception:
-            cfg = {}
-    mode = str(cfg.get("mode") or "fill_shop").strip().lower()
-    shop_url = str(cfg.get("shop_url") or "https://www.ebay.de/").strip()
-    subtitle = str(cfg.get("subtitle") or "").strip()
-    raw_items = cfg.get("items") or []
-    cur_nr = str(current_art_nr or "").strip()
-    valid_items = []
-    for it in raw_items:
-        if not isinstance(it, dict):
-            continue
-        if cur_nr and str(it.get("artikel_nr") or "").strip() == cur_nr:
-            continue
-        img = str(it.get("image_url") or "").strip()
-        url = str(it.get("ebay_url") or shop_url).strip()
-        if "](" in url:
-            url = url.split("](", 1)[0].strip()
-        lbl = str(it.get("label") or "").strip()
-        if img and url:
-            valid_items.append({"kind": "item", "image_url": img, "ebay_url": url, "label": lbl})
-    karussell_block = ""
-    if mode != "off" and (valid_items or mode == "fill_shop"):
-        n_slots = max(9, min(12, len(valid_items)))
-        if mode == "repeat" and valid_items:
-            slots = [valid_items[i % len(valid_items)] for i in range(n_slots)]
-        else:
-            shop_card = {"kind": "shop", "ebay_url": shop_url}
-            slots = [shop_card] * n_slots
-            if valid_items:
-                step = n_slots / len(valid_items)
-                used = set()
-                for idx, it in enumerate(valid_items[:n_slots]):
-                    pos = int(round(idx * step)) % n_slots
-                    while pos in used:
-                        pos = (pos + 1) % n_slots
-                    slots[pos] = it
-                    used.add(pos)
-        angle_step = 360.0 / n_slots
-        radius = int(round((176.0 / 2.0) / math.tan(math.pi / n_slots))) + 24
-        cards_html = []
-        for i, sl in enumerate(slots):
-            deg = round(i * angle_step, 2)
-            tr_front = f"transform: rotateY({deg}deg) translateZ({radius}px);"
-            tr_back = f"transform: rotateY({deg}deg) translateZ({radius}px) rotateY(180deg);"
-            href = _html.escape(sl["ebay_url"], quote=True)
-            if sl["kind"] == "item":
-                img_esc = _html.escape(sl["image_url"], quote=True)
-                lbl_esc = _html.escape(sl["label"])
-                lbl_html = f"<span class=\"mq-label\">{lbl_esc}</span>" if lbl_esc else ""
-                inner = f"<span class=\"mq-inner\"><img src=\"{img_esc}\" alt=\"{lbl_esc}\">{lbl_html}</span>"
-            else:
-                inner = "<span class=\"mq-inner mq-shop-card\"><span class=\"mq-shop-brand\">MerQonn</span><span class=\"mq-shop-cta\">Weitere Angebote im Shop entdecken</span></span>"
-            cards_html.append(f"<a class=\"mq-slide\" href=\"{href}\" target=\"_blank\" rel=\"noopener\" style=\"{tr_front}\">{inner}</a>")
-            cards_html.append(f"<div class=\"mq-back\" style=\"{tr_back}\"></div>")
-        sub_html = f"<div class=\"mq-subtitle\">{_html.escape(subtitle)}</div>" if subtitle else ""
-        karussell_block = sub_html + "<div class=\"mq-stage\"><div class=\"mq-carousel\"><div class=\"mq-ring\">" + "".join(cards_html) + "</div></div></div>"
-    out = tpl.replace("{{KARUSSELL_BLOCK}}", karussell_block).replace("{{ONLINE_BESCHREIBUNG}}", body)
-    return re.sub(r"\s*\r?\n\s*", " ", out).strip()
+    if str(TRELAWNEY_DIR / "shared") not in sys.path:
+        sys.path.insert(0, str(TRELAWNEY_DIR / "shared"))
+    from ebay_carousel_sync import render_description
+    return render_description(body_html, current_art_nr)
 
 
 @app.route("/api/ebay/live_refresh", methods=["POST"])
@@ -2857,6 +3197,10 @@ def api_export_ebay_csv():
     rows_data, all_spec_keys, parsed_specs = [], [], []
     any_resp_person = False
 
+    missing = [str(x["flour_artikel_nr"]) for x in ready
+               if type(x.get("ebay_quantity")) is not int or x["ebay_quantity"] < 1]
+    if missing:
+        return jsonify(success=False, error="eBay-Menge im Fotostudio (Schritt 5) eingeben für " + ", ".join(missing)), 400
     for x in ready:
         specs = {}
         for part in (x["ebay_merkmale"] or "").split(";"):
@@ -2867,6 +3211,9 @@ def api_export_ebay_csv():
                     if k.lower() == "hersteller":
                         k = "Marke"
                     specs[k] = v
+        for key in list(specs):
+            if key.casefold() == "ean":
+                specs[key] = x["ean"]
         if x["hersteller"] and not any(k.lower() == "marke" for k in specs):
             specs = {"Marke": x["hersteller"], **specs}
         if x["herstellernummer"] and not any(k.lower() in ("herstellernummer", "mpn") for k in specs):
@@ -2889,6 +3236,7 @@ def api_export_ebay_csv():
         )
         clean_html = _render_ebay_description(x["html"] or "", x["flour_artikel_nr"])
         rows_data.append({
+            "quantity": x["ebay_quantity"],
             "artikel_nr": x["flour_artikel_nr"],
             "ebay_kategorie": x["ebay_kategorie"],
             "titel": (x["titel"] or x["bezeichnung"])[:80],
@@ -2933,7 +3281,7 @@ def api_export_ebay_csv():
         row = [
             cfg.get("action", "Add"), item["artikel_nr"], item["ebay_kategorie"],
             item["titel"], cfg.get("condition_id", "1000"), item["html"], item["pics"],
-            cfg.get("default_quantity", 1), "FixedPrice", item["vk"], "GTC",
+            item["quantity"], "FixedPrice", item["vk"], "GTC",
             cfg.get("location", "Isen"), cfg.get("dispatch_time_max", 2),
             item["ean"], cfg.get("shipping_profile", ""),
             cfg.get("return_profile", ""), cfg.get("payment_profile", ""),

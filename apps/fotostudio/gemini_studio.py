@@ -1,3 +1,4 @@
+import sys
 import base64
 import csv
 import io
@@ -8,6 +9,9 @@ import urllib.request
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(BASE_DIR.parents[1] / "shared"))
+from merqonn_listing import COPY_RULE, render_listing
+
 CONFIG_PATH = BASE_DIR / "gemini_config.json"
 FLOUR_CSV_PATH = Path.home() / "trelawney" / "shared" / "latest_flour.csv"
 
@@ -160,7 +164,7 @@ def build_listing_prompt(article_info=None, extra_notes=""):
         f"Bezeichnung (flour): {info.get('bezeichnung') or '-'}",
         f"Marke / Hersteller: {info.get('hersteller') or '-'}",
         f"Herstellernummer (MPN): {info.get('herstellernummer') or '-'}",
-        f"EAN: {info.get('basis_ean') or info.get('ean') or '-'}",
+        f"EAN: {info.get('angebot_ean', info.get('basis_ean') or info.get('ean')) or '-'}",
         f"Endpreis brutto: {info.get('vk_brutto') or '-'} EUR",
         f"Vorhandener Langtext: {(info.get('langtext') or '-')[:600]}",
         f"Zusatzhinweise: {extra_notes or '-'}",
@@ -178,11 +182,9 @@ def build_listing_prompt(article_info=None, extra_notes=""):
         "Stammdaten:\n" + "\n".join(context_lines) + "\n\n"
         "STRIKTE REGELN:\n"
         "1. Antworte ausschliesslich als gueltiges JSON mit den Schluesseln: "
-        '"titel", "html", "ebay_kategorie", "ebay_merkmale".\n'
+        '"titel", "beschreibung", "ebay_kategorie", "ebay_merkmale".\n'
         f"2. titel: Maximal 80 Zeichen, verkaufsstark, {menge_rule}keine Sonderzeichen-Spams.\n"
-        "3. html: Nur einfaches HTML fuer den flour- & eBay-Editor (ausschliesslich <h3 style=\"color:#1B5352;\">, <p>, <ul>, <li>, <b>, <hr> – "
-        "KEIN <div>, KEIN <table>, KEINE class-Attribute, KEIN <script>). Keine internen Artikelnummern nennen. "
-        "Klare Vorteile, technische Daten/Lieferumfang als Liste und kurzer Hinweis auf versicherten Versand mit Sendungsverfolgung.\n"
+        + COPY_RULE +
         "4. ebay_kategorie: Passende numerische eBay.de Kategorie-ID als String.\n"
         "5. ebay_merkmale: Semikolon-getrennte eBay-Artikelmerkmale im Format 'Key=Wert; Key2=Wert2'. "
         "Immer 'Marke=<Herstellername>' (sofern bekannt) sowie relevante Produktmerkmale (z. B. Produktart, Farbe, Material, Einsatzbereich) angeben."
@@ -214,7 +216,7 @@ def generate_listing_copy(img_bytes=None, mime_type="image/jpeg", article_info=N
     parsed = json.loads(text_out)
     return {
         "titel": str(parsed.get("titel") or "")[:80].strip(),
-        "html": apply_merqonn_h3(parsed.get("html")),
+        "html": render_listing(parsed.get("beschreibung")),
         "ebay_kategorie": str(parsed.get("ebay_kategorie") or "").strip(),
         "ebay_merkmale": str(parsed.get("ebay_merkmale") or "").strip(),
     }

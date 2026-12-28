@@ -1,4 +1,6 @@
 import csv
+import sys
+import subprocess
 import io
 import json
 import os
@@ -8,7 +10,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from flask import Response, jsonify, request
+from flask import Response, jsonify, request, send_file
 from PIL import Image
 
 import gemini_studio
@@ -65,6 +67,37 @@ DEFAULT_GPSR_MANUFACTURERS = {
 
 
 def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD_CONFIG_PATH):
+    if str(SHARED_DIR) not in sys.path:
+        sys.path.insert(0, str(SHARED_DIR))
+    from ebay_carousel_sync import render_description
+    from pica_catalog import proposal
+
+    catalog_path = SHARED_DIR / "catalogs" / "pica" / "Katalog-DE_EN_FR.pdf"
+
+    @app.get("/api/pica/catalog.pdf")
+    def catalog_pdf():
+        return send_file(catalog_path, mimetype="application/pdf")
+
+    @app.get("/api/article/catalog/<art_nr>")
+    def catalog_proposal(art_nr):
+        try:
+            data = proposal(_flour_info(_clean_id(art_nr)), catalog_path)
+            data["preview"] = render_description(data["html"], _clean_id(art_nr))
+            return jsonify(data)
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 422
+        except (OSError, subprocess.SubprocessError):
+            return jsonify(error="Pica-PDF oder pdftotext fehlt bzw. kann nicht gelesen werden."), 503
+
+    @app.post("/api/studio/ebay-preview")
+    def preview_ebay_description():
+        body = request.get_json(silent=True) or {}
+        try:
+            html = render_description(body.get("html"), str(body.get("artikel_nr") or ""))
+        except (OSError, ValueError):
+            return jsonify(error="Karussell-Konfiguration oder Vorlage prüfen."), 500
+        return jsonify(html=html)
+
     GEMINI_CFG_PATH = CONFIG_DIR / "gemini_config.json"
     EBAY_CFG_PATH = CONFIG_DIR / "ebay_export.json"
     GPSR_CFG_PATH = CONFIG_DIR / "gpsr_hersteller.json"
@@ -173,6 +206,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
             "bundle_menge": (row.get("Bundle Menge: 0") or "").strip(),
             "basis_nr": base_nr,
             "basis_ean": basis_ean,
+            "angebot_ean": (row.get("EAN") or "").strip(),
             "vk_brutto": vk,
             "hermes": (row.get("Individualfeld: Hermes-Paket") or "").strip(),
         }
@@ -211,7 +245,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         parsed = json.loads(data.get("response", "{}"))
         return {
             "titel": str(parsed.get("titel") or "")[:80].strip(),
-            "html": str(parsed.get("html") or "").strip(),
+            "html": gemini_studio.render_listing(parsed.get("beschreibung")),
             "ebay_kategorie": str(parsed.get("ebay_kategorie") or "").strip(),
             "ebay_merkmale": str(parsed.get("ebay_merkmale") or "").strip(),
         }
@@ -343,6 +377,18 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         except Exception as exc:
             return jsonify({"success": False, "error": str(exc)})
 
+    @app.post("/api/batch/quantity")
+    def save_ebay_quantity():
+        data = request.get_json(silent=True) or {}
+        nr = str(data.get("artikel_nr") or "")
+        qty = data.get("quantity")
+        if not nr or nr != _clean_id(nr) or not (ARTICLES_DIR / nr).is_dir():
+            return jsonify(error="Artikel nicht gefunden."), 404
+        if type(qty) is not int or qty < 1:
+            return jsonify(error="Bitte eine ganze Menge ab 1 eingeben."), 400
+        _save_meta(nr, {"ebay_quantity": qty})
+        return jsonify(success=True)
+
     @app.route("/api/batch/articles")
     def api_batch_articles():
         by_nr = _load_flour_map()
@@ -366,13 +412,14 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
                     "gpsr_key": gpsr_key,
                     "gpsr_ok": gpsr_ok,
                     "bundle_menge": fl["bundle_menge"],
-                    "basis_ean": fl["basis_ean"],
+                    "angebot_ean": fl["angebot_ean"],
                     "vk_brutto": meta.get("vk_brutto") or fl["vk_brutto"],
                     "images": imgs,
                     "photo_count": len(imgs),
                     "has_main": "01.webp" in imgs,
                     "has_text": bool((meta.get("titel") or "").strip() and (meta.get("html") or "").strip()),
                     "titel": meta.get("titel") or "",
+                    "ebay_quantity": meta.get("ebay_quantity"),
                     "uploaded_1und1_at": meta.get("uploaded_1und1_at") or "",
                     "ebay_exported_at": meta.get("ebay_exported_at") or "",
                 })
@@ -418,8 +465,11 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         rows_data, all_spec_keys, parsed_specs = [], [], []
         any_resp_person = False
         now = datetime.now().strftime("%d.%m.%Y %H:%M")
-        for art_nr in art_list:
-            meta = _load_meta(art_nr)
+        articles = [(nr, _load_meta(nr)) for nr in art_list]
+        missing = [nr for nr, m in articles if type(m.get("ebay_quantity")) is not int or m["ebay_quantity"] < 1]
+        if missing:
+            return jsonify(error="Bitte eBay-Menge eingeben für " + ", ".join(missing)), 400
+        for art_nr, meta in articles:
             fl = _flour_info(art_nr, by_nr)
             imgs = _article_images(art_nr)
             marke = (meta.get("marke") or fl["hersteller"] or "").strip()
@@ -434,6 +484,9 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
                         if k.lower() == "hersteller":
                             k = "Marke"
                         specs[k] = v
+            for key in list(specs):
+                if key.casefold() == "ean":
+                    specs[key] = fl["angebot_ean"]
             if marke and not any(k.lower() == "marke" for k in specs):
                 specs = {"Marke": marke, **specs}
             if mpn and not any(k.lower() in ("herstellernummer", "mpn") for k in specs):
@@ -454,10 +507,11 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
             rows_data.append({
                 "artikel_nr": art_nr,
                 "titel": (meta.get("titel") or fl["bezeichnung"])[:80],
-                "html": clean_html,
+                "quantity": meta["ebay_quantity"],
+                "html": render_description(clean_html, art_nr),
                 "ebay_kategorie": meta.get("ebay_kategorie") or "",
                 "vk_brutto": meta.get("vk_brutto") or fl["vk_brutto"] or "",
-                "basis_ean": fl["basis_ean"],
+                "angebot_ean": fl["angebot_ean"],
                 "images": imgs,
                 "bild0": fl["bild0"],
                 "gpsr": gpsr,
@@ -516,9 +570,9 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
             row = [
                 cfg.get("action", "Add"), item["artikel_nr"], item["ebay_kategorie"],
                 item["titel"], cfg.get("condition_id", "1000"), item["html"], pics,
-                cfg.get("default_quantity", 1), "FixedPrice", price, "GTC",
+                item["quantity"], "FixedPrice", price, "GTC",
                 cfg.get("location", "Isen"), cfg.get("dispatch_time_max", 2),
-                item["basis_ean"], cfg.get("shipping_profile", ""),
+                item["angebot_ean"], cfg.get("shipping_profile", ""),
                 cfg.get("return_profile", ""), cfg.get("payment_profile", ""),
                 "1" if cfg.get("immediate_pay", True) else "0",
                 g.get("name", ""), g.get("address1", ""), g.get("address2", ""),
@@ -621,10 +675,12 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
           <div class="row" style="justify-content:space-between; margin-bottom:10px;">
             <h2 style="margin:0; font-size:18px;">Schritt 4: Textbesprechung, Merkmale &amp; GPSR <span id="s4ArtBadge" class="badge"></span></h2>
             <div class="row">
+              <button class="btn btn-dark" onclick="s4Catalog()">📖 Herstellerkatalog auswerten</button>
               <button class="btn btn-blue" id="s4GenBtn" onclick="s4GenerateCopy()">✨ KI-Text vorschlagen</button>
               <button class="btn btn-green" onclick="s4SaveMeta(true)">💾 Speichern &amp; zur Übersicht</button>
             </div>
           </div>
+          <div hidden id="s4CatalogPanel" style="padding:14px;margin:12px 0;background:#151519;border-radius:10px;overflow-wrap:anywhere;line-height:1.55"></div>
           <div class="row" style="margin-bottom:10px;">
             <input type="text" id="s4Notes" placeholder="Zusatzhinweise für die KI (z. B. Besonderheit, Lieferumfang, Einsatzbereich)…" style="flex:1;">
             <input type="text" id="s4Price" placeholder="VK Brutto € (z. B. 19,90)" style="width:170px;" oninput="s4RecalcBundle()">
@@ -690,11 +746,11 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
             </div>
           </div>
           <div class="s2-field">
-            <label>Beschreibung (HTML für flour &amp; eBay)</label>
-            <textarea id="s4Html" rows="9" oninput="document.getElementById('s4Preview').innerHTML=this.value"></textarea>
+            <label>Artikeltext · Das MerQonn-Karussell wird für eBay automatisch ergänzt</label>
+            <textarea id="s4Html" rows="9" oninput="s4RenderPreview()"></textarea>
           </div>
-          <div style="font-size:12px; color:#a1a1a6; margin-bottom:4px;">Live-Vorschau:</div>
-          <div id="s4Preview" style="background:#fff; color:#111; padding:14px; border-radius:10px; min-height:60px;"></div>
+          <div style="font-size:12px; color:#a1a1a6; margin-bottom:4px;">eBay-Vorschau · MerQonn 3D-Karussell und Artikeltext <span id="s4PreviewStatus" role="status"></span></div>
+          <iframe id="s4Preview" sandbox="allow-popups allow-popups-to-escape-sandbox" title="eBay-Angebotsvorschau" style="background:white;width:100%;height:570px;border:0;border-radius:10px;"></iframe>
         </div>
       </div>
 
@@ -708,15 +764,23 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
               <button class="btn btn-green" onclick="s5ExportEbayCsv()">📄 eBay-CSV (inkl. GPSR) exportieren</button>
             </div>
           </div>
+          <div class="row" style="margin-top:14px">
+            <input id="s5Search" type="text" aria-label="Artikel suchen" autocomplete="off"
+              style="flex:1;min-width:220px" placeholder="Art.-Nr., EAN, Marke, Titel oder Bezeichnung" oninput="s5Filter()">
+            <button id="s5Active" class="btn btn-blue" hidden onclick="s5SearchFor('#'+window.currentArt)"></button>
+            <button class="btn btn-dark" onclick="s5SearchFor('')">Alle anzeigen</button>
+            <span id="s5Count" class="info" role="status"></span>
+          </div>
           <div id="s5Status" class="status"></div>
           <table class="s2-table">
             <thead>
               <tr>
-                <th><input type="checkbox" id="s5CheckAll" onchange="s5ToggleAll(this.checked)"></th>
+                <th><input type="checkbox" id="s5CheckAll" title="Alle sichtbaren Artikel auswählen" onchange="s5ToggleAll(this.checked)"></th>
                 <th>Art.-Nr.</th>
                 <th>Bezeichnung / Titel</th>
                 <th>Marke &amp; GPSR</th>
                 <th>EAN</th>
+                <th title="Anzahl verkaufbarer Packungen oder Einzelartikel">eBay-Menge</th>
                 <th>Fotos</th>
                 <th>Text</th>
                 <th>1&amp;1</th>
@@ -892,7 +956,87 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     }
   };
 
+  let previewTimer, previewVersion = 0;
+  window.s4RenderPreview = function() {
+    clearTimeout(previewTimer);
+    const version = ++previewVersion;
+    const art = window.currentArt;
+    const status = document.getElementById('s4PreviewStatus');
+    const frame = document.getElementById('s4Preview');
+    previewTimer = setTimeout(async () => {
+      try {
+        const response = await fetch('/api/studio/ebay-preview', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({artikel_nr:art,html:document.getElementById('s4Html').value})
+        });
+        const data = await response.json();
+        if (version !== previewVersion || art !== window.currentArt) return;
+        if (!response.ok) throw Error();
+        frame.srcdoc = '<!doctype html><meta charset="utf-8">' + data.html;
+        status.textContent = '';
+      } catch {
+        if (version !== previewVersion || art !== window.currentArt) return;
+        frame.srcdoc = '';
+        status.textContent = 'Vorschau nicht verfügbar. Vorlage und Karussell prüfen.';
+      }
+    }, 250);
+  };
+
+  window.s4Catalog = async function() {
+    const art = window.currentArt;
+    const panel = document.getElementById('s4CatalogPanel');
+    panel.hidden = false;
+    panel.textContent = 'Katalog wird lokal geprüft …';
+    try {
+      const response = await fetch('/api/article/catalog/' + encodeURIComponent(art));
+      const d = await response.json();
+      if (art !== window.currentArt) return;
+      if (!response.ok) { panel.textContent = d.error; return; }
+      const fields = ['s4Title','s4Mpn','s4Marke','s4Specs','s4Html','s4CalcQty'];
+      const read = () => fields.map(id => document.getElementById(id).value);
+      const old = read();
+      const names = new Set([...Object.keys(d.specs),'MPN','Hersteller','Länge'].map(s=>s.toLowerCase()));
+      const other = old[3].split(';').map(s=>s.trim()).filter(s=>s && !names.has(s.split('=')[0].trim().toLowerCase()));
+      const specs = [...Object.entries(d.specs).map(([k,v])=>k+'='+v), ...other].join('; ');
+      const source = '/api/pica/catalog.pdf#page=';
+      panel.innerHTML = '<strong>Pica 2026/27 · Vorschlag für #'+escHtml(art)+'</strong> · '+
+        '<a style="color:#65caff" target="_blank" rel="noopener" href="'+source+d.page+'">Tabelle S. '+d.page+'</a> · '+
+        '<a style="color:#65caff" target="_blank" rel="noopener" href="'+source+d.source+'">Beschreibung S. '+d.source+'</a>'+
+        '<p>Einzel-EAN '+escHtml(d.single)+' · '+d.amount+' Stück · Packungs-EAN '+escHtml(d.pack)+'</p>'+
+        d.warnings.map(w=>'<div style="color:#ffd08a">'+escHtml(w)+'</div>').join('')+
+        '<p>Aktueller Titel · '+escHtml(old[0])+'</p><strong>'+escHtml(d.title)+'</strong>'+
+        '<p>'+escHtml(d.description)+'</p><p>'+escHtml(specs)+'</p>'+
+        '<details style="margin:12px 0"><summary style="cursor:pointer">Vollständige eBay-Vorschau vorab ansehen</summary>'+
+        '<iframe title="MerQonn-Textvorschlag" sandbox style="width:100%;height:420px;border:none;background:white"></iframe></details>';
+      panel.querySelector('iframe').srcdoc = d.preview;
+      if (Number(old[5]) !== d.amount) {
+        panel.append('Stückzahl im Formular weicht ab. Bitte vor der Übernahme prüfen.');
+        return;
+      }
+      const apply = document.createElement('button');
+      apply.className = 'btn btn-blue';
+      apply.textContent = 'Titel, Marke, Herstellernummer, Merkmale und Text ins Formular übernehmen';
+      apply.onclick = () => {
+        if (window.currentArt !== art || JSON.stringify(old)!==JSON.stringify(read())) {
+          panel.textContent = 'Eingaben geändert. Bitte erneut prüfen.';
+          return;
+        }
+        [d.title,d.specs.Herstellernummer,d.specs.Marke,specs,d.html].forEach((v,i)=>{
+          document.getElementById(fields[i]).value=v;
+        });
+        document.getElementById('s4TitleLen').textContent=d.title.length;
+        s4RenderPreview();
+        apply.remove();
+        document.getElementById('s4Status').textContent='Katalogvorschlag übernommen · noch nicht gespeichert.';
+      };
+      panel.append(apply);
+    } catch {
+      if (art===window.currentArt) panel.textContent='Katalogprüfung fehlgeschlagen.';
+    }
+  };
+
   window.s4LoadMeta = async function() {
+    document.getElementById('s4CatalogPanel').hidden = true;
     const art = window.currentArt;
     if (!art) {
       document.getElementById('s4Status').textContent = 'Bitte zuerst in Schritt 1 einen Artikel auswählen.';
@@ -900,7 +1044,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     }
     document.getElementById('s4ArtBadge').textContent = '#' + art;
     const d = await (await fetch('/api/article/meta/' + encodeURIComponent(art))).json();
-    if (!d.success) return;
+    if (!d.success || window.currentArt !== art) return;
     const m = d.meta || {};
     const fl = d.flour || {};
     gpsrProfilesCache = d.gpsr_profiles || {};
@@ -920,7 +1064,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     document.getElementById('s4Cat').value = m.ebay_kategorie || '';
     document.getElementById('s4Specs').value = m.ebay_merkmale || '';
     document.getElementById('s4Html').value = m.html || '';
-    document.getElementById('s4Preview').innerHTML = m.html || '';
+    s4RenderPreview();
     document.getElementById('s4Notes').value = m.extra_notes || '';
     document.getElementById('s4Price').value = m.vk_brutto || fl.vk_brutto || '';
     document.getElementById('s4CalcEk').value = m.ek_netto || fl.ek_netto || '';
@@ -959,7 +1103,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         document.getElementById('s4Cat').value = d.ebay_kategorie || '';
         document.getElementById('s4Specs').value = d.ebay_merkmale || '';
         document.getElementById('s4Html').value = d.html || '';
-        document.getElementById('s4Preview').innerHTML = d.html || '';
+        s4RenderPreview();
         document.getElementById('s4Status').textContent = '✓ KI-Vorschlag bereit – prüfe Text, Marke & GPSR und klicke auf Speichern.';
       } else {
         document.getElementById('s4Status').textContent = '⚠️ ' + (d.error || 'Fehler bei KI-Text');
@@ -1003,21 +1147,30 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
 
   let s5CurrentFlourArt = null;
   window.s5LoadBatch = async function() {
+    const active = document.getElementById('s5Active');
+    active.style.display = window.currentArt ? 'inline-flex' : 'none';
+    active.hidden = !window.currentArt;
+    active.textContent = 'Nur #' + window.currentArt;
     const d = await (await fetch('/api/batch/articles')).json();
     const tb = document.getElementById('s5Body');
     tb.innerHTML = '';
     if (!d.articles || !d.articles.length) {
-      tb.innerHTML = '<tr><td colspan="10" style="color:#a1a1a6;">Noch keine Artikel in shared/articles/ vorhanden.</td></tr>';
+      s5Filter();
+      tb.innerHTML = '<tr><td colspan="11" style="color:#a1a1a6;">Noch keine Artikel in shared/articles/ vorhanden.</td></tr>';
       return;
     }
     d.articles.forEach(a => {
       const tr = document.createElement('tr');
+      tr.dataset.search = [a.artikel_nr, a.angebot_ean, a.marke, a.titel, a.bezeichnung].join(' ').toLowerCase();
       tr.innerHTML = `
-        <td><input type="checkbox" class="s5-chk" value="${escHtml(a.artikel_nr)}"></td>
+        <td><input type="checkbox" class="s5-chk" onchange="s5CountSelection()" value="${escHtml(a.artikel_nr)}"></td>
         <td><strong>${escHtml(a.artikel_nr)}</strong></td>
         <td>${escHtml((a.titel || a.bezeichnung || '-').slice(0, 55))}</td>
         <td>${escHtml(a.marke || '—')} <span class="s2-tag ${a.gpsr_ok ? 's2-ok' : 's2-wait'}">${a.gpsr_ok ? '✓ GPSR' : 'GPSR?'}</span></td>
-        <td style="font-family:monospace;">${escHtml(a.basis_ean || '-')}</td>
+        <td style="font-family:monospace;">${escHtml(a.angebot_ean || '-')}</td>
+        <td><input type="number" min="1" step="1" placeholder="offen" style="width:72px"
+          aria-label="eBay-Menge für ${escHtml(a.artikel_nr)}" value="${a.ebay_quantity ?? ''}"
+          oninput="this.dataset.state='dirty'" onchange="s5SaveQuantity(this)"></td>
         <td><span class="s2-tag ${a.has_main ? 's2-ok' : 's2-wait'}">${a.photo_count} Foto(s)</span></td>
         <td><span class="s2-tag ${a.has_text ? 's2-ok' : 's2-wait'}">${a.has_text ? '✓ Text' : 'offen'}</span></td>
         <td><span class="s2-tag ${a.uploaded_1und1_at ? 's2-ok' : 's2-wait'}">${escHtml(a.uploaded_1und1_at || 'offen')}</span></td>
@@ -1029,14 +1182,50 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
       `;
       tb.appendChild(tr);
     });
+    s5Filter();
+  };
+
+  window.s5SearchFor = function(value) {
+    const input = document.getElementById('s5Search');
+    input.value = value;
+    s5Filter();
+    input.focus();
+    input.select();
+  };
+
+  window.s5Filter = function() {
+    const query = document.getElementById('s5Search').value.trim().toLowerCase();
+    const terms = query.split(/\s+/);
+    document.querySelectorAll('#s5Body .s5-chk').forEach(c => {
+      const row = c.closest('tr');
+      row.hidden = query.startsWith('#') ? c.value.toLowerCase() !== query.slice(1)
+        : !terms.every(term => row.dataset.search.includes(term));
+      if (row.hidden) c.checked = false;
+    });
+    s5CountSelection();
+  };
+
+  const visibleChecks = () => Array.from(document.querySelectorAll('#s5Body tr:not([hidden]) .s5-chk'));
+
+  window.s5CountSelection = function() {
+    const shown = visibleChecks().length;
+    const selected = s5Selected().length;
+    const all = document.getElementById('s5CheckAll');
+    all.disabled = !shown;
+    all.checked = shown > 0 && selected === shown;
+    all.indeterminate = selected > 0 && selected < shown;
+    document.getElementById('s5Count').textContent = shown
+      ? `${shown} von ${document.querySelectorAll('#s5Body .s5-chk').length} · ${selected} ausgewählt`
+      : 'Keine Treffer';
   };
 
   window.s5ToggleAll = function(checked) {
-    document.querySelectorAll('.s5-chk').forEach(c => c.checked = checked);
+    visibleChecks().forEach(c => c.checked = checked);
+    s5CountSelection();
   };
 
   function s5Selected() {
-    return Array.from(document.querySelectorAll('.s5-chk:checked')).map(c => c.value);
+    return visibleChecks().filter(c => c.checked).map(c => c.value);
   }
 
   window.s5OpenText = function(artNr) {
@@ -1060,7 +1249,36 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     s5LoadBatch();
   };
 
+  window.s5SaveQuantity = async function(input) {
+    const status = document.getElementById('s5Status');
+    const artikel_nr = input.closest('tr').querySelector('.s5-chk').value;
+    const quantity = input.valueAsNumber;
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      status.textContent = 'Bitte eine ganze eBay-Menge ab 1 eingeben.';
+      return;
+    }
+    input.disabled = true;
+    input.dataset.state = 'saving';
+    status.textContent = 'Speichere eBay-Menge…';
+    try {
+      const r = await fetch('/api/batch/quantity', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({artikel_nr, quantity})
+      });
+      if (!(await r.json()).success) throw new Error();
+      delete input.dataset.state;
+      status.textContent = '#' + artikel_nr + ' · eBay-Menge ' + quantity + ' gespeichert.';
+    } catch {
+      input.dataset.state = 'dirty';
+      status.textContent = 'Menge nicht gespeichert. Bitte erneut eingeben.';
+    } finally { input.disabled = false; }
+  };
+
   window.s5ExportEbayCsv = async function() {
+    if (document.querySelector('#s5Body input[data-state]')) {
+      alert('Bitte erst die eBay-Menge vollständig speichern.');
+      return;
+    }
     const sel = s5Selected();
     if (!sel.length) { alert('Bitte mindestens einen Artikel anhaken.'); return; }
     document.getElementById('s5Status').textContent = 'Erstelle eBay-CSV (inkl. Marke & GPSR)…';
@@ -1069,7 +1287,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ artikel_nrs: sel }),
     });
-    if (!r.ok) { alert('Fehler beim CSV-Export.'); return; }
+    if (!r.ok) { document.getElementById('s5Status').textContent = (await r.json()).error || 'Fehler beim CSV-Export.'; return; }
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

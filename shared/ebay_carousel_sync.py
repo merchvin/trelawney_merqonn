@@ -3,7 +3,7 @@ import urllib.error, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
 
-BASE_DIR = Path.home() / "trelawney"
+BASE_DIR = Path(__file__).resolve().parents[1]
 SHARED_DIR = BASE_DIR / "shared"
 CONFIG_DIR = SHARED_DIR / "config"
 ARTICLES_DIR = SHARED_DIR / "articles"
@@ -243,6 +243,37 @@ def build_synced_carousel_cfg(current_cfg, active_listings, include_legacy=True)
     out["items"] = new_items
     out["synced_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     return out
+
+
+def refresh_local_pool(active_listings):
+    """Update only the local preview/export pool, never published descriptions."""
+    import os
+    from tempfile import NamedTemporaryFile
+
+    current = json.loads(CAROUSEL_CFG_PATH.read_text(encoding="utf-8"))
+    updated = build_synced_carousel_cfg(current, active_listings)
+    with NamedTemporaryFile("w", dir=CONFIG_DIR, encoding="utf-8", delete=False) as tmp:
+        json.dump(updated, tmp, ensure_ascii=False, indent=2)
+        tmp.write("\n")
+    os.replace(tmp.name, CAROUSEL_CFG_PATH)
+
+
+def render_description(body_html, current_sku=""):
+    """Build the eBay template once while keeping the editable body independent."""
+    cfg = json.loads(CAROUSEL_CFG_PATH.read_text(encoding="utf-8"))
+    template = TEMPLATE_PATH.read_text(encoding="utf-8")
+    block = render_carousel_block(cfg, current_sku=current_sku)
+    if not block:
+        block = render_carousel_block(dict(cfg, mode="fill_shop"), current_sku=current_sku)
+    body = (body_html or "").strip()
+    if _find_div_span(body, "mq-wrap"):
+        span = _find_div_span(body, "mq-desc")
+        if span:
+            content = body[span[0]:span[1]]
+            body = content[content.index(">")+1:content.lower().rindex("</div>")].strip()
+            body = re.sub(r"^<!-- Hier fügt der Trelawney Hub .*?-->\s*", "", body)
+    return _minify_html(template.replace("{{KARUSSELL_BLOCK}}", block)
+                        .replace("{{ONLINE_BESCHREIBUNG}}", body))
 
 
 def _select_carousel_items(all_items, current_item_id="", current_sku="", max_slots=12):

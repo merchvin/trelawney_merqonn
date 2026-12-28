@@ -1,5 +1,5 @@
 # Trelawney / MerQonn – Masterplan
-Stand: 20.12.2026
+Stand: 28.12.2026
 
 > **Arbeitsregel:** Maximal **1 aktives Motor-Projekt** (Ebene 1) + **1 aktives Nebenprojekt** (Ebene 2/3). Alles andere bleibt sauber geparkt.
 
@@ -9,7 +9,8 @@ Stand: 20.12.2026
 | **Trelawney Hub** | `hub/` | Aktiv (Port 8000) | Zentrale App-Steuerung |
 | **Lieferanten- & Artikel-Importer** | `apps/importer/` | Aktiv (Port 5001) | Import-Regeln härten, Interbosch Restbilder & SQLite-Diff |
 | **MerQonn Fotostudio** | `apps/fotostudio/` | Aktiv (Port 5000) | Feintest Schritt 4 & 5 (`#10833`), eBay-CSV & 1&1-Upload |
-| **eBay-Ausbau** | `projekte/01_handel/ebay_ausbau/` | **Nächster Fokus** | Angebote mit Fotostudio/Interbosch strukturiert ausbauen |
+| **[eBay-Ausbau](projekte/01_handel/ebay_ausbau/STATUS.md)** | `apps/ebay_planer/` | Aktiv | Erste größere Charge mit geprüften Beständen veröffentlichen |
+| **[Marketing und Social Media](projekte/01_handel/ebay_ausbau/MARKETING.md)** | `projekte/01_handel/ebay_ausbau/` | Geplant | Instagram und Facebook für rentable Angebote testen |
 | **Verkaufskonzept Weiterverkaufspreis** | `projekte/01_handel/weiterverkaufspreis/` | Geplant (kurzfristig) | Geschäftslogik & flour-Feld `Individualfeld: Weiterverkaufspreis` |
 
 ## Ebene 2 – Eigene Plattform (mittelfristig, nutzt Ebene 1)

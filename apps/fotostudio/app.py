@@ -1,4 +1,5 @@
 import base64
+from functools import lru_cache
 import csv
 import io
 import json
@@ -21,6 +22,7 @@ from werkzeug.serving import make_server
 
 import gemini_studio
 import uploader
+import supplier_media as media
 
 app = Flask(__name__)
 
@@ -787,7 +789,7 @@ WIZARD_HTML = r"""<!DOCTYPE html>
     <div class="stepper">
       <button class="step-pill active" id="pill-1" onclick="goStep(1)">1. Artikel &amp; Prüfung</button>
       <button class="step-pill" id="pill-2" onclick="goStep(2)">2. Hauptfoto (01)</button>
-      <button class="step-pill" id="pill-3" onclick="goStep(3)">3. Zusatzfotos &amp; KI</button>
+      <button class="step-pill" id="pill-3" onclick="goStep(3)">3. Galerie, Zusatzfotos &amp; KI</button>
       <button type="button" class="step-pill" id="pill-4" onclick="goStep(4)">4. Textbesprechung</button>
       <button type="button" class="step-pill" id="pill-5" onclick="goStep(5)">5. Übersicht &amp; Export</button>
       <button type="button" class="btn btn-dark" style="padding:6px 12px; font-size:13px; margin-left:auto;" onclick="openAiSettings()">⚙️ KI-Einstellungen</button>
@@ -954,6 +956,7 @@ WIZARD_HTML = r"""<!DOCTYPE html>
 
   <!-- SCHRITT 3: ZUSATZFOTOS & KI-ABFRAGE -->
   <div id="step-3" class="step-section">
+    <div class="card" id="supplierGallery" hidden style="margin-bottom:14px"></div>
     <div class="grid">
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:10px;">
@@ -1034,7 +1037,7 @@ MerQonn AI-Support</textarea>
           <input type="text" id="sceneHint" placeholder="Szenen-Wunsch (optional)" style="width:100%; margin-bottom:10px;">
           <div class="row">
             <button class="btn btn-blue" id="aiGenBtn" onclick="generateAiForExtra()">✨ Ja, mit KI bearbeiten</button>
-            <button class="btn btn-green" onclick="saveExtraNow(false)">💾 Nein, direkt speichern</button>
+            <button class="btn btn-green" id="directSave" onclick="saveExtraNow(false)">💾 Nein, direkt speichern</button>
             <button class="btn btn-red" onclick="discardExtra()">🗑️ Verwerfen</button>
           </div>
         </div>
@@ -1185,6 +1188,7 @@ async function checkArticle() {
   if (!q) return;
   const res = await fetch('/api/article/check?q=' + encodeURIComponent(q));
   const d = await res.json();
+  if (currentArt !== d.artikel_nr) discardExtra();
   currentArt = d.artikel_nr;
   window.currentArt = currentArt;
   document.getElementById('activeArticleBar').innerHTML =
@@ -1205,6 +1209,9 @@ async function checkArticle() {
     box.innerHTML =
       '<div class="status" style="margin-top:12px;">✓ Neuer Artikel #' + esc(d.artikel_nr) + ' – noch keine Fotos vorhanden.</div>' +
       '<div class="row" style="margin-top:10px;"><button class="btn btn-green" onclick="goStep(2)">➡️ Weiter zu Schritt 2: Hauptfoto aufnehmen</button></div>';
+  }
+  if (d.manufacturer_count) {
+    box.insertAdjacentHTML('beforeend', '<button class="btn btn-blue" style="margin-top:12px" onclick="goStep(3)">Pica-Herstellerbilder auswählen (' + d.manufacturer_count + ')</button>');
   }
 }
 
@@ -1724,6 +1731,7 @@ async function uploadExtraFile(input) {
 
 function showExtraCandidate(d) {
   if (!d.success) { document.getElementById('extraStatus').textContent = ''; alert(d.error); return; }
+  document.getElementById('directSave').style.display = d.manufacturer ? 'none' : '';
   pendingExtraId = d.shot_id;
   pendingAiId = null;
   document.getElementById('extraEmpty').style.display = 'none';
@@ -1737,6 +1745,7 @@ function showExtraCandidate(d) {
 
 async function generateAiForExtra() {
   if (!pendingExtraId || !currentArt) return;
+  const article = currentArt, sourceId = pendingExtraId;
   const btn = document.getElementById('aiGenBtn');
   btn.disabled = true;
   document.getElementById('extraStatus').textContent = 'Gemini erstellt Szenenfoto...';
@@ -1751,6 +1760,7 @@ async function generateAiForExtra() {
       }),
     });
     const d = await r.json();
+    if (currentArt !== article || sourceId !== pendingExtraId) return;
     if (d.success) {
       pendingAiId = d.shot_id;
       document.getElementById('extraPreview').src = 'data:image/jpeg;base64,' + d.image_b64;
@@ -1797,6 +1807,8 @@ function discardExtra() {
 async function refreshGallery() {
   if (!currentArt) return;
   const d = await (await fetch('/api/article/check?q=' + encodeURIComponent(currentArt))).json();
+  if (d.artikel_nr !== currentArt) return;
+  loadSupplierGallery(currentArt);
   const box = document.getElementById('galleryThumbs');
   box.innerHTML = d.images.length
     ? d.images.map(f => '<div class="thumb"><img src="/article_img/' + esc(currentArt) + '/' + esc(f) + '?t=' + Date.now() + '"><div class="thumb-foot"><span>' + esc(f) + '</span><button type="button" class="thumb-del" title="Bild löschen" onclick="deleteArticleImg(\'' + esc(f) + '\')">✕</button></div></div>').join('')
@@ -1821,6 +1833,7 @@ async function deleteArticleImg(filename) {
 
 async function uploadArticleToSftp() {
   if (!currentArt) return;
+  if (galleryDirty) return alert('Bitte zuerst die Bildfolge speichern.');
   document.getElementById('sftpStatus').textContent = 'Lade auf 1&1 hoch...';
   const r = await fetch('/api/sftp/upload', {
     method: 'POST',
@@ -2065,6 +2078,7 @@ if (document.readyState === 'loading') {
 }
 </script>
 <link rel="stylesheet" href="/stage2.css">
+<script src="/static/supplier_media.js"></script>
 <script src="/stage2.js"></script>
 </body>
 </html>
@@ -2249,12 +2263,68 @@ def api_queue_remove():
     return jsonify({"success": True, "remaining": len(q["items"])})
 
 
+PICA_DIR = SHARED_DIR / "catalogs" / "pica"
+
+
+@lru_cache(maxsize=128)
+def _catalog_lookup(nr, csv_path, csv_version, manifest_path, manifest_version):
+    return media.catalog(manifest_path.parent, nr, lookup_flour_by_query(nr))
+
+
+def manufacturer_images(nr):
+    manifest = PICA_DIR / "manifest.json"
+    if not manifest.is_file() or not FLOUR_CSV.is_file():
+        return {}
+    return _catalog_lookup(nr, FLOUR_CSV, FLOUR_CSV.stat().st_mtime_ns,
+                           manifest, manifest.stat().st_mtime_ns)
+
+
+@app.get("/api/manufacturer/<nr>/<filename>")
+def manufacturer_image(nr, filename):
+    if not sanitize_id(nr) == nr or filename not in manufacturer_images(nr):
+        abort(404)
+    if request.args.get("preview"):
+        return Response(media.converted(PICA_DIR / filename, 340, "JPEG"), mimetype="image/jpeg")
+    return send_from_directory(PICA_DIR, filename)
+
+
+@app.post("/api/manufacturer/<nr>/<filename>/scene")
+def manufacturer_scene(nr, filename):
+    if sanitize_id(nr) != nr or filename not in manufacturer_images(nr):
+        abort(404)
+    jpg = media.converted(PICA_DIR / filename, 1600, "JPEG")
+    return jsonify(success=True, manufacturer=True, shot_id=store_pending(jpg),
+                   image_b64=base64.b64encode(jpg).decode("ascii"))
+
+
+@app.route("/api/gallery/<nr>", methods=["GET", "POST"])
+def article_gallery(nr):
+    if not nr or sanitize_id(nr) != nr:
+        abort(404)
+    folder = ARTICLES_DIR / nr
+    allowed = manufacturer_images(nr)
+    with media.gallery_lock:
+        existing = media.snapshot(folder, list_article_images(nr))
+        if request.method == "POST":
+            b = request.get_json(silent=True) or {}
+            if existing != b.get("snapshot"):
+                return jsonify(error="Die Galerie wurde geändert. Bitte Artikel neu laden."), 409
+            try:
+                media.save(folder, PICA_DIR, allowed, existing, b.get("order"))
+            except (ValueError, OSError) as exc:
+                return jsonify(error=str(exc)), 400
+            existing = media.snapshot(folder, list_article_images(nr))
+        sources = media.metadata(folder).get("supplier_media", {})
+        return jsonify(snapshot=existing, images=list(allowed.values()),
+                       sources={name:sources.get(digest) for name,digest in existing.items()})
+
+
 @app.route("/api/article/check")
 def api_article_check():
     raw = request.args.get("q", "").strip()
     flour = lookup_flour_by_query(raw)
     art_nr = sanitize_id(flour["artikel_nr"] if flour else raw)
-    return jsonify({"artikel_nr": art_nr, "flour": flour, "images": list_article_images(art_nr)})
+    return jsonify({"artikel_nr": art_nr, "flour": flour, "images": list_article_images(art_nr), "manufacturer_count": len(media.catalog(PICA_DIR, art_nr, flour))})
 
 
 @app.route("/api/cam/zoom", methods=["POST"])
@@ -2394,6 +2464,11 @@ def api_load_clean_main():
     b = request.get_json(silent=True) or {}
     art_nr = sanitize_id(b.get("artikel_nr"))
     clean_path = CLEAN_MAIN_DIR / f"{art_nr}.jpg"
+    if art_nr and clean_path.exists():
+        folder = ARTICLES_DIR / art_nr
+        main = folder / "01.webp"
+        if main.is_file() and media.snapshot(folder, ["01.webp"])["01.webp"] in media.metadata(folder).get("supplier_media", {}):
+            return jsonify(success=False, error="Das Hauptbild stammt aus der Herstellergalerie. Bitte dort das Original auswählen.")
     if not art_nr or not clean_path.exists():
         return jsonify({"success": False, "error": "Für diesen Artikel ist noch kein unbeschrifteter Freisteller gespeichert (erst ab dem nächsten Speichern verfügbar)."})
     try:
@@ -2564,8 +2639,10 @@ def api_save_shot():
         if add_badge:
             if not item.get("badge_handled"):
                 pil_img = add_ai_badge(pil_img)
-        fname, fpath = next_webp_filename(art_nr, force_main=force_main)
-        save_webp_with_copyright(pil_img, fpath, art_nr, is_ai=add_badge)
+        with media.gallery_lock:
+            fname, fpath = next_webp_filename(art_nr, force_main=force_main)
+            save_webp_with_copyright(pil_img, fpath, art_nr, is_ai=add_badge)
+            _touch_meta(art_nr, {"uploaded_1und1_at": ""})
         if force_main and item.get("clean_bytes"):
             (CLEAN_MAIN_DIR / f"{art_nr}.jpg").write_bytes(item["clean_bytes"])
         return jsonify({"success": True, "filename": fname, "saved_path": f"{art_nr}/{fname}"})
@@ -2598,8 +2675,9 @@ def api_article_delete_img():
     target = ARTICLES_DIR / art_nr / filename
     if not target.is_file():
         return jsonify({"success": False, "error": "Datei nicht gefunden."}), 404
-    target.unlink()
-    _touch_meta(art_nr, {"uploaded_1und1_at": ""})
+    with media.gallery_lock:
+        target.unlink()
+        _touch_meta(art_nr, {"uploaded_1und1_at": ""})
     return jsonify({"success": True, "images": list_article_images(art_nr)})
 
 
