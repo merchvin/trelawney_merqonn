@@ -138,7 +138,12 @@ def fetch_all_active_listings(access_token, per_page=100):
             if not iid:
                 continue
             view_url = it.findtext("e:ListingDetails/e:ViewItemURL", default="", namespaces=NS).strip() or ("https://www.ebay.de/itm/" + iid)
+            price = it.find("e:SellingStatus/e:CurrentPrice", NS)
             listings.append({
+                "price": price.text if price is not None and price.get("currencyID") == "EUR" else None,
+                "available": it.findtext("e:QuantityAvailable", namespaces=NS),
+                "shipping": it.findtext("e:ShippingDetails/e:ShippingServiceOptions/e:ShippingServiceCost", namespaces=NS),
+                "profile": it.findtext("e:SellerProfiles/e:SellerShippingProfile/e:ShippingProfileName", default="", namespaces=NS),
                 "item_id": iid,
                 "sku": it.findtext("e:SKU", default="", namespaces=NS).strip(),
                 "title": it.findtext("e:Title", default="", namespaces=NS).strip(),

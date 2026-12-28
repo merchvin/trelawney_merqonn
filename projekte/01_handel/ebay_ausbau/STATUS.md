@@ -30,3 +30,44 @@ Zuerst die 21 Einzelartikel von Lieferant 70021 mit EK, EAN und erkanntem Bildli
 - Pro Modell wirtschaftliche Stückzahlen für Warensendung simulieren. Bestände aller Packungsgrößen gemeinsam führen und Nachbestellbarkeit getrennt betrachten.
 - Gemischte Bundles mit kompatiblen Ergänzungen, etwa Stift und passenden Ersatzminen, über Stücklisten kalkulieren. Versand, Bestand je Komponente und Marge prüfen.
 - Änderungen an laufenden Angeboten erst nach gesonderter Freigabe.
+
+## Bestandsabgleich vom 28.12.2026
+
+Nach der Umfirmierung fehlt die frühere Verkaufshistorie. Wenige erfasste Verkäufe deshalb nicht als Nachfragesignal verwenden. Lesender Abruf ergab 302 Angebote, davon 277 Brief, 20 Warensendung, 4 Hermes und 1 DHL-Päckchen. Vier SKU-Treffer, 177 unverbindliche Titelvorschläge und 121 offene Zuordnungen. 10723 vor Neuerstellung zurückstellen, mögliches bestehendes Angebot 880209035682 mit 15 verfügbaren Einheiten prüfen. Neue Versandkalkulation nur mit Warensendung, DHL-Kleinpaket und Hermes (Paketshop im Laden). In Reiter 3 sind die ersten beiden Tarife als effektive Nettokosten einzutragen. Keine automatische Versandfreigabe nach Maßen oder Gewicht.
+
+## Verpackungsdatenbank
+
+Beschlossen am 28.12.2026. Zuerst die sechs Pica-Zehnerpackungen 10714, 10716, 10718, 10720, 10722 und 10695 auf eBay prüfen und geeignete Angebote gemeinsam vorbereiten. 10723 wegen des bestehenden 100er-Angebots zurückstellen. Danach die Verpackungsdatenbank im Online-Planer umsetzen. Eine flächendeckende Gewichtspflege in flour ist nicht erforderlich.
+
+- Wiederverwendbare Verpackungsprofile für Luftpolstertaschen, Versandkartons und gebrauchte Kartons mit Bezeichnung, Leergewicht, Außenmaßen und tatsächlichen Materialkosten pflegen. Beispielwerte nicht als Ist-Kosten übernehmen.
+- Je Verkaufseinheit wahlweise das fertig verpackte Bundle wiegen und vermessen oder die Gewichte aller Bestandteile mit ihren Stückzahlen multiplizieren und Verpackung sowie Füllmaterial einmal addieren. Direktmessungen haben Vorrang. Messwerte und Schätzungen getrennt kennzeichnen.
+- Bei Änderung von Menge, Zusammensetzung oder Verpackung die Eignung neu prüfen. Fehlende Daten offen lassen. Für Warensendung, DHL-Kleinpaket und Hermes die zulässigen Maße und Gewichte prüfen und die günstigste passende Option samt Mindestpreis anzeigen.
+- Materialkosten einmal je Sendung neben Porto, optionaler Arbeitszeit, Einkauf und Gebühren in Mindestpreis und Deckungsbeitrag einrechnen. Die wirtschaftliche Stückzahl je Versandart ermitteln und die tatsächliche Passform vor Freigabe bestätigen.
+- Testfall mit dem rot-weißen VISOR-Set und einem Doppelset durchspielen. Keine automatischen Änderungen an Live-Angeboten.
+
+## Pica-Charge · eBay-Prüfung 28.12.2026
+
+Unter 302 aktiven Angeboten kein eindeutiges eigenes Duplikat der sechs Zehnerpacks anhand von SKU und Titel gefunden. Vor Mengenfreigabe Bestände mit kleineren Packungen abgleichen. eBay.de-Festpreissuche für PLZ 83512 nach Modellnummer und Packungsgröße, bis 50 Treffer pro Anfrage. Keine automatischen Preisänderungen.
+
+| flour | Mindestpreis mit Hermes und 2 € Arbeit | Ergebnis |
+| --- | ---: | --- |
+| 10714 | 122,66 € | Kein eindeutiger Zehnerpack. Treffer mit zehn Ersatzminen aussortiert. |
+| 10716, 10718, 10720, 10722 | 76,89 € | Keine eindeutigen Zehnerpacks gefunden. |
+| 10695 | 27,34 € | 123493356205 zu 21,32 € inkl. Porto. 254247331265 zu 22,29 € inkl. Porto als weiterer Kandidat. Versandalternative prüfen. |
+
+Kalkulation mit 6 € Hermes brutto, 15 % Ziel-DB, mindestens 4 € DB, ohne Verpackungsmaterial. Frühere Preisentwürfe berücksichtigen keine Arbeitszeit.
+
+### Nachtrag · Einzelangebote auf zehn Stück hochgerechnet
+
+28.12.2026, eBay Browse API, Ziel-PLZ 83512. Einzel-EAN mit flour abgeglichen, Neuware, mindestens zehn verfügbar, Versand für zehn Stück abgefragt. Keine Warenkorbprüfung. Momentaufnahme ohne automatische Preisänderung.
+
+| flour | eBay-ID | 10 Stück + Versand | Gesamt |
+|---|---|---|---|
+| 10714 | 163579714005 | 94,90 + 2,90 | 97,80 € |
+| 10716 | 314097698602 | 63,70 + 7,19 | 70,89 € |
+| 10718 | 125449214495 | 63,70 + 7,19 | 70,89 € |
+| 10720 | 125449214489 | 63,70 + 7,19 | 70,89 € |
+| 10722 | 125449214491 | 63,70 + 7,19 | 70,89 € |
+| 10695 | 407262492885 | 14,80 + 6,71 | 21,51 € |
+
+Bei 10695 bleibt der direkte Zehnerpack für 21,32 € günstiger. Für BIG Ink kleinere Versandarten prüfen. Die fünf ursprünglichen Startpreisvorschläge liegen oberhalb der Einzelpreisvergleiche.

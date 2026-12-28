@@ -10,6 +10,7 @@ Stand: 28.12.2026
 | **Lieferanten- & Artikel-Importer** | `apps/importer/` | Aktiv (Port 5001) | Import-Regeln härten, Interbosch Restbilder & SQLite-Diff |
 | **MerQonn Fotostudio** | `apps/fotostudio/` | Aktiv (Port 5000) | Feintest Schritt 4 & 5 (`#10833`), eBay-CSV & 1&1-Upload |
 | **[eBay-Ausbau](projekte/01_handel/ebay_ausbau/STATUS.md)** | `apps/ebay_planer/` | Aktiv | Erste größere Charge mit geprüften Beständen veröffentlichen |
+| **[Verpackungsdatenbank](projekte/01_handel/ebay_ausbau/STATUS.md#verpackungsdatenbank)** | `apps/ebay_planer/` | Geplant nach der Pica-Charge | Versandgewicht, Außenmaße und Materialkosten je Verkaufseinheit erfassen |
 | **[Marketing und Social Media](projekte/01_handel/ebay_ausbau/MARKETING.md)** | `projekte/01_handel/ebay_ausbau/` | Geplant | Instagram und Facebook für rentable Angebote testen |
 | **Verkaufskonzept Weiterverkaufspreis** | `projekte/01_handel/weiterverkaufspreis/` | Geplant (kurzfristig) | Geschäftslogik & flour-Feld `Individualfeld: Weiterverkaufspreis` |
 

@@ -38,6 +38,21 @@ class GalleryTest(unittest.TestCase):
     def save(self, order):
         return self.client.post(self.url, json=dict(snapshot=self.snapshot,order=order))
 
+    def test_own_set_photo_keeps_details(self):
+        for name, color in [('02.webp', 'green'), ('03.webp', 'yellow')]:
+            Image.new('RGB', (32, 32), color).save(self.folder/name)
+        old = [(self.folder/f'{i:02}.webp').read_bytes() for i in range(1, 4)]
+        shot = app.store_pending(old[1])
+        self.addCleanup(app.pending_shots.pop, shot, None)
+        response = self.client.post('/api/save_shot', json=dict(
+            artikel_nr='10724', shot_id=shot, force_main=True, keep_main=True))
+        self.assertTrue(response.json['success'], response.json)
+        self.assertNotEqual((self.folder/'01.webp').read_bytes(), self.original)
+        self.assertEqual(old, [(self.folder/f'{i:02}.webp').read_bytes() for i in range(2, 5)])
+        meta = json.loads((self.folder/'meta.json').read_text())
+        self.assertEqual(meta['uploaded_1und1_at'], '')
+        self.assertEqual(meta['titel'], 'Pica')
+
     def test_import_and_move(self):
         self.assertEqual(self.client.get('/api/article/check?q=10724').json['manufacturer_count'],1)
         result = self.save([self.key,'01.webp'])

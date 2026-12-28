@@ -27,6 +27,12 @@ def catalog(root, article, flour):
             and (root / i['file']).is_file()}
 
 
+def detail_sources(images):
+    # Die BIG Ink Hero-Motive zeigen den einzelnen Marker offen und/oder geschlossen.
+    return [key for key, image in images.items()
+            if re.search(r'Big-Ink_.*_Hero-', image.get('name', ''), re.I)]
+
+
 def converted(path, size, fmt):
     with Image.open(path) as src:
         image = ImageOps.exif_transpose(src)
@@ -75,7 +81,21 @@ def save(folder, root, allowed, existing, order):
             data = converted(root/key, 1600, 'WEBP')
             sources[hashlib.sha256(data).hexdigest()] = key
         output[f'{i:02d}.webp'] = data
-    meta.update(supplier_media=sources, uploaded_1und1_at='',
+    meta['supplier_media'] = sources
+    install(folder, existing, output, meta)
+
+
+def prepend_main(folder, existing, data):
+    if len(existing) >= 99:
+        raise ValueError('Galerie voll. Bitte zuerst Platz schaffen.')
+    output = {'01.webp': data}
+    for i, name in enumerate(sorted(existing), 2):
+        output[f'{i:02d}.webp'] = (folder/name).read_bytes()
+    install(folder, existing, output, metadata(folder))
+
+
+def install(folder, existing, output, meta):
+    meta.update(uploaded_1und1_at='',
                 updated_at=datetime.now().strftime('%d.%m.%Y %H:%M'))
     output['meta.json'] = json.dumps(meta, ensure_ascii=False, indent=2).encode()
     # Erst alle Dateien bereitstellen, dann austauschen. Bei Fehlern zurückrollen.

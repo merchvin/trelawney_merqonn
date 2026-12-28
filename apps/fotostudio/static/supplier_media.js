@@ -14,7 +14,7 @@ async function loadSupplierGallery(article) {
     const data = await response.json();
     if (revision !== galleryRequest || currentArt !== article) return;
     const existing = Object.keys(data.snapshot).sort();
-    if (!data.images.length && existing.length < 2) return;
+    if (!data.images.length && existing.length < 2 && data.bundle_qty < 2) return;
     const catalog = new Map(data.images.map(i => [i.file, i]));
     const original = key => '/api/manufacturer/' + encodeURIComponent(article) + '/' + encodeURIComponent(key);
     const used = Object.values(data.sources);
@@ -110,13 +110,54 @@ async function loadSupplierGallery(article) {
       commit.disabled = !galleryDirty;
       label('p', galleryDirty ? 'Ungespeicherte Änderungen · Das erste Bild wird zum Hauptbild.' :
         order.length ? 'Gespeichert · Das erste Bild ist das Hauptbild.' : 'Wähle zuerst das Hauptbild und anschließend die weiteren Motive.', box).className='info';
+      if (data.details?.includes(data.sources[order[0]] || order[0])) {
+        label('p','Setbild fehlt als Hauptfoto. Das erste Motiv zeigt nur Einzelansichten. Bitte das vollständige Set in Schritt 2 aufnehmen oder ein passendes Setbild an die erste Stelle setzen.',box).style.color='#ffd08a';
+      }
+      if (data.bundle_qty > 1) {
+        const choices = label('div','',box);
+        choices.className = 'row';
+        choices.style.marginBottom = '12px';
+        const start = () => {
+          if (galleryDirty) {
+            alert('Bitte zuerst die Bildfolge speichern oder zurücksetzen.');
+            return false;
+          }
+          if (pendingMainId && !confirm('Die bisherige ungespeicherte Hauptfoto-Vorschau verwerfen?')) return false;
+          if (pendingMainId) discardMainPhoto();
+          document.getElementById('keepMainRow').hidden = !existing.includes('01.webp');
+          document.getElementById('keepMain').checked = true;
+          document.getElementById('badgeText').value = '';
+          document.getElementById('infoText').value = '';
+          document.querySelector('input[name="bgMode"][value="none"]').checked = true;
+          syncBgPills('bgMode');
+          goStep(2);
+          window.scrollTo(0,0);
+          return true;
+        };
+        btn(choices,'📷 Eigenes Setfoto aufnehmen oder Datei wählen',()=>{
+          if (start()) document.getElementById('mainStatus').textContent =
+            'Packung fotografieren oder Datei wählen. Hintergrund bei Bedarf anpassen.';
+        },'blue');
+        const single = data.images.find(img => /Big-Ink_.*_Hero-3_Closed[.]png$/i.test(img.name));
+        if (single && data.bundle_qty === 10) {
+          const preview = btn(choices,'10er-Set automatisch anzeigen',async ()=>{
+            preview.disabled = true;
+            try {
+              const file = await tenMarkerFile(original(single.file));
+              if (revision !== galleryRequest || article !== currentArt || currentStep !== 3 || !start()) return;
+              await uploadMainFile({files:[file]});
+            } catch (e) { alert('Setvorschau fehlgeschlagen. ' + e.message); }
+            finally { preview.disabled = false; }
+          });
+        }
+      }
       const strip = label('div','',box);
       strip.style.cssText = 'display:flex;gap:10px;overflow-x:auto;margin-bottom:12px';
       order.forEach((key,i)=>{
         const controls = tile(strip,key,(i===0?'★ Hauptbild': 'Bild '+(i+1))+' · '+(catalog.has(key)?'Pica':key));
         const move = pos=>{order.splice(i,1);order.splice(pos,0,key);render();};
         if (i) {
-          btn(controls,'Hauptbild',()=>move(0),'blue');
+          btn(controls,'Als Hauptbild festlegen',()=>move(0),'blue');
           btn(controls,'←',()=>move(i-1)).title='Nach links';
         }
         if (i<order.length-1) btn(controls,'→',()=>move(i+1)).title='Nach rechts';
@@ -143,4 +184,26 @@ async function loadSupplierGallery(article) {
   } catch (e) {
     if (revision === galleryRequest) {box.hidden=false;box.textContent=e.message;}
   }
+}
+
+
+// Two columns of five identical closed markers. Never repeat a combined open/closed view.
+async function tenMarkerFile(url) {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1800;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0,0,1800,1800);
+  ctx.imageSmoothingQuality = 'high';
+  const scale = Math.min(800/img.naturalWidth, 285/img.naturalHeight);
+  const w = img.naturalWidth*scale, h = img.naturalHeight*scale;
+  for (let i=0; i<10; i++) {
+    ctx.drawImage(img, 480 + (i%2)*840 - w/2, 300 + Math.floor(i/2)*300 - h/2, w, h);
+  }
+  const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if (!blob) throw Error('Bild konnte nicht erstellt werden.');
+  return new File([blob],'10er-Set.png',{type:blob.type});
 }

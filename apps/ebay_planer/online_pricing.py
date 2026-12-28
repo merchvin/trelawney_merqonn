@@ -14,12 +14,18 @@ def recommend(floor, market, discount):
     return max(floor, float(target.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)))
 
 
+def labor_cost(cfg):
+    if not cfg.get("include_work"):
+        return 0.0
+    return cfg["pack_minutes"] * cfg["hourly_cost"] / 60
+
+
 def _calc_floor_vk(ek_net, qty, cfg):
     """Mindest-Brutto-VK für eBay, der Ziel-DB % UND Mindest-DB € einhält."""
     if ek_net <= 0 or qty < 1:
         return 0.0
     vat = 1.0 + cfg["vat_pct"] / 100.0
-    ship_net = cfg["ebay_ship_gross"] / vat
+    ship_net = cfg["ebay_ship_gross"] / vat + labor_cost(cfg)
     fee_pct = cfg["ebay_fee_pct"] / 100.0
     fee_fix = cfg["ebay_fee_fix"]
     target_pct = cfg["ebay_target_db_pct"] / 100.0
@@ -37,7 +43,7 @@ def _calc_floor_vk(ek_net, qty, cfg):
 
 def _calc_offer_margin(ek_net, qty, vk_gross, konk_unit, cfg):
     vat = 1.0 + cfg["vat_pct"] / 100.0
-    ship_net = cfg["ebay_ship_gross"] / vat
+    ship_net = cfg["ebay_ship_gross"] / vat + labor_cost(cfg)
     fee_pct = cfg["ebay_fee_pct"] / 100.0
     fee_fix = cfg["ebay_fee_fix"]
     floor_vk = _calc_floor_vk(ek_net, qty, cfg)
@@ -63,6 +69,7 @@ def _calc_offer_margin(ek_net, qty, vk_gross, konk_unit, cfg):
             "db": 0.0,
             "db_pct": 0.0,
             "margin_ok": False,
+            "above_market": False,
             "margin_state": "missing",
             "margin_msg": "EK/VK fehlt",
         }
@@ -72,11 +79,11 @@ def _calc_offer_margin(ek_net, qty, vk_gross, konk_unit, cfg):
     db = round(rev_net - qty * ek_net - ship_net - ebay_fee, 2)
     db_pct = round((db / rev_net) * 100.0, 1) if rev_net > 0 else 0.0
     unit_vk = round(vk_gross / qty, 4)
-    cheaper = (konk_unit <= 0) or (unit_vk < konk_unit)
+    above_market = konk_unit > 0 and round(vk_gross, 2) > round(konk_unit * qty, 2)
 
-    if db <= 0 or not cheaper:
+    if db <= 0:
         state = "bad"
-        msg = "Teurer als Konk." if not cheaper else "Verlust"
+        msg = f"Verlust: {_format(db)} €" if db < 0 else "Kein Deckungsbeitrag"
     elif floor_vk > 0 and vk_gross >= floor_vk and db >= cfg["ebay_min_db_eur"] and db_pct >= cfg["ebay_target_db_pct"]:
         state = "ok"
         msg = f"{_format(db)} € ({_format(db_pct, 1)} %)"
@@ -92,6 +99,7 @@ def _calc_offer_margin(ek_net, qty, vk_gross, konk_unit, cfg):
         "db": db,
         "db_pct": db_pct,
         "margin_ok": state == "ok",
+        "above_market": above_market,
         "margin_state": state,
         "margin_msg": msg,
     }

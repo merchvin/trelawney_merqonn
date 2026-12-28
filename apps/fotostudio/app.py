@@ -2,6 +2,7 @@ import base64
 from functools import lru_cache
 import csv
 import io
+import tempfile
 import json
 import os
 import re
@@ -771,6 +772,8 @@ WIZARD_HTML = r"""<!DOCTYPE html>
   .s2-table { width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; }
   .s2-table th, .s2-table td { padding:8px 10px; border-bottom:1px solid #323238; text-align:left; }
   .s2-table th { color:#a1a1a6; font-weight:600; }
+  .s5-photos { border:0; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+  .s5-photos:hover { outline:1px solid currentColor; }
   .s2-tag { display:inline-block; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:600; }
   .s2-ok { background:rgba(48,209,88,0.18); color:#30d158; }
   .s2-wait { background:rgba(255,208,138,0.15); color:#ffd08a; }
@@ -942,6 +945,7 @@ WIZARD_HTML = r"""<!DOCTYPE html>
           </div>
         </div>
 
+        <label id="keepMainRow" hidden><input type="checkbox" id="keepMain" checked> Bisheriges Hauptbild als Bild 2 behalten</label>
         <div id="mainStatus" class="status"></div>
         <div id="mainDecision" class="decision-box">
           <div style="font-weight:600; margin-bottom:10px;">Soll dieses Bild mit den aktuellen Stempeln als Hauptfoto (01.webp) gespeichert werden?</div>
@@ -1070,6 +1074,7 @@ function setScene(t){ document.getElementById('sceneHint').value = t; }
 function goStep(n) {
   const activeArt = window.currentArt || currentArt;
   if (n > 1 && n < 5 && !activeArt) { alert('Bitte zuerst in Schritt 1 einen Artikel prüfen/laden.'); return; }
+  if (activeArt && activeArt !== currentArt && pendingMainId) discardMainPhoto();
   if (activeArt) { currentArt = activeArt; window.currentArt = activeArt; }
   currentStep = n;
   [1,2,3,4,5].forEach(i => {
@@ -1183,12 +1188,21 @@ async function removeFromQueue(artNr, ev) {
   loadFotostudioQueue();
 }
 
-async function checkArticle() {
+let articleRevision = 0;
+async function checkArticle(expected = null) {
+  const revision = ++articleRevision;
   const q = document.getElementById('artQuery').value.trim();
   if (!q) return;
   const res = await fetch('/api/article/check?q=' + encodeURIComponent(q));
   const d = await res.json();
-  if (currentArt !== d.artikel_nr) discardExtra();
+  if (revision !== articleRevision) return false;
+  if (typeof expected === 'string' && expected !== d.artikel_nr) throw Error('Artikelnummer stimmt nicht überein.');
+  if (currentArt !== d.artikel_nr) {
+    discardExtra();
+    if (pendingMainId) discardMainPhoto();
+  }
+  document.getElementById('keepMainRow').hidden = !d.images.includes('01.webp');
+  document.getElementById('keepMain').checked = true;
   currentArt = d.artikel_nr;
   window.currentArt = currentArt;
   document.getElementById('activeArticleBar').innerHTML =
@@ -1213,6 +1227,7 @@ async function checkArticle() {
   if (d.manufacturer_count) {
     box.insertAdjacentHTML('beforeend', '<button class="btn btn-blue" style="margin-top:12px" onclick="goStep(3)">Pica-Herstellerbilder auswählen (' + d.manufacturer_count + ')</button>');
   }
+  return true;
 }
 
 async function remoteScanEan() {
@@ -1487,6 +1502,7 @@ async function loadSavedCleanMain() {
 }
 
 async function takeMainPhoto() {
+  const article = currentArt;
   document.getElementById('mainStatus').textContent = 'Nehme Hauptfoto auf & stelle frei...';
   const r = await fetch('/api/capture/main', {
     method: 'POST',
@@ -1496,10 +1512,12 @@ async function takeMainPhoto() {
       ...getOverlayParams(),
     }),
   });
-  showMainCandidate(await r.json());
+  const result = await r.json();
+  if (article === currentArt && currentStep === 2) showMainCandidate(result);
 }
 
 async function uploadMainFile(input) {
+  const article = currentArt;
   if (!input.files[0]) return;
   const fd = new FormData();
   fd.append('image', input.files[0]);
@@ -1507,7 +1525,8 @@ async function uploadMainFile(input) {
   const ov = getOverlayParams();
   Object.keys(ov).forEach(k => fd.append(k, ov[k]));
   const r = await fetch('/api/upload/main', { method: 'POST', body: fd });
-  showMainCandidate(await r.json());
+  const result = await r.json();
+  if (article === currentArt && currentStep === 2) showMainCandidate(result);
   input.value = '';
 }
 
@@ -1678,14 +1697,18 @@ function showMainCandidate(d) {
 
 async function confirmMainPhoto() {
   if (!pendingMainId || !currentArt) return;
+  const article = currentArt, candidate = pendingMainId;
   await renderMainPreview();
+  if (currentArt !== article || pendingMainId !== candidate) return;
   const r = await fetch('/api/save_shot', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({ artikel_nr: currentArt, shot_id: pendingMainId, force_main: true }),
+    body: JSON.stringify({ artikel_nr: currentArt, shot_id: pendingMainId, force_main: true, keep_main: document.getElementById("keepMain").checked }),
   });
   const d = await r.json();
   if (d.success) {
+    if (article !== currentArt || candidate !== pendingMainId) return;
+    document.getElementById('keepMainRow').hidden = false;
     pendingMainId = null;
     document.getElementById('mainDecision').style.display = 'none';
     document.getElementById('mainStatus').textContent = '✓ Gespeichert als ' + d.saved_path;
@@ -1806,6 +1829,8 @@ function discardExtra() {
 
 async function refreshGallery() {
   if (!currentArt) return;
+  document.getElementById('supplierGallery').hidden = true;
+  document.getElementById('galleryThumbs').replaceChildren();
   const d = await (await fetch('/api/article/check?q=' + encodeURIComponent(currentArt))).json();
   if (d.artikel_nr !== currentArt) return;
   loadSupplierGallery(currentArt);
@@ -2315,7 +2340,9 @@ def article_gallery(nr):
                 return jsonify(error=str(exc)), 400
             existing = media.snapshot(folder, list_article_images(nr))
         sources = media.metadata(folder).get("supplier_media", {})
-        return jsonify(snapshot=existing, images=list(allowed.values()),
+        qty = int((lookup_flour_by_query(nr) or {}).get("bundle_menge") or 0)
+        return jsonify(snapshot=existing, images=list(allowed.values()), bundle_qty=qty,
+                       details=media.detail_sources(allowed) if qty > 1 else [],
                        sources={name:sources.get(digest) for name,digest in existing.items()})
 
 
@@ -2641,8 +2668,15 @@ def api_save_shot():
                 pil_img = add_ai_badge(pil_img)
         with media.gallery_lock:
             fname, fpath = next_webp_filename(art_nr, force_main=force_main)
-            save_webp_with_copyright(pil_img, fpath, art_nr, is_ai=add_badge)
-            _touch_meta(art_nr, {"uploaded_1und1_at": ""})
+            if force_main and b.get("keep_main") and fpath.is_file():
+                with tempfile.TemporaryDirectory() as tmp:
+                    photo = Path(tmp) / fname
+                    save_webp_with_copyright(pil_img, photo, art_nr, is_ai=add_badge)
+                    existing = media.snapshot(fpath.parent, list_article_images(art_nr))
+                    media.prepend_main(fpath.parent, existing, photo.read_bytes())
+            else:
+                save_webp_with_copyright(pil_img, fpath, art_nr, is_ai=add_badge)
+                _touch_meta(art_nr, {"uploaded_1und1_at": ""})
         if force_main and item.get("clean_bytes"):
             (CLEAN_MAIN_DIR / f"{art_nr}.jpg").write_bytes(item["clean_bytes"])
         return jsonify({"success": True, "filename": fname, "saved_path": f"{art_nr}/{fname}"})

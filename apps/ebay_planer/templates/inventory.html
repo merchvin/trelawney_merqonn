@@ -1,0 +1,105 @@
+<style>
+#invTable {table-layout:fixed;min-width:940px}
+#invTable :is(th,td) {white-space:normal;overflow-wrap:anywhere;padding:7px 5px}
+#invTable .tag {white-space:normal;display:inline-block}
+#invTable .btn {display:block;width:100%;margin:2px 0;padding:5px 2px;font-size:12px}
+#tab-3 input[type=search] {background:#121214;border:1px solid #44444a;color:white;padding:8px;border-radius:8px}
+#invStatus,#tab-3 .card>p {font-size:13px;margin:9px 0}
+#invTable .tag {padding:4px 6px;line-height:1.45}
+#invTable .selectedRate {background:#0a84ff12}
+#partsDialog {background:#202025;color:#eee;border:1px solid #52525b;border-radius:14px;width:min(760px,94vw)}
+#partsDialog::backdrop {background:#000a}
+#partsDialog td {white-space:normal}
+#partHits {max-height:160px;overflow:auto}
+#partHits button {display:block;text-align:left;width:100%;margin:3px 0}
+#invSummary {display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#invSummary button {background:#29292f;color:#eee;border:1px solid #444;border-radius:16px;padding:6px 10px;cursor:pointer}
+#invSummary button[aria-pressed=true] {border-color:#67bdff;background:#133552}
+#invSummary b {margin-left:6px}
+#marketDialog {width:min(980px,95vw);background:#202025;color:#eee;border:1px solid #555;border-radius:14px}
+#marketDialog::backdrop {background:#000a}
+#invHits {max-height:52vh;overflow:auto;line-height:1.55}
+#invHits article {padding:9px 0;border-bottom:1px solid #444}
+#shipDialog {background:#202025;color:#eee;border:1px solid #555;border-radius:14px;width:min(560px,92vw)}
+#shipDialog::backdrop {background:#000a}
+#shipDialog label {display:block;margin:12px 0;color:white}
+#invTable .bestRate {outline:1px solid #5cc5ed;outline-offset:-3px}
+</style>
+<div id="tab-3" class="tab-pane">
+ <div class="card">
+  <div class="row">
+   <button id="invLoad" class="btn btn-blue" onclick="loadInventory()">eBay-Bestand abrufen</button>
+   <input type="search" id="invSearch" placeholder="Titel, flour-Nr., eBay-Nr., Profil" style="width:260px" oninput="showInventory()">
+   <select id="invFilter" onchange="showInventory()">
+    <option value="">Alle Angebote</option><option>SKU</option><option>Vorschlag</option><option>Offen</option><option>Set</option><option>Set prüfen</option><option>Menge prüfen</option><option>Doppelverdacht</option><option>Verlust</option><option>Unter Ziel</option><option>Briefprofil</option>
+   </select>
+   <span id="invCount"></span>
+  </div>
+  <p id="invStatus" role="status">Nur lesend · Titelzuordnungen und Bestände bitte prüfen.</p>
+  <div class="row">
+   <strong>Filter und Mindestpreis für</strong>
+   <select id="invMode" onchange="showInventory()"><option value="ebay_ship_gross">Hermes</option><option value="warensendung">Warensendung 1 kg</option><option value="ware2kg">Warensendung 2 kg</option><option value="kleinpaket">DHL-Kleinpaket</option></select>
+   <label>Post 1 kg € <input type="number" step=".01" min="0" style="width:82px" id="warensendung" placeholder="offen"></label>
+   <label>Post 2 kg € <input type="number" step=".01" min="0" style="width:82px" id="ware2kg"></label>
+   <label>DHL-Kleinpaket netto € <input type="number" step=".01" min="0" style="width:82px" id="kleinpaket" placeholder="offen"></label>
+  </div>
+  <div class="row" style="margin-top:8px" oninput="previewWork()">
+   <label><input id="include_work" type="checkbox"> Arbeitszeit einrechnen</label>
+   <label>Min. je Sendung <input type="number" min="0" step=".1" required style="width:72px" id="pack_minutes"></label>
+   <label>€/Stunde <input type="number" min="0" step=".01" required style="width:80px" id="hourly_cost"></label>
+   <span id="workPreview"></span>
+   <button class="btn btn-dark" onclick="saveRates()">Speichern und neu berechnen</button>
+  </div>
+  <p style="color:#bbb">Simulation Januar 2027 · Post bis 5 cm Höhe, DHL bis 8 cm und 1 kg. Maße und Gewicht inklusive Verpackung prüfen.
+   DHL-Beispiel 3,73 € netto (3,49 € + 0,10 € + 4 % vom Basispreis). Vertrag und variable Zuschläge prüfen.
+   Hermes nutzt den Bruttowert oben. Arbeitszeit gilt für alle drei Reiter.</p>
+  <details id="invCalc" style="margin:12px 0"><summary>Bundle-Rechner · Mindestpreise nach Versandart</summary>
+   <div class="row" style="margin:12px 0">
+    <label>EK netto je Stück € <input id="invEk" type="number" step="any" min="0" style="width:95px" oninput="calculatePacks()"></label>
+    <label>Stückzahlen <input id="invSizes" value="1, 2, 4, 10, 50, 100" oninput="calculatePacks()"></label>
+    <span id="invProduct"></span>
+   </div>
+   <table><thead><tr><th>Stück</th><th>Post 1 kg</th><th>Post 2 kg</th><th>DHL-Kleinpaket</th><th>Hermes</th></tr></thead><tbody id="invPrices"></tbody></table>
+  </details>
+  <div id="compareHome"><details id="invCompare"><summary>eBay-Konkurrenz prüfen</summary>
+   <div class="row" style="margin:12px 0">
+   <input type="search" id="invQuery" maxlength="100" placeholder="Marke und Modell" style="width:220px">
+   <label>Zielmenge <input type="number" id="invTarget" min="1" max="9999" value="10" style="width:75px"></label>
+   <input type="text" id="invEan" placeholder="Einzel-EAN optional" style="width:145px">
+   <input id="invZip" aria-label="Liefer-PLZ" value="83512" style="width:75px">
+   <button class="btn btn-blue" onclick="searchInventory()">Auf eBay suchen</button></div>
+   <div id="invHits" role="status"></div>
+  </details></div>
+  <div id="invSummary" aria-label="Angebote nach Prüfhinweis filtern"></div>
+  <p style="color:#bbb">Mehrfachtreffer möglich. Ohne Versandprüfung ist der günstigste Tarif eine Simulation. Mindestpreise inklusive Käuferporto. Größere Bundles mit doppelter Menge und gleichem Stückpreis erneut wiegen.</p>
+  <div class="table-wrap" style="margin-top:14px;max-height:55vh"><table id="invTable">
+   <colgroup><col style="width:22%"><col style="width:19%"><col style="width:12%"><col><col><col><col><col style="width:9%"><col style="width:8%"></colgroup>
+   <thead><tr><th>Aktives Angebot</th><th>flour · Zuordnung</th><th>Preis + Porto<br>Profil heute</th><th>DB Post<br>bis 1 kg</th><th>DB Post<br>bis 2 kg</th><th>DB DHL<br>Kleinpaket</th><th>DB Hermes</th><th>Min. gesamt</th><th>Aktion</th></tr></thead>
+   <tbody id="invRows"></tbody>
+  </table></div>
+ </div>
+</div>
+<dialog id="partsDialog">
+ <h3>Set zusammenstellen</h3>
+ <p id="partTitle"></p>
+ <label>Basisartikel suchen <input type="search" id="partSearch" autocomplete="off" placeholder="flour-Nr. oder Bezeichnung" oninput="findParts()"></label>
+ <div id="partHits"></div>
+ <table><thead><tr><th>Basisartikel</th><th>Stück je Set</th><th>EK je Stück</th><th></th></tr></thead><tbody id="partsList"></tbody></table>
+ <p id="partTotal"></p>
+ <p id="partStatus" role="status"></p>
+ <div class="row">
+  <button class="btn btn-green" onclick="saveParts(false)">Set lokal speichern</button>
+  <button class="btn btn-dark" onclick="inv('partsDialog').close()">Abbrechen</button>
+  <button id="removeParts" class="btn btn-dark" onclick="saveParts(true)">Zuordnung lösen</button>
+ </div>
+</dialog>
+<dialog id="shipDialog">
+ <h3>Passende Versandarten je Verkaufseinheit</h3>
+ <p id="shipTitle"></p>
+ <p>Nur passende Tarife nach Prüfung der verpackten Sendung auswählen. Ohne Häkchen bedeutet Speichern, dass kein Tarif passt.</p>
+ <div id="shipOptions"></div>
+ <div class="row"><button class="btn btn-green" onclick="saveShipping(false)">Lokal speichern</button>
+ <button class="btn btn-dark" onclick="saveShipping(true)">Prüfung zurücksetzen</button>
+ <button class="btn btn-dark" onclick="inv('shipDialog').close()">Abbrechen</button></div>
+</dialog>
+<dialog id="marketDialog"><button class="btn btn-dark" style="float:right" onclick="inv('marketDialog').close()">Schließen</button><h3 id="marketTitle"></h3></dialog>

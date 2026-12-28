@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import sys
 import subprocess
 import io
@@ -15,6 +16,7 @@ from PIL import Image
 
 import gemini_studio
 import uploader
+import supplier_media as media
 
 
 DEFAULT_GPSR_MANUFACTURERS = {
@@ -405,7 +407,15 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
                 marke = (meta.get("marke") or fl["hersteller"] or "").strip()
                 gpsr_key = meta.get("gpsr_key") or _match_gpsr_key(marke, fl["lieferant_nr"], profiles)
                 gpsr_ok = bool(gpsr_key and gpsr_key in profiles and profiles[gpsr_key].get("name"))
+                detail_main = False
+                if "01.webp" in imgs and meta.get("supplier_media") and int(fl["bundle_menge"] or 0) > 1:
+                    images = media.catalog(SHARED_DIR / "catalogs" / "pica", art_nr, fl)
+                    with media.gallery_lock:
+                        if (d / "01.webp").is_file():
+                            digest = media.snapshot(d, ["01.webp"])["01.webp"]
+                            detail_main = meta["supplier_media"].get(digest) in media.detail_sources(images)
                 items.append({
+                    "detail_main": detail_main,
                     "artikel_nr": art_nr,
                     "bezeichnung": fl["bezeichnung"],
                     "marke": marke,
@@ -517,7 +527,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
                 "gpsr": gpsr,
                 "rp": rp,
             })
-            _save_meta(art_nr, {"ebay_exported_at": now})
+
 
         gpsr_headers = [
             "Manufacturer Name",
@@ -590,6 +600,19 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
             row.extend([specs.get(k, "") for k in all_spec_keys])
             writer.writerow(row)
 
+        csv_text = out.getvalue()
+        version = hashlib.sha256(csv_text.encode()).hexdigest()
+        if b.get("preview"):
+            fields = csv.DictReader(io.StringIO(csv_text), delimiter=";")
+            return jsonify(version=version, items=[
+                dict(fields=row, images=item["images"], uploaded=meta.get("uploaded_1und1_at"),
+                     exported=meta.get("ebay_exported_at"))
+                for row, item, (_, meta) in zip(fields, rows_data, articles)
+            ])
+        if "version" in b and version != b["version"]:
+            return jsonify(error="Die Exportdaten haben sich geändert. Bitte Vorschau neu öffnen."), 409
+        for art_nr in art_list:
+            _save_meta(art_nr, {"ebay_exported_at": now})
         fname = f"ebay_export_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
         return Response(
             "\ufeff" + out.getvalue(),
@@ -761,7 +784,7 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
             <div class="row">
               <button class="btn btn-dark" onclick="s5LoadBatch()">🔄 Aktualisieren</button>
               <button class="btn btn-blue" onclick="s5BatchUpload()">☁️ Ausgewählte auf 1&amp;1 hochladen</button>
-              <button class="btn btn-green" onclick="s5ExportEbayCsv()">📄 eBay-CSV (inkl. GPSR) exportieren</button>
+              <button class="btn btn-green" onclick="s5ExportEbayCsv()">👁 eBay-Vorschau &amp; CSV-Export</button>
             </div>
           </div>
           <div class="row" style="margin-top:14px">
@@ -1171,7 +1194,8 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
         <td><input type="number" min="1" step="1" placeholder="offen" style="width:72px"
           aria-label="eBay-Menge für ${escHtml(a.artikel_nr)}" value="${a.ebay_quantity ?? ''}"
           oninput="this.dataset.state='dirty'" onchange="s5SaveQuantity(this)"></td>
-        <td><span class="s2-tag ${a.has_main ? 's2-ok' : 's2-wait'}">${a.photo_count} Foto(s)</span></td>
+        <td><button type="button" class="s2-tag s5-photos ${a.has_main && !a.detail_main ? 's2-ok' : 's2-wait'}"
+          title="Galerie für #${escHtml(a.artikel_nr)} öffnen">${a.photo_count} ${a.photo_count === 1 ? 'Foto' : 'Fotos'}${a.detail_main ? ' · Setbild fehlt' : ''}</button></td>
         <td><span class="s2-tag ${a.has_text ? 's2-ok' : 's2-wait'}">${a.has_text ? '✓ Text' : 'offen'}</span></td>
         <td><span class="s2-tag ${a.uploaded_1und1_at ? 's2-ok' : 's2-wait'}">${escHtml(a.uploaded_1und1_at || 'offen')}</span></td>
         <td><span class="s2-tag ${a.ebay_exported_at ? 's2-ok' : 's2-wait'}">${escHtml(a.ebay_exported_at || 'offen')}</span></td>
@@ -1180,6 +1204,21 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
           <button class="btn btn-dark" style="padding:4px 8px; font-size:12px;" onclick="s5OpenFlour('${escHtml(a.artikel_nr)}', ${JSON.stringify(a.images).replace(/"/g, '&quot;')})">📦 flour-Fotos</button>
         </td>
       `;
+      tr.querySelector('.s5-photos').onclick = async () => {
+        document.getElementById('artQuery').value = a.artikel_nr;
+        try {
+          if (await checkArticle(String(a.artikel_nr))) {
+            goStep(3);
+            window.scrollTo(0, 0);
+          }
+        } catch (error) { alert('Galerie konnte nicht geöffnet werden. ' + error.message); }
+      };
+      const preview = document.createElement('button');
+      preview.className = 'btn btn-dark';
+      preview.style.cssText = 'padding:4px 8px;font-size:12px';
+      preview.textContent = 'Vorschau';
+      preview.onclick = () => s5ExportEbayCsv(a.artikel_nr);
+      tr.lastElementChild.prepend(preview);
       tb.appendChild(tr);
     });
     s5Filter();
@@ -1274,29 +1313,110 @@ def register_stage2(app, SHARED_DIR, ARTICLES_DIR, CONFIG_DIR, FLOUR_CSV, UPLOAD
     } finally { input.disabled = false; }
   };
 
-  window.s5ExportEbayCsv = async function() {
+  window.s5ExportEbayCsv = async function(single) {
     if (document.querySelector('#s5Body input[data-state]')) {
       alert('Bitte erst die eBay-Menge vollständig speichern.');
       return;
     }
-    const sel = s5Selected();
+    const sel = single ? [single] : s5Selected();
     if (!sel.length) { alert('Bitte mindestens einen Artikel anhaken.'); return; }
-    document.getElementById('s5Status').textContent = 'Erstelle eBay-CSV (inkl. Marke & GPSR)…';
-    const r = await fetch('/api/batch/export_ebay_csv', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ artikel_nrs: sel }),
-    });
-    if (!r.ok) { document.getElementById('s5Status').textContent = (await r.json()).error || 'Fehler beim CSV-Export.'; return; }
-    const blob = await r.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'ebay_export.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-    document.getElementById('s5Status').textContent = '✓ eBay-CSV heruntergeladen (inkl. C:Marke & GPSR-Hersteller).';
-    s5LoadBatch();
+    const status = document.getElementById('s5Status');
+    status.textContent = '';
+    const dialog = document.createElement('dialog');
+    dialog.style.cssText='width:min(980px,94vw);height:90vh;padding:0;background:#202025;color:white;border:1px solid #52525b;border-radius:16px';
+    dialog.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
+      <div class="row" style="padding:14px;justify-content:space-between">
+        <strong>eBay-Vorschau · lokal</strong>
+        <select aria-label="Angebot anzeigen"></select>
+        <button class="btn btn-dark" id="cancelPreview">Zurück</button>
+      </div>
+      <section style="flex:1;overflow:auto;background:white;color:#182330;padding:18px">Lade Vorschau …</section>
+      <div class="row" style="padding:12px;justify-content:space-between">
+        <span style="font-size:13px">Der Download veröffentlicht keine Angebote.</span>
+        <button class="btn btn-green" id="downloadPreview" disabled>CSV herunterladen (${sel.length})</button>
+      </div></div>`;
+    document.body.append(dialog);
+    const area = dialog.querySelector('section');
+    const select = dialog.querySelector('select');
+    const download = dialog.querySelector('#downloadPreview');
+    const back = dialog.querySelector('#cancelPreview');
+    back.onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    dialog.showModal();
+    const request = async options => {
+      const r = await fetch('/api/batch/export_ebay_csv', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({artikel_nrs:sel,...options})
+      });
+      if (!r.ok) throw Error((await r.json()).error || 'CSV-Fehler');
+      return r;
+    };
+    try {
+      const data = await (await request({preview:true})).json();
+      if (!dialog.open) return;
+      data.items.forEach((item,i)=>select.add(new Option((i+1)+' / '+sel.length+' · #'+item.fields.CustomLabel,i)));
+      select.onchange = () => {
+        const {fields:f,images,uploaded,exported} = data.items[select.selectedIndex];
+        const urls = images.length ? images.map(name=>'/article_img/'+encodeURIComponent(f.CustomLabel)+'/'+encodeURIComponent(name)+'?v='+Date.now())
+          : (f.PicURL||'').split('|').filter(url=>url.startsWith('https://'));
+        const details = Object.entries(f).filter(([k,v])=>v && k!=='*Description' && k!=='PicURL');
+        area.innerHTML = `
+          ${exported?'<p style="color:#934400">Bereits exportiert am '+escHtml(exported)+'. Vor erneutem Hochladen auf Doppelangebote prüfen.</p>':''}
+          ${images.length && !uploaded?'<p style="color:#934400">1&amp;1-Upload noch offen. Angezeigt werden die lokalen Fotos.</p>':''}
+          <div style="display:flex;flex-wrap:wrap;gap:22px">
+            <div style="flex:1 1 270px;min-width:0">
+              ${urls.length?'<img alt="Hauptfoto" style="width:100%;height:280px;object-fit:contain">':'Kein Foto vorhanden'}
+              <div class="row" id="previewPhotos"></div>
+            </div>
+            <div style="flex:1 1 300px;overflow-wrap:anywhere">
+              <h2 style="color:#153b3b">${escHtml(f['*Title'])}</h2>
+              <strong style="font-size:24px">${escHtml(f['*StartPrice'])} €</strong>
+              <p>eBay-Menge · ${escHtml(f['*Quantity'])} verfügbar</p>
+              <p>EAN · ${escHtml(f['Product:EAN'])}</p>
+              <p>Versand · ${escHtml(f.ShippingProfileName)}</p>
+              <p>Hersteller · ${escHtml(f['Manufacturer Name'])}</p>
+              <details><summary style="cursor:pointer">Merkmale, GPSR und CSV-Felder</summary>
+              ${details.map(([k,v])=>'<p><b>'+escHtml(k)+'</b> · '+escHtml(v)+'</p>').join('')}
+              <p>Bildadressen · ${escHtml(f.PicURL)}</p></details>
+            </div>
+          </div>
+          <h3>Artikelbeschreibung</h3>
+          <iframe sandbox="" title="eBay-Beschreibung mit Karussell" style="width:100%;height:65vh;border:0"></iframe>`;
+        const main = area.querySelector('img');
+        urls.forEach((url,i)=>{
+          const thumb = document.createElement('button');
+          thumb.style.cssText='background:white;border:1px solid #adbabe;border-radius:6px;cursor:pointer';
+          thumb.innerHTML='<img width="58" height="58" style="object-fit:contain" alt="Bild '+(i+1)+'">';
+          thumb.firstChild.src=url;
+          thumb.onclick=()=>{main.src=url;main.alt=i?'Bild '+(i+1):'Hauptfoto';};
+          area.querySelector('#previewPhotos').append(thumb);
+          if (!i) thumb.click();
+        });
+        area.querySelector('iframe').srcdoc=f['*Description'];
+        area.scrollTop=0;
+      };
+      select.onchange();
+      download.disabled=false;
+      download.onclick=async()=>{
+        download.disabled=back.disabled=true;
+        dialog.oncancel=e=>e.preventDefault();
+        try {
+          const blob=await (await request({version:data.version})).blob();
+          const a=document.createElement('a');
+          a.href=URL.createObjectURL(blob);
+          a.download='ebay_export.csv';
+          a.click();
+          setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+          dialog.close();
+          status.textContent='✓ eBay-CSV heruntergeladen (inkl. Marke & GPSR).';
+          s5LoadBatch();
+        } catch(e) {
+          area.textContent=e.message;
+          back.disabled=false;
+          dialog.oncancel=null;
+        }
+      };
+    } catch(e) { area.textContent=e.message; }
   };
 
   window.s5OpenFlour = function(artNr, images) {

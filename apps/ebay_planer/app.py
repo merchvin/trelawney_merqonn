@@ -1,6 +1,6 @@
 import gpsr_search
 import market_research as research
-from online_pricing import _calc_floor_vk, _calc_offer_margin, recommend
+from online_pricing import labor_cost, _calc_floor_vk, _calc_offer_margin, recommend
 import base64
 import csv
 import html as _html
@@ -26,6 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent
 TRELAWNEY_DIR = BASE_DIR.parent.parent
 SHARED_DIR = TRELAWNEY_DIR / "shared"
 sys.path.insert(0, str(SHARED_DIR))
+import inventory
 from merqonn_listing import COPY_RULE, render_listing
 
 ARTICLES_DIR = SHARED_DIR / "articles"
@@ -46,6 +47,13 @@ DEFAULT_SETTINGS = {
     "ebay_target_db_pct": 15.0,
     "ebay_min_db_eur": 4.00,
     "ebay_ship_gross": 6.00,
+    # Simulation Januar 2027, DHL-Beispieltarif ohne kurzfristigen Zuschlag
+    "warensendung": 3.10,
+    "ware2kg": 4.00,
+    "kleinpaket": 3.73,
+    "pack_minutes": 5.0,
+    "hourly_cost": 24.0,
+    "include_work": 0.0,
     "ebay_fee_pct": 12.0,
     "ebay_fee_fix": 0.35,
     "ebay_undercut_pct": 2.0,
@@ -232,6 +240,12 @@ def init_db():
     with _db() as conn:
         conn.executescript(
             """
+            CREATE TABLE IF NOT EXISTS inventory_shipping (
+                item_id TEXT PRIMARY KEY, methods TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS inventory_sets (
+                item_id TEXT PRIMARY KEY, parts TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS market_results (
                 offer_id INTEGER PRIMARY KEY,
                 data TEXT NOT NULL
@@ -282,6 +296,8 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_off_flour ON online_offers(flour_artikel_nr);
             """
         )
+        if 'price_release' not in {r[1] for r in conn.execute("PRAGMA table_info(online_offers)")}:
+            conn.execute("ALTER TABLE online_offers ADD COLUMN price_release TEXT DEFAULT ''")
         for col_def in ("langtext TEXT DEFAULT ''",):
             try:
                 conn.execute(f"ALTER TABLE articles ADD COLUMN {col_def}")
@@ -454,12 +470,13 @@ def plan_prices(action):
             price = recommend(floor, market, cfg["ebay_undercut_pct"])
             margin = _calc_offer_margin(row["ek_net"], qty, price or 0, market / qty, cfg)
             plan = dict(id=row["id"], qty=qty, market=market, floor=floor, price=price,
-                        old=row["offer_vk"], db=margin["db"], ok=margin["margin_ok"])
+                        old=row["offer_vk"], db=margin["db"], state=margin["margin_state"],
+                        above=margin["above_market"], ok=margin["margin_ok"] and not margin["above_market"])
             if action == "apply" and (plan != item or not plan["ok"]):
                 return jsonify(error="Kalkulation geändert oder Marge unzureichend. Bitte neu prüfen."), 409
             plans.append(plan)
         if action == "apply":
-            conn.executemany("""UPDATE online_offers SET offer_vk=:price,
+            conn.executemany("""UPDATE online_offers SET price_release='', offer_vk=:price,
                 konk_unit=:market * 1.0 / :qty, updated_at=strftime('%d.%m.%Y %H:%M','now','localtime'),
                 notes=CASE WHEN notes='Aus flour übernommen' THEN '' ELSE notes END WHERE id=:id""", plans)
     return jsonify(plans=plans)
@@ -624,6 +641,32 @@ def _load_blocked_categories():
     return set()
 
 
+def release_key(row, ek, cfg):
+    # Die Freigabe gehört ausschließlich zur geprüften Kalkulation.
+    return json.dumps([row['base_artikel_nr'],row['flour_artikel_nr'],row['offer_qty'],
+                       row['offer_vk'],row['konk_unit'],ek,labor_cost(cfg),
+                       *[cfg[k] for k in ('ebay_ship_gross','vat_pct','ebay_fee_pct',
+                                          'ebay_fee_fix','ebay_target_db_pct','ebay_min_db_eur')]])
+
+
+@app.post('/api/offers/<int:offer_id>/release')
+def release_price(offer_id):
+    body = request.get_json(silent=True) or {}
+    with _db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("""SELECT o.*,a.ek_net FROM online_offers o JOIN articles a
+            ON a.artikel_nr=o.base_artikel_nr WHERE o.id=?""",(offer_id,)).fetchone()
+        if not row:
+            return jsonify(error="Angebot fehlt."),404
+        cfg = _get_settings(conn)
+        key = release_key(row,row['ek_net'],cfg)
+        m = _calc_offer_margin(row['ek_net'],row['offer_qty'],row['offer_vk'],row['konk_unit'],cfg)
+        if body.get('confirm') is not True or body.get('key') != key or not (m['margin_ok'] and m['above_market']):
+            return jsonify(error="Kalkulation prüfen. Keine Freigabe erteilt."),409
+        conn.execute("UPDATE online_offers SET price_release=? WHERE id=?", (key,offer_id))
+    return jsonify(success=True)
+
+
 def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set, blocked_cats=None):
     qty = max(1, int(offer_row["offer_qty"] or 1))
     flour_nr = (offer_row["flour_artikel_nr"] or "").strip()
@@ -666,6 +709,17 @@ def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set, 
     a2_ok = m["margin_ok"]
     a2_state = m["margin_state"]
     a2_txt = m["margin_msg"]
+
+    pending_key = None
+    if a2_ok and m["above_market"]:
+        key = release_key(offer_row,ek_net,cfg)
+        a2_ok = offer_row['price_release'] == key
+        a2_state = "premium"
+        a2_txt += " · über Markt" + (" ✓ freigegeben" if a2_ok else "")
+        if not a2_ok:
+            pending_key = key
+    elif a2_ok and not konk:
+        a2_txt += " · kein Vergleich"
 
     # Ampel 3: Marke & GPSR
     marke = (meta.get("marke") or hersteller or "").strip()
@@ -724,6 +778,7 @@ def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set, 
         "offer_vk": round(vk, 2),
         "konk_unit": round(konk, 4),
         "bezeichnung": bez_display,
+        "base_ean": (base_art["ean"] if base_art else ""),
         "base_bezeichnung": (base_art["bezeichnung"] if base_art else ""),
         "lieferant_nr": sup_nr,
         "hersteller": marke,
@@ -750,6 +805,7 @@ def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set, 
         "db": m["db"],
         "db_pct": m["db_pct"],
         "a1_ok": a1_ok, "a1_txt": a1_txt,
+        "pending_key": pending_key,
         "a2_ok": a2_ok, "a2_state": a2_state, "a2_txt": a2_txt,
         "a3_ok": a3_ok, "a3_txt": a3_txt,
         "a4_ok": a4_ok, "a4_state": a4_state, "a4_txt": a4_txt,
@@ -1152,9 +1208,25 @@ HTML = r"""<!DOCTYPE html>
   .cell-qty { width: 52px; padding: 4px 6px !important; font-size: 12px !important; text-align: right; }
   .tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
   .ok { background: rgba(48,209,88,0.18); color: #30d158; }
+  .tag.warn { color:#ffa94d; }
+  .premium { background:#514515; color:#ffe554; }
   .warn { background: rgba(255,159,10,0.18); color: #ffd08a; }
   .bad { background: rgba(255,69,58,0.18); color: #ff6961; }
   .info-tag { background: rgba(10,132,255,0.20); color: #64d2ff; }
+  #offerGrid {table-layout:fixed;min-width:1030px}
+  #offerGrid :is(td,th,.tag) {white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+  #offerGrid :is(td,th) {padding:8px 5px}
+  #offerGrid .btn {padding:5px 7px;font-size:12px;margin:2px 0;white-space:normal}
+  #offerGrid .tag {display:inline-block;margin:2px 0}
+  #offerGrid .offer-prices {display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;align-items:center}
+  #offerGrid .offer-prices label {font-size:13px;font-weight:600;color:#88ceff}
+  #offerGrid .offer-prices label+label {color:#81e7a1}
+  #offerGrid .offer-prices input {display:block;width:100%;margin-top:4px;border:1px solid currentColor;color:inherit;font-size:14px;padding:7px}
+  #offerGrid .offer-prices input::placeholder {font-size:12px;color:#b9b9c3}
+  #offerGrid .offer-prices input:disabled {opacity:.55}
+  #offerGrid .offer-prices b {color:#81e7a1}
+  #offerGrid .offer-prices button {justify-content:center}
+  #offerGrid .pricePreview:empty {display:none}
   .name-col { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
   .status { font-size: 13px; color: #30d158; font-weight: 600; min-height: 18px; }
   .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; color: #a1a1a6; }
@@ -1205,7 +1277,9 @@ HTML = r"""<!DOCTYPE html>
   <div class="tabs">
     <button class="tab-btn active" id="tabBtn-1" onclick="switchTab(1)">1. flour-Sortiment filtern &amp; planen</button>
     <button class="tab-btn" id="tabBtn-2" onclick="switchTab(2)">2. Geplante Online-Angebote &amp; 5-Punkte-Ampel <span id="tab2Badge" class="tag info-tag" style="margin-left:6px;">0</span></button>
+    <button class="tab-btn" id="tabBtn-3" onclick="switchTab(3)">3. eBay-Bestand &amp; Altangebote</button>
   </div>
+  {% include 'inventory.html' %}
 
   <!-- TAB 1: KATALOG FILTERN & PLANEN -->
   <div id="tab-1" class="tab-pane active">
@@ -1328,25 +1402,15 @@ HTML = r"""<!DOCTYPE html>
       <div id="offerStatus" class="status" style="margin-bottom:8px;"></div>
 
       <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th><input type="checkbox" id="oCheckAll" title="Alle sichtbaren Angebote an-/abwählen" onchange="toggleAllOffers(this.checked)"></th>
-              <th>Basis / Menge</th>
-              <th>Bezeichnung</th>
-              <th>EK netto<br>Stück / gesamt</th>
-              <th>Laden-VK<br>Min. online</th>
-              <th>Markt gesamt (€)</th>
-              <th>Vorschlag</th>
-              <th>eBay-VK (€)</th>
-              <th>1. flour-Nr.</th>
-              <th>2. Marge</th>
-              <th>3. GPSR</th>
-              <th>4. Foto</th>
-              <th>5. Text/Kat.</th>
-              <th>Aktion</th>
-            </tr>
-          </thead>
+        <table id="offerGrid">
+          <colgroup><col style="width:3%"><col style="width:9%"><col style="width:17%"><col style="width:10%"><col style="width:25%"><col style="width:14%"><col style="width:13%"><col style="width:9%"></colgroup>
+          <thead><tr>
+            <th><input type="checkbox" id="oCheckAll" title="Alle sichtbaren Angebote an-/abwählen" onchange="toggleAllOffers(this.checked)"></th>
+            <th>Basis / Menge</th><th>Angebot · flour-Nr.</th>
+            <th>EK netto<br>Stück / gesamt</th>
+            <th>Preise je Angebot inkl. Versand</th>
+            <th>Vorschlag<br>und Marge</th><th>GPSR · Foto · Text</th><th>Aktion</th>
+          </tr></thead>
           <tbody id="offerBody"></tbody>
         </table>
       </div>
@@ -1495,15 +1559,17 @@ function esc(s) {
 
 function switchTab(n) {
   ACTIVE_TAB = n;
-  [1, 2].forEach(i => {
+  [1, 2, 3].forEach(i => {
     document.getElementById('tabBtn-' + i).classList.toggle('active', i === n);
     document.getElementById('tab-' + i).classList.toggle('active', i === n);
   });
   if (n === 1) loadCatalog();
   if (n === 2) loadOffers();
+  if (n === 3) stockRows ? showInventory() : loadInventory();
 }
 
 function onSupplierChange() {
+  showInventory();
   CAT_PAGE = 1;
   loadCatalog();
   loadOffers();
@@ -1518,15 +1584,15 @@ function changeCatPage(d) {
   if (next !== CAT_PAGE) { CAT_PAGE = next; loadCatalog(); }
 }
 
-function calcFloorJs(ek, qty) {
+function calcFloorJs(ek, qty, shippingNet = null) {
   if (!(ek > 0) || !(qty >= 1)) return 0;
   const vat = 1 + num(CFG.vat_pct, 19) / 100;
-  const shipNet = num(CFG.ebay_ship_gross, 6) / vat;
+  const shipNet = shippingNet ?? (num(CFG.ebay_ship_gross, 6) / vat);
   const feePct = num(CFG.ebay_fee_pct, 12) / 100;
   const feeFix = num(CFG.ebay_fee_fix, 0.35);
   const tPct = num(CFG.ebay_target_db_pct, 15) / 100;
   const minEur = num(CFG.ebay_min_db_eur, 4);
-  const fixedSum = qty * ek + shipNet + feeFix;
+  const fixedSum = qty * ek + shipNet + workCost() + feeFix;
   const dAbs = (1 / vat) - feePct;
   const dPct = ((1 - tPct) / vat) - feePct;
   if (dAbs <= 0 || dPct <= 0) return 0;
@@ -1536,6 +1602,9 @@ function calcFloorJs(ek, qty) {
 async function loadBootstrap() {
   const d = await (await fetch('/api/bootstrap')).json();
   CFG = d.settings || {};
+  for (const id of costFields) inv(id).value = CFG[id] ?? '';
+  inv('include_work').checked = !!CFG.include_work;
+  previewWork();
   GPSR_PROFILES = d.gpsr_profiles || {};
 
   document.getElementById('cfgDbPct').value = fmt(CFG.ebay_target_db_pct, 1);
@@ -1555,7 +1624,7 @@ async function loadBootstrap() {
 
   const ec = d.ebay_cfg || {};
   document.getElementById('ebayCfgHint').textContent =
-    `eBay-Menge je Artikel im Fotostudio (Schritt 5) · Versandprofil="${ec.shipping_profile || '(nicht gesetzt)'}"`;
+    `Arbeit ${fmt(workCost())} € je Sendung · eBay-Menge je Artikel im Fotostudio (Schritt 5) · Versandprofil="${ec.shipping_profile || '(nicht gesetzt)'}"`;
 }
 
 async function saveSettings() {
@@ -1568,6 +1637,7 @@ async function saveSettings() {
   };
   await fetch('/api/settings', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
   await loadBootstrap();
+  if (ACTIVE_TAB === 3) loadInventory();
   loadCatalog();
   loadOffers();
 }
@@ -1775,11 +1845,12 @@ async function loadOffers() {
   for (const x of priceRows) {
     if (x.research) showResearch(x, x.research);
   }
+  plannedComparison = new Map(items.map(item=>[item.id,item]));
   VISIBLE_OFFER_IDS = items.map(x => x.id);
   const chkAll = document.getElementById('oCheckAll');
   if (chkAll) chkAll.checked = items.length > 0 && items.every(x => x.selected);
   if (!items.length) {
-    tb.innerHTML = '<tr><td colspan="14" style="color:#a1a1a6; text-align:center; padding:18px;">Keine geplanten Online-Angebote in dieser Ansicht – wähle in Tab 1 Artikel aus.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="8" style="color:#a1a1a6; text-align:center; padding:18px;">Keine geplanten Online-Angebote in dieser Ansicht – wähle in Tab 1 Artikel aus.</td></tr>';
     return;
   }
 
@@ -1790,18 +1861,18 @@ async function loadOffers() {
     const expTag = (x.ebay_exported_at && !x.ebay_live) ? ' <span class="tag warn">CSV (nicht live)</span>' : '';
     return `<tr>
       <td><input type="checkbox" ${x.selected ? 'checked' : ''} onchange="toggleOfferSelect(${x.id}, this.checked)"></td>
-      <td><strong>#${esc(x.base_artikel_nr)}</strong> · <input class="cell-qty" type="number" min="1" value="${x.offer_qty}" onchange="updateOffer(${x.id}, {offer_qty: parseInt(this.value || '1', 10)})">×</td>
-      <td class="name-col" title="${esc(x.bezeichnung)}">${x.a1_ok ? `<button class="btn btn-blue btn-sm" style="padding:2px 6px; margin-right:6px;" title="Vorschau & Pflichtfelder prüfen" onclick="openEditModal(${x.id}, 'preview')">👁️</button>` : ''}${esc(x.bezeichnung)}${liveTag}${expTag}</td>
-      <td>${fmt(x.ek_net)} €<br><b>${fmt(x.cost_total)} €</b></td>
-      <td>${x.store_vk ? fmt(x.store_vk)+' €' : '—'}<br><b style="color:#63caff">${x.floor_vk ? fmt(x.floor_vk)+' €' : '—'}</b></td>
-      <td><input id="market${x.id}" class="cell-in" inputmode="decimal" placeholder="inkl. Versand" title="Geprüfter Gesamtpreis für ${x.offer_qty} Stück" value="${x.market_total ? fmt(x.market_total) : ''}" oninput="invalidatePrices()" ${x.selected ? '' : 'disabled'}></td>
-      <td class="pricePreview" id="suggest${x.id}">—</td>
-      <td><input class="cell-in" type="text" value="${x.offer_vk > 0 ? fmt(x.offer_vk, 2) : ''}" onchange="updateOffer(${x.id}, {offer_vk: num(this.value, 0)})"></td>
-      <td><span class="tag ${x.a1_ok ? 'ok' : 'warn'}">${esc(x.a1_txt)}</span></td>
-      <td><span class="tag ${clsOf(x.a2_ok, x.a2_state)}" title="Min-VK: ${fmt(x.floor_vk)} €">${esc(x.a2_txt)}</span></td>
-      <td><span class="tag ${x.a3_ok ? 'ok' : 'bad'}">${esc(x.a3_txt)}</span></td>
-      <td><span class="tag ${clsOf(x.a4_ok, x.a4_state)}">${esc(x.a4_txt)}</span>${qTag}</td>
-      <td><span class="tag ${clsOf(x.a5_ok, x.a5_state)}" style="${x.a1_ok ? 'cursor:pointer;' : ''}" title="Klicken für Vorschau & Pflichtfelder" onclick="if(${x.a1_ok ? 'true' : 'false'}) openEditModal(${x.id}, 'preview')">${esc(x.a5_txt)}</span></td>
+      <td><strong>#${esc(x.base_artikel_nr)}</strong><br><input class="cell-qty" aria-label="Stück je Angebot" type="number" min="1" value="${x.offer_qty}" onchange="updateOffer(${x.id}, {offer_qty: parseInt(this.value || '1', 10)})"> ×</td>
+      <td><span class="tag ${x.a1_ok ? 'ok' : 'warn'}">${esc(x.a1_txt)}</span>${liveTag}${expTag}<br>${esc(x.bezeichnung)}</td>
+      <td>${fmt(x.ek_net)} €<br><b>${fmt(x.cost_total)} €</b><br>Laden<br>${x.store_vk ? fmt(x.store_vk)+' €' : '—'}</td>
+      <td><div class="offer-prices">
+        <label>Marktpreis (€)<input id="market${x.id}" type="text" inputmode="decimal" placeholder="Vergleichspreis" title="Preis der Konkurrenz inkl. Versand für ${x.offer_qty} Stück" value="${x.market_total ? fmt(x.market_total) : ''}" oninput="invalidatePrices()" ${x.selected ? '' : 'disabled'}></label>
+        <label>Mein eBay-VK (€)<input id="sell${x.id}" type="text" inputmode="decimal" placeholder="Verkaufspreis" value="${x.offer_vk > 0 ? fmt(x.offer_vk, 2) : ''}" onchange="saveManualPrice(${x.id},this.value)"></label>
+        <button class="btn btn-dark" onclick="comparePlanned(${x.id})">eBay prüfen</button>
+        <b>Min. ${x.floor_vk ? fmt(x.floor_vk)+' €' : '—'}</b>
+      </div></td>
+      <td><div class="pricePreview" id="suggest${x.id}"></div><span class="tag ${x.a2_state}" title="Min-VK: ${fmt(x.floor_vk)} €">${esc(x.a2_txt)}</span>
+        ${x.pending_key ? `<br><button class="btn premium" onclick="releasePrice(${x.id})">Preis freigeben</button>` : ''}</td>
+      <td><span class="tag ${x.a3_ok ? 'ok' : 'bad'}">${esc(x.a3_txt)}</span><br><span class="tag ${clsOf(x.a4_ok, x.a4_state)}">${esc(x.a4_txt)}</span>${qTag}<br><span class="tag ${clsOf(x.a5_ok, x.a5_state)}" style="${x.a1_ok ? 'cursor:pointer;' : ''}" title="Klicken für Vorschau & Pflichtfelder" onclick="if(${x.a1_ok ? 'true' : 'false'}) openEditModal(${x.id}, 'preview')">${esc(x.a5_txt)}</span></td>
       <td>
         <button class="btn btn-blue btn-sm" onclick="openEditModal(${x.id}, 'preview')" ${x.a1_ok ? '' : 'disabled'} title="Vorschau & Pflichtfelder prüfen">👁️</button>
         <button class="btn btn-dark btn-sm" onclick="openEditModal(${x.id})" ${x.a1_ok ? '' : 'disabled title="Erst Bundle in flour anlegen"'}>✏️ Text/GPSR</button>
@@ -1817,7 +1888,7 @@ function invalidatePrices() {
   priceRevision++;
   pricePlans = [];
   priceBox('applyPrices').disabled = true;
-  document.querySelectorAll('.pricePreview').forEach(el => el.textContent = '—');
+  document.querySelectorAll('.pricePreview').forEach(el => el.textContent = '');
 }
 async function priceRequest(path, body) {
   const response = await fetch('/api/pricing/' + path, {method:'POST',
@@ -1971,7 +2042,15 @@ async function calculatePrices() {
       const cell = priceBox('suggest'+p.id);
       cell.textContent = !p.floor ? 'EK / Kosten prüfen' : !p.market ? 'Marktpreis fehlt' :
         !p.price ? 'Unterbietung prüfen' : fmt(p.price) + ' € · DB ' + fmt(p.db) + ' €' +
-        (p.ok ? '' : ' · gesperrt: Markt / Marge prüfen');
+        (p.ok ? '' : p.above && p.state==='ok' ? ' · über Markt' : ' · Marge zu niedrig');
+      if (p.above && p.state==='ok') {
+        const button=document.createElement('button');
+        button.className='btn premium';
+        button.textContent='Als Entwurf';
+        button.title='Mindestpreis speichern und anschließend einzeln freigeben';
+        button.onclick=()=>saveManualPrice(p.id,fmt(p.price));
+        cell.append(document.createElement('br'),button);
+      }
       cell.style.color = p.ok ? '#30d158' : '#ffd08a';
     }
     pricePlans = d.plans.filter(p => p.ok);
@@ -2003,11 +2082,31 @@ async function toggleAllOffers(checked) {
   loadOffers();
 }
 
+async function saveManualPrice(id,value) {
+  const market=priceBox('market'+id).value.trim();
+  if (![market,value.trim()].every(v=>!v || /^\d{1,8}([.,]\d{1,2})?$/.test(v))) {
+    return alert('Bitte Preise mit maximal zwei Nachkommastellen eingeben.');
+  }
+  await updateOffer(id,{offer_vk:num(value,0),market_total:num(market,0)});
+}
+
+async function releasePrice(id) {
+  const x=plannedComparison.get(id);
+  if (!x?.pending_key || num(priceBox('market'+id).value,0)!==x.market_total)
+    return alert('Geänderten Marktpreis zuerst mit dem eBay-VK speichern.');
+  if (!confirm(x.bezeichnung+' · '+fmt(x.offer_vk)+' € liegt über dem Marktpreis von '+fmt(x.market_total)+' €. Diesen Preis im Planer für den Export freigeben?')) return;
+  const r=await fetch('/api/offers/'+id+'/release',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({confirm:true,key:x.pending_key})});
+  if (!r.ok) alert((await r.json()).error);
+  await loadOffers();
+}
+
 async function updateOffer(id, patch) {
-  await fetch('/api/offers/' + id, {
+  const response=await fetch('/api/offers/' + id, {
     method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(patch)
   });
-  loadOffers();
+  if (!response.ok) alert((await response.json()).error);
+  await loadOffers();
 }
 
 async function deleteOffer(id) {
@@ -2546,6 +2645,9 @@ async function saveGpsrProfile() {
   }
 }
 
+</script>
+<script src="/static/inventory.js?v=pricing2"></script>
+<script>
 (async function init() {
   await loadBootstrap();
   await loadCatalog();
@@ -2561,6 +2663,91 @@ async function saveGpsrProfile() {
 def index():
     sync_flour_csv(force=False)
     return render_template_string(HTML)
+
+
+@app.get("/api/inventory")
+def api_inventory():
+    try:
+        active = inventory.read_active()
+    except Exception:
+        return jsonify(error="eBay-Bestand konnte nicht abgerufen werden."), 502
+    with _db() as conn:
+        articles = [dict(r) for r in conn.execute(
+            "SELECT artikel_nr,bezeichnung,bundle_menge,bundle_ref,is_bundle,ek_net,lieferant_nr,ean FROM articles")]
+        cfg = _get_settings(conn)
+        sets = {r["item_id"]: json.loads(r["parts"]) for r in conn.execute("SELECT * FROM inventory_sets")}
+        shipping = {r["item_id"]: json.loads(r["methods"]) for r in conn.execute("SELECT * FROM inventory_shipping")}
+    rows = inventory.compare(active, articles, cfg, sets)
+    for row in rows:
+        row.update(inventory.assess(row, cfg, shipping.get(row['item_id'])))
+    return jsonify(rows=rows)
+
+
+@app.route("/api/inventory/shipping/<item_id>", methods=["PUT", "DELETE"])
+def inventory_shipping(item_id):
+    if not re.fullmatch(r"[0-9]{9,15}", item_id):
+        return jsonify(error="Ungültige eBay-Nummer."), 400
+    with _db() as conn:
+        if request.method == 'DELETE':
+            conn.execute("DELETE FROM inventory_shipping WHERE item_id=?", (item_id,))
+        else:
+            methods = request.get_json(silent=True)
+            if not isinstance(methods, list) or any(m not in inventory.METHODS for m in methods):
+                return jsonify(error="Versandart prüfen."), 400
+            conn.execute("INSERT OR REPLACE INTO inventory_shipping VALUES (?,?)", (item_id,json.dumps(methods)))
+    return jsonify(success=True)
+
+
+@app.get("/api/inventory/components")
+def component_search():
+    q = request.args.get("q", "").strip().lower()
+    if not q:
+        return jsonify(items=[])
+    with _db() as conn:
+        rows = conn.execute("""SELECT artikel_nr, bezeichnung, ek_net FROM articles
+            WHERE is_bundle=0 AND lieferant_nr!='70029' AND ek_net>0
+            AND (instr(artikel_nr, ?) OR instr(lower(bezeichnung), ?))
+            ORDER BY artikel_nr=? DESC, artikel_nr LIMIT 30""", (q, q, q))
+        return jsonify(items=[dict(r) for r in rows])
+
+
+@app.route("/api/inventory/sets/<item_id>", methods=["PUT", "DELETE"])
+def inventory_set(item_id):
+    if not re.fullmatch(r"[0-9]{9,15}", item_id):
+        return jsonify(error="Ungültige eBay-Nummer."), 400
+    with _db() as conn:
+        if request.method == "DELETE":
+            conn.execute("DELETE FROM inventory_shipping WHERE item_id=?", (item_id,))
+            conn.execute("DELETE FROM inventory_sets WHERE item_id=?", (item_id,))
+            return jsonify(success=True)
+        parts = request.get_json(silent=True)
+        if not isinstance(parts, dict) or not 2 <= len(parts) <= 100:
+            return jsonify(error="Mindestens zwei verschiedene Basisartikel wählen."), 400
+        for nr, qty in parts.items():
+            if type(qty) is not int or not 1 <= qty <= 9999:
+                return jsonify(error="Mengen müssen ganze Zahlen von 1 bis 9999 sein."), 400
+            if not conn.execute("""SELECT 1 FROM articles WHERE artikel_nr=? AND is_bundle=0
+                                  AND ek_net>0 AND lieferant_nr!='70029'""", (nr,)).fetchone():
+                return jsonify(error=f"Basisartikel oder EK für {nr} fehlt."), 400
+        conn.execute("DELETE FROM inventory_shipping WHERE item_id=?", (item_id,))
+        conn.execute("INSERT OR REPLACE INTO inventory_sets VALUES (?, ?)", (item_id,json.dumps(parts)))
+    return jsonify(success=True)
+
+
+@app.get("/api/inventory/search")
+def api_inventory_search():
+    q = request.args.get('q', '').strip()
+    postal = request.args.get('zip', '')
+    if not 2 <= len(q) <= 100 or not re.fullmatch('[0-9]{5}', postal):
+        return jsonify(error="Suchbegriff und fünfstellige PLZ prüfen."), 400
+    target = request.args.get('target','1')
+    ean = request.args.get('ean','').strip()
+    if not re.fullmatch('[1-9][0-9]{0,3}',target) or (ean and not re.fullmatch('[0-9]{8,14}',ean)):
+        return jsonify(error="Zielmenge oder Einzel-EAN prüfen."), 400
+    try:
+        return jsonify(rows=inventory.search(q, postal, int(target), ean))
+    except Exception:
+        return jsonify(error="eBay-Suche fehlgeschlagen. Bitte später erneut versuchen."), 502
 
 
 @app.route("/api/bootstrap")
@@ -2688,7 +2875,7 @@ def api_settings():
     with _db() as conn:
         for k in DEFAULT_SETTINGS:
             if k in b:
-                _set_setting(conn, k, _to_float(b[k], DEFAULT_SETTINGS[k]))
+                _set_setting(conn, k, _to_float(str(b[k]), DEFAULT_SETTINGS[k]))
         conn.commit()
     return jsonify({"success": True})
 
@@ -2890,8 +3077,17 @@ def api_offer_update(offer_id):
         qty = max(1, int(_to_float(b.get("offer_qty"), row["offer_qty"])))
         vk = _to_float(str(b.get("offer_vk")), row["offer_vk"])
         konk = _to_float(str(b.get("konk_unit")), row["konk_unit"])
+        if "market_total" in b:
+            market = _to_float(str(b["market_total"]), -1)
+            if not math.isfinite(market) or market < 0:
+                return jsonify(error="Gesamtpreis prüfen."),400
+            konk = market / qty
+        if not math.isfinite(vk) or vk < 0 or not math.isfinite(konk) or konk < 0:
+            return jsonify(error="Preis prüfen."),400
         if qty != row["offer_qty"]:
             konk = vk = 0.0
+        if (qty,vk,konk) != (row["offer_qty"],row["offer_vk"],row["konk_unit"]):
+            conn.execute("UPDATE online_offers SET price_release='' WHERE id=?", (offer_id,))
         if "offer_vk" in b:
             conn.execute("UPDATE online_offers SET notes='' WHERE id=? AND notes='Aus flour übernommen'", (offer_id,))
         cur_sel = int(row["selected"]) if "selected" in row.keys() else 1

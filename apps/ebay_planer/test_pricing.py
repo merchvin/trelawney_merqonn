@@ -66,9 +66,14 @@ class PriceTest(unittest.TestCase):
         (art/'meta.json').write_text(json.dumps(dict(titel='Pica',html='<p>Test</p>',gpsr_key='pica',
             ebay_quantity=2,uploaded_1und1_at='test',ebay_kategorie='178968',ebay_merkmale='EAN=4260056153013')))
         with app._db() as db:
-            db.execute("UPDATE online_offers SET offer_vk=80.79")
+            db.execute("UPDATE online_offers SET offer_vk=80.79,konk_unit=1.4")
         with patch.object(app,'_get_live_ebay_sku_map',return_value=({},'')), \
                 patch.object(app,'_load_gpsr_profiles',return_value={'pica':{'name':'Pica'}}):
+            self.assertEqual(self.client.post('/api/offers/export_ebay_csv',json={}).status_code,400)
+            with app._db() as db:
+                row=app._load_evaluated_offers(db)[0][0]
+            self.assertEqual(self.client.post('/api/offers/'+str(row['id'])+'/release',
+                json=dict(confirm=True,key=row['pending_key'])).status_code,200)
             result = self.client.post('/api/offers/export_ebay_csv',json={})
         self.assertEqual(result.status_code,200)
         export=next(csv.DictReader(io.StringIO(result.data.decode('utf-8-sig')),delimiter=';'))
@@ -76,3 +81,40 @@ class PriceTest(unittest.TestCase):
         self.assertEqual(export['Product:EAN'],'4260056153020')
         self.assertEqual(export['C:EAN'],'4260056153020')
         self.assertEqual(export['*Description'].count('class="mq-stage"'),1)
+
+    def test_explicit_market_release(self):
+        offer='/api/offers/'+str(self.item['id'])
+        with app._db() as db:
+            db.execute("UPDATE articles SET ek_net=3.83 WHERE artikel_nr='10654'")
+            db.execute("UPDATE online_offers SET offer_qty=10")
+            db.execute("UPDATE articles SET bundle_menge=10 WHERE artikel_nr='10724'")
+        self.item['qty']=10
+        self.client.post('/api/settings',json={'include_work':1,'hourly_cost':24,'pack_minutes':5})
+        p=self.preview(70.89)
+        self.assertEqual(p['floor'],76.89)
+        self.assertTrue(p['above'])
+        self.assertEqual(self.apply(p),409)
+        def evaluate():
+            with app._db() as db, patch.object(app,'_get_live_ebay_sku_map',return_value=({},'')):
+                return app._load_evaluated_offers(db)[0][0]
+        def save(price):
+            self.assertEqual(self.client.post(offer,json=dict(offer_vk=price,market_total=70.89)).status_code,200)
+            return evaluate()
+        def release(key):
+            return self.client.post(offer+'/release',json=dict(confirm=True,key=key)).status_code
+        x=save(79.90)
+        self.assertEqual(x['a2_state'],'premium')
+        self.assertIn('11,86',x['a2_txt'])
+        self.assertFalse(x['a2_ok'])
+        self.assertEqual(release(x['pending_key']),200)
+        self.assertTrue(evaluate()['a2_ok'])
+        self.client.post('/api/settings',json={'hourly_cost':25})
+        self.assertFalse(evaluate()['a2_ok'])
+        self.assertEqual(release(x['pending_key']),409)
+        self.assertEqual(save(73.53)['a2_state'],'warn')
+        self.assertEqual(save(40)['a2_state'],'bad')
+        self.assertEqual(release(None),409)
+        self.client.post('/api/settings',json={'include_work':0})
+        self.assertEqual(self.preview(70.89)['floor'],73.53)
+        self.assertTrue(self.client.post(offer,json=dict(offer_vk=80,market_total=0)).json['success'])
+        self.assertTrue(evaluate()['a2_ok'])
