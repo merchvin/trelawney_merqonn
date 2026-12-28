@@ -71,3 +71,19 @@ Kalkulation mit 6 € Hermes brutto, 15 % Ziel-DB, mindestens 4 € DB, ohne Ver
 | 10695 | 407262492885 | 14,80 + 6,71 | 21,51 € |
 
 Bei 10695 bleibt der direkte Zehnerpack für 21,32 € günstiger. Für BIG Ink kleinere Versandarten prüfen. Die fünf ursprünglichen Startpreisvorschläge liegen oberhalb der Einzelpreisvergleiche.
+
+## Tagesabschluss 28.12.2026
+
+Der Live-Abgleich bestätigt alle fünf Pica-Angebote. Diese Artikel nicht erneut als neue Angebote hochladen.
+
+| flour | Angebot | Preis | eBay-Nr. |
+|---|---|---|---|
+| 10724 | 50 × Classic Double 559 | 80,79 € | 880242632623 |
+| 10720 | 10 × BIG Ink Rot | 79,90 € | 880243054494 |
+| 10722 | 10 × BIG Ink Blau | 79,90 € | 880243398328 |
+| 10718 | 10 × BIG Ink Schwarz | 79,90 € | 880243398331 |
+| 10716 | 10 × BIG Ink Weiß | 79,90 € | 880243398333 |
+
+Jeweils zwei Sets beim Einstellen. Der verfügbare eBay-Ergebnisbericht und die lokale SQLite-Sicherung liegen unter Abschluss-2026-12-28.
+
+Als Nächstes #10714 (10 × Pica Dry 3030) und #10723 (100 × Zimmermannsstifte) kalkulieren. eBay-Wettbewerb inklusive Versand prüfen, bei #10723 auch Angebot 124792570584. Preis und reservierte Mengen vor Export bestätigen. Bestehende Angebote unverändert lassen.
