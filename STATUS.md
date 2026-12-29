@@ -1,4 +1,7 @@
 # MerQonn / Trelawney – Projektstand & Übergabe
+
+**Handel · [Wiedereinstieg 30.12.2026](projekte/01_handel/ebay_ausbau/Wiedereinstieg-2026-12-30.md)** — Charge 10 abgeschlossen. Weiter mit ProNa A4 und Collegeblöcken. Filmer und Buchbutler sind vorgemerkt.
+
 **Stand:** 19.12.2026
 
 ## 1. Systemlandschaft, Pfade & Ports

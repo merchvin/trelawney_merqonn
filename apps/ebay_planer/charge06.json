@@ -1,0 +1,18 @@
+{
+  "880245542892": {
+    "parts": {
+      "10648": 3,
+      "10703": 3
+    },
+    "material": 0.5,
+    "method": "warensendung"
+  },
+  "880245542966": {
+    "parts": {
+      "10648": 4,
+      "10703": 4
+    },
+    "material": 0.5,
+    "method": "warensendung"
+  }
+}

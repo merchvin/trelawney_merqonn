@@ -1,6 +1,72 @@
 {
-  "updated_at": "23.12.2026 15:59",
+  "updated_at": "29.12.2026 14:10",
   "items": [
+    {
+      "artikel_nr": "10742",
+      "bezeichnung": "BUND A5 · Lineatur 2 · Luchsgeschwister",
+      "hersteller": "ProNa",
+      "ean": "4015290470026",
+      "ek_net": 0.28,
+      "ebay_qty": 20,
+      "ebay_vk": 19.99,
+      "konk_unit": 0.79,
+      "released_at": "29.12.2026 14:10"
+    },
+    {
+      "artikel_nr": "10745",
+      "bezeichnung": "BUND A5 · Lineatur 3 · Eisvogel",
+      "hersteller": "ProNa",
+      "ean": "4015290470033",
+      "ek_net": 0.28,
+      "ebay_qty": 20,
+      "ebay_vk": 19.99,
+      "konk_unit": 0.79,
+      "released_at": "29.12.2026 14:10"
+    },
+    {
+      "artikel_nr": "10743",
+      "bezeichnung": "BUND A5 · Lineatur 5 · Europäischer Wolf",
+      "hersteller": "ProNa",
+      "ean": "4015290470057",
+      "ek_net": 0.28,
+      "ebay_qty": 20,
+      "ebay_vk": 19.99,
+      "konk_unit": 0.79,
+      "released_at": "29.12.2026 14:10"
+    },
+    {
+      "artikel_nr": "10749",
+      "bezeichnung": "BUND A5 · Lineatur 6 · Raufußkauz",
+      "hersteller": "ProNa",
+      "ean": "4015290470064",
+      "ek_net": 0.28,
+      "ebay_qty": 20,
+      "ebay_vk": 19.99,
+      "konk_unit": 0.79,
+      "released_at": "29.12.2026 14:10"
+    },
+    {
+      "artikel_nr": "10748",
+      "bezeichnung": "BUND A5 · Lineatur 7 · Fischotter",
+      "hersteller": "ProNa",
+      "ean": "4015290470071",
+      "ek_net": 0.28,
+      "ebay_qty": 20,
+      "ebay_vk": 19.99,
+      "konk_unit": 0.79,
+      "released_at": "29.12.2026 14:10"
+    },
+    {
+      "artikel_nr": "10746",
+      "bezeichnung": "BUND A5 · Lineatur 10 · Laubfrosch",
+      "hersteller": "ProNa",
+      "ean": "4015290470101",
+      "ek_net": 0.28,
+      "ebay_qty": 20,
+      "ebay_vk": 19.99,
+      "konk_unit": 0.79,
+      "released_at": "29.12.2026 14:10"
+    },
     {
       "artikel_nr": "10833",
       "bezeichnung": "24x Spielblock Würfelspiel Knobel Block große Schrift insg. 960 Seiten",

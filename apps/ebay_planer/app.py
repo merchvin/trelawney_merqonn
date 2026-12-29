@@ -312,7 +312,7 @@ def init_db():
 
 
         # Bereits veröffentlichte Sets einmalig übernehmen. Lokale Änderungen bleiben erhalten.
-        for marker, group in [('pica_03_04', PICA_SETS), ('charge_05', CHARGE05)]:
+        for marker, group in [('pica_03_04', PICA_SETS), ('charge_05', CHARGE05), ('charge_06', CHARGE06), ('charge_07', CHARGE07), ('charge_08', CHARGE08), ('charge_09', CHARGE09), ('charge_10a', CHARGE10A), ('charge_10b', CHARGE10B)]:
             if not conn.execute("INSERT OR IGNORE INTO settings(key,value) VALUES (?, '1')", (marker,)).rowcount:
                 continue
             for item_id, spec in group.items():
@@ -325,6 +325,12 @@ def init_db():
 PICA_SETS = json.loads(Path(__file__).with_name('pica_sets.json').read_text(encoding='utf-8'))
 
 
+CHARGE10B = json.loads(Path(__file__).with_name('charge10b.json').read_text(encoding='utf-8'))
+CHARGE10A = json.loads(Path(__file__).with_name('charge10a.json').read_text(encoding='utf-8'))
+CHARGE09 = json.loads(Path(__file__).with_name('charge09.json').read_text(encoding='utf-8'))
+CHARGE08 = json.loads(Path(__file__).with_name('charge08.json').read_text(encoding='utf-8'))
+CHARGE07 = json.loads(Path(__file__).with_name('charge07.json').read_text(encoding='utf-8'))
+CHARGE06 = json.loads(Path(__file__).with_name('charge06.json').read_text(encoding='utf-8'))
 CHARGE05 = json.loads(Path(__file__).with_name('charge05.json').read_text(encoding='utf-8'))
 
 
@@ -2699,7 +2705,7 @@ def api_inventory():
     except Exception:
         return jsonify(error="eBay-Bestand konnte nicht abgerufen werden."), 502
     for item in active:
-        spec = CHARGE05.get(item['item_id']) or PICA_SETS.get(item['item_id'])
+        spec = CHARGE10B.get(item['item_id']) or CHARGE10A.get(item['item_id']) or CHARGE09.get(item['item_id']) or CHARGE08.get(item['item_id']) or CHARGE07.get(item['item_id']) or CHARGE06.get(item['item_id']) or CHARGE05.get(item['item_id']) or PICA_SETS.get(item['item_id'])
         if spec and spec['parts'] == sets.get(item['item_id']):
             item['material'] = spec['material']
             if 'pack_minutes' in spec:

@@ -1,5 +1,8 @@
 # eBay-Ausbau – 28.12.2026
 
+**Handel · [Wiedereinstieg 30.12.2026](Wiedereinstieg-2026-12-30.md)** — Charge 10 abgeschlossen. Weiter mit ProNa A4 und Collegeblöcken. Filmer und Buchbutler sind vorgemerkt.
+
+
 ## Ausgangslage
 - Lokale flour-Datei vom 23.12., 5.678 Artikel in SQLite. Der Export enthält keine erkennbare verfügbare Stückzahl.
 - 19 geplante Angebote. Die Live-Abfrage bestätigt 10833, 10834 und 10835. Die zwei lokal grünen Angebote gehören dazu. Bei 10833 fehlt lokal der Fotonachweis.
@@ -140,3 +143,67 @@ Die vorherige Preisregel ist abgelöst. Gesamtpreis von 358584903793 für 83512 
 
 ## 29.12.2026 · Knobelblock-Fotos
 10er 880245005238 und 20er 880209034440 jeweils sieben Bilder live bestätigt. Bestehende Bilder 1–3 erhalten. Positionen 4, 6, 8, 9 aus dem 24er 880213980547 angehängt. 24er unverändert. Rekonstruktion aus lokaler Fotogalerie allein würde Bilder verlieren, daher vor Aktualisierungen immer aktuellen Live-Stand einlesen. Zwei neue [Vorschauen](../../../shared/catalogs/Knobelblock/index.html) wegen geänderter Druckdetails nur lokal gespeichert.
+
+## 29.12.2026 · Charge 06 veröffentlicht
+
+[Pica Classic 520 Rot und Schwarz](../../../shared/catalogs/Charge-06/index.html) mit je zwei Sets. 880245542892 mit 3+3 zu 15,99 €, 880245542966 mit 4+4 zu 18,99 €. GetItem bestätigt aktive Angebote, Preis, Menge, kostenlose Warensendung, Bilder und Beschreibung. Zusätzlich je 14 Stück 10648 und 10703 einplanen. Keine Reservierung in flour.
+
+## 29.12.2026 · Charge 07 veröffentlicht
+
+[Pica Classic 520 Blau/Rot und Blau/Schwarz](../../../shared/catalogs/Charge-07/index.html) je 2 Sets pro Angebot. Blau/Rot 880245547314 und 880245547373, Blau/Schwarz 880245547430 und 880245547470. Jeweils 3+3 zu 15,99 € und 4+4 zu 18,99 €. GetItem bestätigt aktive Angebote, Preis, Menge, kostenlose Warensendung, drei Bilder und Beschreibung. Zusätzlich 28 × 10702 und je 14 × 10648 und 10703 einplanen. Keine Reservierung in flour. Kein eindeutiger Konkurrenztreffer mit identischem Lieferumfang.
+
+## 29.12.2026 · Charge 08 veröffentlicht
+
+[Pica 520](../../../shared/catalogs/Charge-08/index.html) je zwei Sets. Blau 880245553252 und 880245553420 zu 14,79 und 17,49 €. Dreifarbig 880245553567 und 880245553734 zu 15,99 und 20,49 €. GetItem bestätigt aktive Angebote, Menge, Preis, kostenlose Warensendung, Bilder und Beschreibung. Zusätzlich 38 × 10702 und je 10 × 10648 und 10703 einplanen. Keine Reservierung in flour. Damit je 66 Stück pro Farbe für Chargen 05 bis 08 bei Startmengen, Altangebote separat berücksichtigen.
+
+Vergleich 267492009744 zu 1,35 € je blauem Marker und einmal 6,77 € für 6 und 8 Stück laut eBay. Dreifarbig bei 134011532171, 134010712022, 134011536264 rechnerisch 16,89 und 22,36 € bei einmal 5,95 € Versand. Kombiversand zwischen Farben unbestätigt.
+
+## 29.12.2026 · Charge 09 und Filmer
+
+[Pica BIG Dry 6040 + 6071](https://www.ebay.de/itm/880245563386) live bestätigt, 2 Sets je 28,99 € inklusive Warensendung. Zusätzlich je 2 × 10682 und 10685 einplanen, keine Reservierung in flour. [Vergleich und nächste Vorschläge](Charge-09-Vergleich.csv). eBay-Preise inklusive Versand für PLZ 83512. Kalkulation mit 3,10 € Versand, 0,50 € Material, 5 Minuten Arbeit zu 24 €/h, 19 % USt und 12 % + 0,35 € Gebühren. Jeweils geschätzter DB je Bestellung. Keine automatischen Preisänderungen.
+
+## 29.12.2026 · Filmer und Buchbutler
+
+**Filmer (70023)** hat einen API-Zugang angeboten. Laut Händler ist das Sortiment deutlich größer als bei Pica. Die rund 200 lokalen Artikel sind nur der bisherige Datenbestand. Als Nächstes E-Mail-Verlauf und technische Unterlagen auswerten. Prüfen, ob die API Artikelnummern, EAN, EK, Verfügbarkeit, Maße, Gewichte, Bilder und Herstellerangaben liefert und welche Bildnutzung auf Marktplätzen gestattet ist. Vor dem Import anhand der drei Filmer-Kandidaten die Zuordnung zu flour testen.
+
+**Buchbutler** ist als späteres Handelsziel im Masterplan vorgemerkt. Die API-Freischaltung läuft. Ziel ist der Verkauf von Büchern per Dropshipping. Nach Freischaltung ISBN, Verfügbarkeit, Preisbindung, Gebühren und Versandkosten sowie Bestellübermittlung, Versandstatus, Storno und Retouren prüfen. Vertriebskanal noch offen.
+
+## 29.12.2026 · Filmer-Schriftwechsel und ProNa
+
+Die zweiseitige filmer.pdf bestätigt tägliche CSV-Bereitstellung per SFTP. Eine API ist in diesem Schriftwechsel nicht dokumentiert. WinSCP klärt die Serverrolle nicht. Musterdateien fehlen in der PDF. [Antwortentwurf](Filmer-Antwortentwurf.md) noch nicht versandt. Nach Eingang Artikel, Kategorie und Bestand über die Lieferantenartikelnummer abgleichen. Zunächst Test ohne Änderungen in flour oder eBay.
+
+ProNa 70022 hat 45 Einzelpositionen mit EK und EAN. Vier EAN-Treffer bei eBay, teils abweichende Formate oder Mengen. Titelvergleich für 10741, A5 Lineatur 1, [10 Stück zu 15,99 € inklusive Versand](https://www.ebay.de/itm/257854203416). Bei 14,99 € bleiben kalkuliert 2,05 € DB mit EK 2,80 €, Warensendung 3,10 €, Material 0,50 €, Arbeit 2 €, Gebühren 12 % + 0,35 €, USt 19 %. Vor Freigabe Blattzahl, Ausführung, Bestand, verpackte Maße, Gewicht und Originalfoto prüfen. Vergleich für [5 A4-Hefte](https://www.ebay.de/itm/183907472844) 5,94 € + 4,00 € Porto. Bei 0,48 € EK je Heft rund −1,19 € DB, daher zurückgestellt.
+
+## 29.12.2026 · ProNa 10741 korrigierter Preisvergleich
+
+Der Vorschlag 14,99 € für zehn A5-Hefte Lineatur 1 ist verworfen. EK 0,28 € netto je Heft, Endkundenpreis laut flour 0,45 €. eBay für 83512 inkl. Porto, andere Marken mit gleicher Lineatur und Menge. Gewerblich [Landré](https://www.ebay.de/itm/264736174948) 8,49 €, privat [umixx](https://www.ebay.de/itm/177885305095) 5,40 €. Der frühere Vergleich 257854203416 zu 15,99 € hatte laut eBay keine Verkäufe. DB bei 8,49 € mit bisheriger Warensendungskalkulation und fünf Minuten Arbeit −2,63 €. Kostendeckung ab 12,15 €. Kein Upload. Zwanzig Hefte zu 16,89 € nur bei bestätigtem Versand bis 1 kg weiter prüfen. Vergleich Landré zweimal 8,49 € ohne Porto.
+
+## 29.12.2026 · ProNa-Schulhefte mit Blauem Engel
+
+Laut Händler tragen alle ProNa-Schulhefte im Bestand den Blauen Engel. Für den Preisvergleich zuerst die EAN aus flour mit der GTIN der Produktseite abgleichen. Marken, Motive und Blattzahl je Artikel prüfen.
+
+10743, EAN 4015290470057, EK 0,28 € netto. Exakter GTIN-Treffer bei [memo S217005](https://www.memo.de/bund-heft-a5-lineatur-5-kariert-s2170). Tabelle und Maße bestätigen DIN A5 trotz A4 im Fließtext. BUND, Europäischer Wolf, Lineatur 5 kariert ohne Rand, 80 g/m² Recyclingpapier, Blauer Engel UZ 14b. memo nennt 16 Blatt (32 Seiten), Händler 16 Seiten. Vor Veröffentlichung am Exemplar prüfen. 0,79 € je Heft, ab 25 Stück 0,70 €. 20 Stück bei memo inklusive 5,99 € Versand für 21,79 €. Testpreis 18,99 € mit geschätzt 2,13 € DB bei Warensendung bis 1 kg. Gewicht inklusive Verpackung offen.
+
+## 29.12.2026 · EAN-Abgleich aller neun ProNa-A5-Lineaturen
+
+[Preise und Quellen](ProNa-A5-2026-12-29.csv) für 10741 bis 10749. Alle GTINs stimmen mit BUND bei memo überein, jeweils 16 Blatt und Blauer Engel UZ 14b. Aktionspreise für 1, 4 und 9. Für 2, 3, 5, 6, 7 und 10 sind 20er-Sets zu 18,99 € Kandidaten, sofern das versandfertige Set innerhalb des 1-kg-Tarifs bleibt. DB 2,13 € bei fünf Minuten Arbeit. Keine Veröffentlichung. Tatsächliche Motive, Blattzahl, freie Bestände und verpacktes Gewicht prüfen. Vergleich für eine Bestellung nur dieser Hefte ohne Warenkorbprüfung.
+
+## 29.12.2026 · Korrektur ProNa A5 nach Wiegung
+
+20 Hefte allein wiegen laut Händler etwas über 1 kg. Für sämtliche 20er-Sets ersetzt ware2kg (4,00 € laut Planer) die bisherige 3,10-€-Annahme. Die DB-Spalte in ProNa-A5-2026-12-29.csv wurde um 0,90 € nach unten korrigiert. DB bei 18,99 € jetzt 1,23 €, bei 19,99 € 1,95 €. Preisvorschlag offen. Händler erstellt [eigene Fotos für Charge 10](ProNa-Fotos-Charge-10.md). Keine Veröffentlichung.
+
+## 29.12.2026 · Charge 10 im Fotostudio
+
+Sechs [Beschreibungsvorschauen](../../../shared/catalogs/Charge-10/index.html) und Fotoaufträge für je 20 Hefte zu 19,99 € vorbereitet. Reihenfolge 10742, 10745, 10743, 10749, 10748, 10746. EAN-Zuordnung für alle sechs bestätigt. Fotos, Motive, Blattzahl, freie Setmengen und Verpackungsmaße noch prüfen. eBay-Profilabruf per Account API mit HTTP 403 abgewiesen. Versandprofil für Warensendung mit Zuschlag noch offen. Keine Veröffentlichung.
+
+## 29.12.2026 · Charge 10a veröffentlicht
+
+10742 Luchsgeschwister 880245932441, 10745 Eisvogel 880245932496, 10743 Europäischer Wolf 880245932564. GetItem jeweils aktiv, 1 × 20 Hefte zu 19,99 €, vier Fotos und Vorlage bestätigt. Je 20 Hefte einplanen, keine Reservierung in flour. Hersteller laut Rückseite VENCEREMOS. Kostenloser Dienst DE_DEPOST_BUECHER_WAREN_MAXI2, Profil 269369463013, zwei Tage Bearbeitungszeit. Planer ware2kg. Übrige Entwürfe 10749, 10748 und 10746 offen.
+
+## 29.12.2026 · Fotoprüfung Charge 10b
+
+[Alle 24 Originalfotos](../../../shared/catalogs/Charge-10/Fotos.html) lokal vorhanden. Die neuen Serien 10749 Raufußkauz, 10748 Fischotter und 10746 Laubfrosch stimmen mit den Entwürfen überein. Jeweils 16 Blatt A5 mit 80 g/m² laut Umschlag. EAN, Lineatur und VENCEREMOS auf den eigenen Fotos kontrolliert. Für Lineatur 10 ist die Herstellernummer 47010.
+
+## 29.12.2026 · Charge 10b veröffentlicht
+
+10749 Raufußkauz 880245987198, 10748 Fischotter 880245987302 und 10746 Laubfrosch 880245987411. GetItem bestätigt je 1 Set aus 20 Heften, 19,99 €, 4 Fotos, Standardbeschreibung, 2 Tage Bearbeitungszeit und kostenlose DE_DEPOST_BUECHER_WAREN_MAXI2 mit Profil 269369463013. Alle sechs Angebote der Charge 10 zusammen binden zum Start 120 Hefte. Keine Reservierung in flour.
