@@ -1,0 +1,78 @@
+{
+  "880245005238": {
+    "parts": {
+      "10167": 10
+    },
+    "material": 0.5,
+    "method": "warensendung",
+    "pack_minutes": 3
+  },
+  "880245005359": {
+    "parts": {
+      "10648": 6
+    },
+    "material": 0.5,
+    "method": "warensendung"
+  },
+  "880245005428": {
+    "parts": {
+      "10703": 6
+    },
+    "material": 0.5,
+    "method": "warensendung"
+  },
+  "880245005462": {
+    "parts": {
+      "10162": 6
+    },
+    "material": 0.5,
+    "method": "warensendung"
+  },
+  "880245005511": {
+    "parts": {
+      "10183": 6
+    },
+    "material": 0.5,
+    "method": "warensendung"
+  },
+  "880245005555": {
+    "parts": {
+      "10648": 8
+    },
+    "material": 0.5,
+    "method": "warensendung"
+  },
+  "880245005604": {
+    "parts": {
+      "10703": 8
+    },
+    "material": 0.5,
+    "method": "warensendung"
+  },
+  "880245005643": {
+    "parts": {
+      "10162": 8
+    },
+    "material": 0.5,
+    "method": "warensendung"
+  },
+  "880245005677": {
+    "parts": {
+      "10183": 8
+    },
+    "material": 0.5,
+    "method": "warensendung"
+  },
+  "880245005743": {
+    "parts": {
+      "10665": 1,
+      "10666": 1,
+      "10664": 1,
+      "10661": 1,
+      "10663": 1,
+      "10662": 1
+    },
+    "material": 0.5,
+    "method": "warensendung"
+  }
+}

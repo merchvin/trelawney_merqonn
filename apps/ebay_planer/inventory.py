@@ -1,4 +1,5 @@
 """Lesender Vergleich eigener eBay-Angebote mit flour und eBay Browse."""
+from concurrent.futures import ThreadPoolExecutor
 import base64
 import json
 import re
@@ -86,7 +87,7 @@ def compare(active, articles, cfg, sets=None):
                 if cfg.get(key,0) > 0:
                     postage = cfg[key] / vat if key == "ebay_ship_gross" else cfg[key]
                     # Das bestehende Kalkulationsmodell erwartet Bruttoversand.
-                    costs = dict(cfg, ebay_ship_gross=postage * vat)
+                    costs = dict(cfg, pack_minutes=row.get('pack_minutes', cfg.get('pack_minutes', 5)), ebay_ship_gross=(postage + row.get('material', 0)) * vat)
                     m = _calc_offer_margin(ek, pack, total, 0, costs)
                     margins[key] = {k:m[k] for k in ('floor_vk','db','db_pct','margin_state')}
         result.append(dict(row,nr=nr,base=base,pack=pack,ek=ek,components=components,
@@ -98,9 +99,48 @@ def compare(active, articles, cfg, sets=None):
     return result
 
 
-def read_active():
+SERVICES = {
+    'DE_DPBuecherWarensendung': ('warensendung', 'Post Warensendung'),
+    'DE_DEPOST_BUECHER_WAREN_MAXI': ('warensendung', 'Post Warensendung 1 kg'),
+    'DE_DEPOST_BUECHER_WAREN_MAXI2': ('ware2kg', 'Post Warensendung 2 kg'),
+    'DE_HermesPackchen': ('ebay_ship_gross', 'Hermes Päckchen'),
+    'DE_DHLKleinpaket': ('kleinpaket', 'DHL Kleinpaket'),
+}
+
+
+def service_details(token, item_id):
+    if not re.fullmatch(r'[0-9]+', item_id):
+        return {}
+    xml = ('<?xml version="1.0" encoding="utf-8"?>'
+           '<GetItemRequest xmlns="urn:ebay:apis:eBLBaseComponents">'
+           f'<ItemID>{item_id}</ItemID><DetailLevel>ReturnAll</DetailLevel>'
+           '<IncludeItemSpecifics>false</IncludeItemSpecifics></GetItemRequest>')
+    root, ack, _ = ebay._trading_call('GetItem', xml, token)
+    options = root.findall('e:Item/e:ShippingDetails/e:ShippingServiceOptions', ebay.NS)
+    if ack not in ('Success', 'Warning') or len(options) != 1:
+        return {}
+    code = options[0].findtext('e:ShippingService', '', ebay.NS)
+    cost = options[0].findtext('e:ShippingServiceCost', None, ebay.NS)
+    method, label = SERVICES.get(code, (None, code))
+    return dict(service=code, actual=method, service_label=label, shipping=cost)
+
+
+def read_active(approved=None):
     cfg = ebay._load_json(ebay.API_CFG_PATH, {})
-    return ebay.fetch_all_active_listings(ebay._refresh_access_token(cfg))
+    token = ebay._refresh_access_token(cfg)
+    rows = ebay.fetch_all_active_listings(token)
+    def inspect(row):
+        try:
+            row.update(service_details(token, row['item_id']))
+        except (OSError, RuntimeError, ebay.ET.ParseError):
+            row['service_error'] = True
+
+    # Profilnamen dienen nur zur Auswahl der zusätzlich zu prüfenden Angebote.
+    targets = [r for r in rows if r['item_id'] in (approved or {})
+               or 'warensendung' in (r.get('profile') or '').lower()]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(inspect, targets))
+    return rows
 
 
 def search(query, zip_code, target=1, ean=""):
@@ -141,6 +181,10 @@ def assess(row, cfg, approved=None):
     """Prüfhinweise können sich überschneiden. Ohne Freigabe nur simulieren."""
     flags = []
     result = dict(flags=flags, approved=approved, best=None, larger=None)
+    if approved and row.get('actual') not in approved:
+        flags.append('mismatch' if row.get('service') else 'unchecked')
+    elif 'warensendung' in (row.get('profile') or '').lower() and row.get('actual') not in ('warensendung','ware2kg'):
+        flags.append('mismatch' if row.get('service') else 'unchecked')
     if row['match'] not in ('SKU','Set') or row['duplicate']:
         flags.append('mapping')
     options = [key for key in METHODS if key in row['margins']
@@ -153,9 +197,7 @@ def assess(row, cfg, approved=None):
         return cfg[key]/vat if key == 'ebay_ship_gross' else cfg[key]
     best = result['best'] = min(options, key=cost)
     margin = row['margins'][best]
-    current = {'warensendung':'warensendung', 'ware2kg':'warensendung',
-               'kleinpaket':'kleinpaket', 'ebay_ship_gross':'hermes'}[best]
-    if approved is None or current not in (row.get('profile') or '').lower():
+    if approved is None or row.get('actual') != best:
         flags.append('shipping')
     if margin['margin_state'] == 'ok':
         if not flags:
@@ -170,7 +212,7 @@ def assess(row, cfg, approved=None):
     target = row['pack'] * 2
     if target <= 9999 and margin['floor_vk'] > 0:
         alt = _calc_offer_margin(row['ek'], target, unit*target, 0,
-                                  dict(cfg, ebay_ship_gross=cost(best)*vat))
+                                  dict(cfg, pack_minutes=row.get('pack_minutes', cfg.get('pack_minutes', 5)), ebay_ship_gross=(cost(best) + row.get("material", 0))*vat))
         if alt['margin_ok']:
             flags.append('bundle')
             result['larger'] = target

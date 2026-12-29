@@ -27,6 +27,7 @@ TRELAWNEY_DIR = BASE_DIR.parent.parent
 SHARED_DIR = TRELAWNEY_DIR / "shared"
 sys.path.insert(0, str(SHARED_DIR))
 import inventory
+import blockpreis
 from merqonn_listing import COPY_RULE, render_listing
 
 ARTICLES_DIR = SHARED_DIR / "articles"
@@ -307,6 +308,23 @@ def init_db():
             conn.execute("ALTER TABLE online_offers ADD COLUMN selected INTEGER NOT NULL DEFAULT 1")
         except sqlite3.OperationalError:
             pass
+
+
+        # Bereits veröffentlichte Sets einmalig übernehmen. Lokale Änderungen bleiben erhalten.
+        for marker, group in [('pica_03_04', PICA_SETS), ('charge_05', CHARGE05)]:
+            if not conn.execute("INSERT OR IGNORE INTO settings(key,value) VALUES (?, '1')", (marker,)).rowcount:
+                continue
+            for item_id, spec in group.items():
+                if conn.execute("INSERT OR IGNORE INTO inventory_sets VALUES (?,?)",
+                                (item_id, json.dumps(spec['parts']))).rowcount:
+                    conn.execute("INSERT OR IGNORE INTO inventory_shipping VALUES (?,?)",
+                                 (item_id, json.dumps([spec['method']])))
+
+
+PICA_SETS = json.loads(Path(__file__).with_name('pica_sets.json').read_text(encoding='utf-8'))
+
+
+CHARGE05 = json.loads(Path(__file__).with_name('charge05.json').read_text(encoding='utf-8'))
 
 
 def _get_settings(conn):
@@ -1247,8 +1265,8 @@ HTML = r"""<!DOCTYPE html>
 <div class="wrap">
   <header>
     <div>
-      <h1>🚀 Online- &amp; Bundle-Planer <span style="font-size:13px; color:#64d2ff; font-weight:600;">eBay &amp; Webshop</span></h1>
-      <div class="sub">Schritt 2 nach Importer/flour: Lieferant wählen → Bundles &amp; Einzelartikel planen → 5-Punkte-Ampel abarbeiten → eBay-CSV</div>
+      <h1>Angebotskontrolle <span style="font-size:13px; color:#64d2ff; font-weight:600;">eBay &amp; Webshop</span></h1>
+      <div class="sub">Aktive Angebote, Stücklisten, Versand und Deckungsbeiträge prüfen · CSV als Reserve</div>
     </div>
     <div class="row" style="align-items:center;">
       <select id="globalSupplier" style="min-width:220px; font-weight:600;" onchange="onSupplierChange()">
@@ -1275,14 +1293,14 @@ HTML = r"""<!DOCTYPE html>
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" id="tabBtn-1" onclick="switchTab(1)">1. flour-Sortiment filtern &amp; planen</button>
-    <button class="tab-btn" id="tabBtn-2" onclick="switchTab(2)">2. Geplante Online-Angebote &amp; 5-Punkte-Ampel <span id="tab2Badge" class="tag info-tag" style="margin-left:6px;">0</span></button>
-    <button class="tab-btn" id="tabBtn-3" onclick="switchTab(3)">3. eBay-Bestand &amp; Altangebote</button>
+    <button class="tab-btn active" id="tabBtn-3" onclick="switchTab(3)">eBay-Bestand &amp; Versand</button>
+    <button class="tab-btn" id="tabBtn-1" onclick="switchTab(1)">flour-Sortiment</button>
+    <button class="tab-btn" id="tabBtn-2" onclick="switchTab(2)">Entwürfe &amp; CSV <span id="tab2Badge" class="tag info-tag" style="margin-left:6px;">0</span></button>
   </div>
   {% include 'inventory.html' %}
 
   <!-- TAB 1: KATALOG FILTERN & PLANEN -->
-  <div id="tab-1" class="tab-pane active">
+  <div id="tab-1" class="tab-pane">
     <div class="card">
       <div class="row" style="margin-bottom:10px;">
         <input id="cSearch" type="text" placeholder="Suche Art.-Nr., Bezeichnung, EAN, Marke…" style="width:240px" oninput="debounceCatalog()">
@@ -1536,7 +1554,7 @@ HTML = r"""<!DOCTYPE html>
 </div>
 
 <script>
-let ACTIVE_TAB = 1;
+let ACTIVE_TAB = 3;
 let CAT_PAGE = 1;
 const CAT_PER_PAGE = 80;
 let CAT_TOTAL = 0;
@@ -1624,7 +1642,7 @@ async function loadBootstrap() {
 
   const ec = d.ebay_cfg || {};
   document.getElementById('ebayCfgHint').textContent =
-    `Arbeit ${fmt(workCost())} € je Sendung · eBay-Menge je Artikel im Fotostudio (Schritt 5) · Versandprofil="${ec.shipping_profile || '(nicht gesetzt)'}"`;
+    `Arbeit ${fmt(workCost())} € je Sendung · eBay-Menge je Artikel im Fotostudio (Schritt 5) · CSV-Standardprofil="${ec.shipping_profile || '(nicht gesetzt)'}"`;
 }
 
 async function saveSettings() {
@@ -2646,10 +2664,11 @@ async function saveGpsrProfile() {
 }
 
 </script>
-<script src="/static/inventory.js?v=pricing2"></script>
+<script src="/static/inventory.js?v=control7"></script>
 <script>
 (async function init() {
   await loadBootstrap();
+  loadInventory();
   await loadCatalog();
   await loadOffers();
 })();
@@ -2667,20 +2686,27 @@ def index():
 
 @app.get("/api/inventory")
 def api_inventory():
-    try:
-        active = inventory.read_active()
-    except Exception:
-        return jsonify(error="eBay-Bestand konnte nicht abgerufen werden."), 502
+    init_db()
     with _db() as conn:
         articles = [dict(r) for r in conn.execute(
             "SELECT artikel_nr,bezeichnung,bundle_menge,bundle_ref,is_bundle,ek_net,lieferant_nr,ean FROM articles")]
         cfg = _get_settings(conn)
         sets = {r["item_id"]: json.loads(r["parts"]) for r in conn.execute("SELECT * FROM inventory_sets")}
         shipping = {r["item_id"]: json.loads(r["methods"]) for r in conn.execute("SELECT * FROM inventory_shipping")}
+    try:
+        active = inventory.read_active(shipping)
+    except Exception:
+        return jsonify(error="eBay-Bestand konnte nicht abgerufen werden."), 502
+    for item in active:
+        spec = CHARGE05.get(item['item_id']) or PICA_SETS.get(item['item_id'])
+        if spec and spec['parts'] == sets.get(item['item_id']):
+            item['material'] = spec['material']
+            if 'pack_minutes' in spec:
+                item['pack_minutes'] = spec['pack_minutes']
     rows = inventory.compare(active, articles, cfg, sets)
     for row in rows:
         row.update(inventory.assess(row, cfg, shipping.get(row['item_id'])))
-    return jsonify(rows=rows)
+    return jsonify(rows=rows, blockpreis=blockpreis.status())
 
 
 @app.route("/api/inventory/shipping/<item_id>", methods=["PUT", "DELETE"])
@@ -3512,4 +3538,7 @@ def api_export_ebay_csv():
 
 if __name__ == "__main__":
     sync_flour_csv(force=False)
-    app.run(host="0.0.0.0", port=PORT, threaded=True, use_reloader=False)
+    import threading
+    threading.Thread(target=blockpreis.monitor, name='Knobelpreis', daemon=True).start()
+    import os
+    app.run(host=os.environ.get("PLANER_HOST", "0.0.0.0"), port=PORT, threaded=True, use_reloader=False)

@@ -99,5 +99,22 @@ class InventoryTest(unittest.TestCase):
         self.assertIn('loss',b['flags'])
         self.assertEqual(b['best'],'ebay_ship_gross')
         self.assertIsNone(inventory.assess(row,app.DEFAULT_SETTINGS,[])['best'])
-        row.update(profile='Hermes',margins={'ebay_ship_gross':dict(db=9,floor_vk=20,margin_state='ok')})
+        row.update(profile='Hermes',actual='ebay_ship_gross',margins={'ebay_ship_gross':dict(db=9,floor_vk=20,margin_state='ok')})
         self.assertEqual(inventory.assess(row,app.DEFAULT_SETTINGS,['ebay_ship_gross'])['flags'],['ok'])
+
+
+class ShippingControlTest(unittest.TestCase):
+    def test_service_overrides_profile(self):
+        row = dict(match='Set', duplicate=False, profile='DE_DPBuecherWarensendung',
+                   margins={'warensendung':dict(margin_state='ok',db=6,floor_vk=20)})
+        def flags():
+            return inventory.assess(row, app.DEFAULT_SETTINGS,['warensendung'])['flags']
+        self.assertIn('shipping', flags())
+        for code, expected in [('DE_HermesPackchen','mismatch'), ('DE_DPBuecherWarensendung','ok')]:
+            xml = f"""<GetItemResponse xmlns="urn:ebay:apis:eBLBaseComponents">
+            <Item><ShippingDetails><ShippingServiceOptions>
+            <ShippingService>{code}</ShippingService><ShippingServiceCost>0.0</ShippingServiceCost>
+            </ShippingServiceOptions></ShippingDetails></Item></GetItemResponse>"""
+            with patch.object(inventory.ebay,'_trading_call',return_value=(inventory.ebay.ET.fromstring(xml),'Success',[])):
+                row.update(inventory.service_details('token','123456789012'))
+            self.assertIn(expected, flags())

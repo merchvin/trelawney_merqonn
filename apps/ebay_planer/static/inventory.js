@@ -11,13 +11,8 @@ const inv = id => document.getElementById(id);
 const money = v => v == null ? 'offen' : fmt(Number(v),2)+' €';
 const ebayLink = r => '<a target="_blank" rel="noopener" style="color:#6acaff" href="https://www.ebay.de/itm/'+encodeURIComponent(r.item_id)+'">'+esc(r.title)+'</a>';
 
-function shortProfile(profile) {
-  const name = profile || '';
-  if (/DPBuecherWarensendung/i.test(name)) return 'Warensendung';
-  if (/DeutschePostBrief/i.test(name)) return 'Postbrief';
-  if (/DHLPackchen/i.test(name)) return 'DHL-Päckchen';
-  if (/Hermes/i.test(name)) return 'Hermes';
-  return name.replace(/^Pauschal: /,'').replace(/ [(][0-9]+[)]$/,'') || 'offen';
+function serviceName(r) {
+  return r.service_label || 'Dienst ungeprüft';
 }
 
 async function loadInventory() {
@@ -28,7 +23,12 @@ async function loadInventory() {
     const d = await (await fetch('/api/inventory',{cache:'no-store'})).json();
     if (!d.rows) throw Error();
     stockRows = d.rows;
-    inv('invStatus').textContent = 'Stand '+new Date().toLocaleString('de-DE')+' · Nur lesend · Titelvorschläge prüfen. Fehlende Verkaufshistorie wird nicht bewertet.';
+    const bp=d.blockpreis;
+    inv('blockPrice').textContent=bp?.ts ?
+      'Knobelblock 10er · '+(bp.paused?'pausiert':bp.result)+' · '+new Date(bp.ts*1000).toLocaleString('de-DE')+
+      ' · Konkurrenz inkl. Porto '+money(bp.market)+' · Ziel '+money(bp.target)+
+      ' · 0,10 € unter Vergleich · Preisband 14,10–16,49 € unabhängig von der allgemeinen DB-Warnung.' : '';
+    inv('invStatus').textContent = 'Stand '+new Date().toLocaleString('de-DE')+' · Dienstprüfung für freigegebene Angebote und Warensendungsprofile. Profilname per Mauszeiger.';
     showInventory();
   } catch {
     inv('invStatus').textContent = 'Abruf fehlgeschlagen. Bitte erneut versuchen. Vorhandene Tabelle ist veraltet.';
@@ -50,7 +50,7 @@ async function saveRates() {
 }
 
 const rateNames = {warensendung:'Post 1 kg',ware2kg:'Post 2 kg',kleinpaket:'DHL-Kleinpaket',ebay_ship_gross:'Hermes'};
-const reviewLabels = {all:'Alle',ok:'Wirtschaftlich',raise:'Preis erhöhen',shipping:'Versand prüfen',
+const reviewLabels = {all:'Alle',mismatch:'Versandkonflikt',unchecked:'Dienst offen',ok:'Wirtschaftlich',raise:'Preis erhöhen',shipping:'Versand prüfen',
   bundle:'Größeres Bundle',loss:'Verlust',mapping:'Zuordnung prüfen',missing:'Daten fehlen'};
 let reviewFilter='all', shippingItem;
 function editShipping(i) {
@@ -84,24 +84,24 @@ function showInventory() {
   stockRows.forEach((r,i)=>{
     const m=r.margins[mode];
     if (sup && !r.suppliers.includes(sup)) return;
-    if (![r.title,r.sku,r.nr,r.base,r.item_id,r.name,r.profile,shortProfile(r.profile)].join(' ').toLowerCase().includes(q)) return;
+    if (![r.title,r.sku,r.nr,r.base,r.item_id,r.name,r.profile,serviceName(r)].join(' ').toLowerCase().includes(q)) return;
     if (filter && ![r.match,r.duplicate?'Doppelverdacht':'',m?.margin_state==='bad'?'Verlust':'',
         m?.margin_state==='warn'?'Unter Ziel':'',/brief/i.test(r.profile)?'Briefprofil':''].includes(filter)) return;
     counts.all++;
     r.flags.forEach(key=>counts[key]++);
     if (reviewFilter!=='all' && !r.flags.includes(reviewFilter)) return;
-    const hint=r.best ? (r.approved===null?'Simulation':'Geprüfter Versand')+' · '+rateNames[r.best]+' ab '+money(r.margins[r.best].floor_vk) :
+    const hint=r.best ? (r.approved===null?'Simulation':r.flags.includes('shipping')?'Sollversand':'Dienst bestätigt')+' · '+rateNames[r.best]+' ab '+money(r.margins[r.best].floor_vk) :
       (r.approved?.length===0?'Kein Tarif passt':'Kalkulation offen');
     const margins=['warensendung','ware2kg','kleinpaket','ebay_ship_gross'].map(key=>{
       const db=r.margins[key];
       const cell=db ? `<span class="tag ${db.margin_state}" title="Mindestpreis ${money(db.floor_vk)}">${money(db.db)}<br>${fmt(db.db_pct,1)} %</span>` : 'offen';
       return `<td class="${key===r.best && r.approved?'bestRate':key===mode?'selectedRate':''}">${cell}</td>`;
     }).join('');
-    const setInfo=r.components.length ? ' · EK '+money(r.ek||null) : '';
+    const setInfo=r.components.length ? ' · EK '+money(r.ek||null)+(r.material?' · Material geschätzt '+money(r.material):'')+(r.pack_minutes?' · '+r.pack_minutes+' Min. · Preisband 14,10–16,49 €':'') : '';
     lines.push(`<tr><td>${ebayLink(r)}<br>${esc(r.item_id)} · ${esc(r.available??'–')} verfügbar<br><span style="color:#80cff7">${hint}</span>
       ${r.larger?'<br>Prüfen · '+r.larger+(r.components.length?' Sets':' Stück'):''}</td>
       <td>${esc(r.match)} ${esc(r.nr)}${setInfo} ${r.duplicate?'⚠ Doppelverdacht':''}<br>${esc(r.match==='Set prüfen'&&!r.components.length?'Bestandteile prüfen · EK offen':r.name||r.sku)}</td>
-      <td title="${esc(r.profile)}">${money(r.price)}<br>+ ${money(r.shipping)}<br>${esc(shortProfile(r.profile))}</td>
+      <td title="${esc(r.profile)}">${money(r.price)}<br>+ ${money(r.shipping)}<br>${esc(serviceName(r))}${r.flags.includes('mismatch')?'<br><strong style="color:#ff9966">⚠ Versandkonflikt</strong>':''}</td>
       ${margins}<td>${money(m?.floor_vk)}</td><td>
       <button class="btn btn-dark" onclick="editShipping(${i})">Versand</button>
       <button class="btn btn-dark" onclick="compareRow(${i})">eBay</button>

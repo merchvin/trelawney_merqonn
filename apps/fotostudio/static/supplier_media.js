@@ -14,7 +14,7 @@ async function loadSupplierGallery(article) {
     const data = await response.json();
     if (revision !== galleryRequest || currentArt !== article) return;
     const existing = Object.keys(data.snapshot).sort();
-    if (!data.images.length && existing.length < 2 && data.bundle_qty < 2) return;
+    if (!data.scene_sources.length && !data.images.length && existing.length < 2 && data.bundle_qty < 2) return;
     const catalog = new Map(data.images.map(i => [i.file, i]));
     const original = key => '/api/manufacturer/' + encodeURIComponent(article) + '/' + encodeURIComponent(key);
     const used = Object.values(data.sources);
@@ -65,15 +65,16 @@ async function loadSupplierGallery(article) {
       controls.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px';
       return controls;
     }
-    async function scene(key) {
+    async function scene(key, url=original(key)+'/scene') {
+      if (galleryDirty) return alert('Bitte zuerst die Bildfolge speichern oder zurücksetzen.');
       if ((pendingExtraId || pendingAiId) && !confirm('Aktuelle Zusatzfoto-Vorschau ersetzen?')) return;
       try {
-        const res = await fetch(original(key)+'/scene', {method:'POST'});
+        const res = await fetch(url, {method:'POST'});
         if (!res.ok) throw Error('Vorschau konnte nicht geladen werden.');
         const shot = await res.json();
-        if (article !== currentArt || revision !== galleryRequest) return;
+        if (article !== currentArt || revision !== galleryRequest || currentStep !== 3) return;
         showExtraCandidate(shot);
-        document.getElementById('extraStatus').textContent = 'Pica-Vorlage lokal geladen. Erst „Ja, mit KI bearbeiten“ sendet das Bild an Gemini.';
+        document.getElementById('extraStatus').textContent = 'Vorlage lokal geladen. Erst „Ja, mit KI bearbeiten“ sendet das Bild an Gemini.';
         document.getElementById('extraDecision').scrollIntoView({block:'center'});
       } catch (e) { alert(e.message); }
     }
@@ -161,8 +162,25 @@ async function loadSupplierGallery(article) {
           btn(controls,'←',()=>move(i-1)).title='Nach links';
         }
         if (i<order.length-1) btn(controls,'→',()=>move(i+1)).title='Nach rechts';
+        if (i && key !== '01.webp' && !catalog.has(key)) {
+          btn(controls,'KI-Vorlage',()=>scene(key,endpoint+'/scene/'+encodeURIComponent(key)+'?version='+data.snapshot[key]));
+        }
         if (catalog.has(key)) btn(controls,'Abwählen',()=>{order.splice(i,1);render();});
       });
+      if (data.scene_sources.length) {
+        label('strong','Szenenvorlagen für alle Packungsgrößen',box);
+        const refs=label('div','',box);
+        refs.className='row';
+        data.scene_sources.forEach(key=>{
+          const url=endpoint+'/scene/'+encodeURIComponent(key)+'?source=base';
+          const option=btn(refs,key+' · KI-Vorlage',()=>scene(key,url));
+          const img=document.createElement('img');
+          img.src=url;
+          img.alt='';
+          img.style.cssText='display:block;width:145px;height:110px;object-fit:contain;background:white;margin:0 auto 6px';
+          option.prepend(img);
+        });
+      }
       if (!data.images.length) return;
       label('strong','Pica · Herstellerbilder',box);
       label('p','Klick aufs Foto öffnet das Original. Variante, Menge und Nutzungsrechte prüfen. KI-Szenen sind optional.',box).className='info';

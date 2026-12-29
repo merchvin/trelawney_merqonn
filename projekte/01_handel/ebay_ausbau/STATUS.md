@@ -87,3 +87,53 @@ Der Live-Abgleich bestätigt alle fünf Pica-Angebote. Diese Artikel nicht erneu
 Jeweils zwei Sets beim Einstellen. Der verfügbare eBay-Ergebnisbericht und die lokale SQLite-Sicherung liegen unter Abschluss-2026-12-28.
 
 Als Nächstes #10714 (10 × Pica Dry 3030) und #10723 (100 × Zimmermannsstifte) kalkulieren. eBay-Wettbewerb inklusive Versand prüfen, bei #10723 auch Angebot 124792570584. Preis und reservierte Mengen vor Export bestätigen. Bestehende Angebote unverändert lassen.
+
+## 29.12.2026 · Charge 03 veröffentlicht
+
+GetItem bestätigt beide Angebote als aktiv, je zwei Sets, kostenlose Warensendung (268911798013). Entwurf.csv nicht erneut hochladen.
+- 880244907972 · MQ-54024-10-560 · 24,99 € · je 10 × 10647 und 1 × 10711. Set ohne eigene EAN.
+- 880244907995 · MQ-170-MIX4 · 36,99 € · je 1 × 10715, 10717, 10719, 10721.
+
+Bei weiteren Freigaben Komponenten mit Altangeboten abgleichen. Keine automatische Reservierung in flour. 3030 + 4050 bereits aktiv unter 880209035683. 10714 zurückgestellt, Wettbewerb 97,80 € inklusive einmalig 2,90 € Versand für zehn Stück bestätigt.
+
+### 29.12.2026 · Setbilder und Artikelvorlage
+880244907972 und 880244907995 überarbeitet. Live geprüft, vollständiges Setfoto zuerst, danach bisherige Detailbilder. Für jedes neue Set alle Komponenten und Stückzahlen im Hauptfoto sichtbar zeigen. Originalfotos mit ImageMagick montieren, vor Veröffentlichung visuell gegen Stückliste prüfen. Für den Artikeltext shared/merqonn_bundle.py verwenden (render_listing und render_description). Nach dem Einstellen Hauptbild und Text per GetItem abgleichen. Der Helfer ist separat, im Planer noch nicht eingebunden.
+
+## 29.12.2026 · Charge 04 aktiv
+GetItem bestätigt je 2 Sets, Warensendung kostenlos, vollständige MerQonn-Beschreibungen und Bildreihenfolge inklusive Setfoto. Keine erneute Veröffentlichung. Stücklisten je Set unter shared/catalogs/pica/Charge-04.
+- 880244944247 · MQ-7070-SET · 34,99 € · 10652, 10676, 10675, 10677
+- 880244944325 · MQ-990-RW · 38,49 € · 10665, 10666, 10664, 10661
+- 880244944362 · MQ-991-MIX · 31,49 € · 10664, 10661, 10663, 10662
+
+Keine flour-Buchung. Je 4 Packungen 10664 und 10661 sowie je 2 aller übrigen Komponenten berücksichtigen. Nächste Idee ohne Bestandsfreigabe: zwei VISOR-Marker mit allen vier Minenfarben. Überschneidungen und Verbrauch prüfen.
+
+## 29.12.2026 · Versandkorrektur und Angebotskontrolle
+Der Name des Profils 253834972013 täuscht. Es sendet DE_HermesPackchen. Für Charge 03 und 04 wurde ausschließlich an den fünf Angeboten auf 268911798013 gewechselt. GetItem bestätigt DE_DPBuecherWarensendung und 0 € sowie unveränderte Preise, Mengen, Texte, erste Bilder und Bearbeitungszeit. 13 weitere Konflikte im alten Profil zur Einzelprüfung. Kein globaler Profilwechsel.
+Vor Freigabe und nach Veröffentlichung ShippingDetails/ShippingServiceOptions/ShippingService, Kosten und DispatchTimeMax prüfen. Bei unklarem Dienst keine Versandfreigabe. Profilnamen allein reichen nicht. Planer als Kontrollansicht, CSV als Reserve.
+
+## 29.12.2026 · Prüfung der 13 Altangebote
+[Einzelprüfung mit vier Versandvarianten](Versandpruefung-2026-12-29.csv). Alle 13 am 29.12. bei GetItem mit DE_HermesPackchen, 0 € Käuferporto und Profil 253834972013. Keine Live-Änderung. Keine verpackten Maße und Gewichte belegt. Zehn EAN-Treffer, dabei Clips in 10er-, Pfannenwender in 2er- und Gleiter in 50er-Einheiten. Drei Fine Dry 7070 mit EAN 4260056158384 nur als Szenario mit EK der Blistervariante 10652 (4260056158414, 7,20 €). Tatsächlichen Einkauf vor Entscheidung klären.
+
+Modell je Verkaufseinheit, Beträge in Euro. Hermes 6 brutto / 1,19, Post 1 kg 3,10 netto, Post 2 kg 4 netto und Kleinpaket 3,73 netto als Planwerte. Material 0,50 geschätzt, Arbeit 2, Gebühren 12 % vom Brutto-VK + 0,35, USt 19 %. Mindest-VK für 4 € und 15 % vom Nettoumsatz. Alle zehn sicheren Zuordnungen negativ in allen vier Szenarien. Nur 4 × 7070 bei den günstigeren Versandarten mit positivem DB, maximal 1,14 € und damit unter Ziel. Versandwechsel allein reicht nicht. Zuerst 534 und Clips neu bündeln oder Preise überarbeiten. Kein automatischer Wechsel.
+
+## 29.12.2026 · Konkurrenzvergleich und Beendigung
+[Marktvergleich](Konkurrenzvergleich-2026-12-29.csv) für 13 Positionen, Neuware, eBay Browse PLZ 83512, Bestellmenge inkl. Porto, keine Warenkorbprüfung oder optionalen Gutscheine. Zehn mit bestätigter EAN und EK nach Freigabe [beendet](Beendigung-2026-12-29.csv). Beim Spielblock stieg der angezeigte Preis zwischen Abrufen von 11,99 auf 14,32 €, weiterhin unter Mindestpreis. 301 aktive Angebote nach Abgleich. Drei Fine Dry 7070 bleiben aktiv, EK und EAN 7070 ohne SB prüfen. Maximaler Netto-EK je Stift für den Viererpack zum Vergleichspreis 46,91 € bei Warensendung ca. 5,48 €.
+
+[Vorprüfung der 285 weiteren Angebote ohne SKU](Vorpruefung-Restbestand-2026-12-29.csv) mit Post 1 kg als Szenario, kein Versandnachweis. 110 negativ bereits vor Wareneinsatz, 60 weitere unter 4 € vor Wareneinsatz. Noch keine Vergleichspreise oder Beendigungsfreigabe für diese Gruppe.
+
+## 29.12.2026 · Altangebote nach Produktgruppen
+[110 Positionen](Altangebote-110-2026-12-29.csv), [Spielblöcke](Knobelblock-Szenarien-2026-12-29.csv), [Mengenvergleich](Bundlevergleich-2026-12-29.csv). Keine Live-Änderungen. Im GetItem-Abruf 107 Warensendungen und 3 Briefe. eBay-Verkäufe vor Umfirmierung fehlen. Laut Händler rund 550 Verkäufe des beendeten A5-Zehnerpacks. Historische Nachfrage bei Wiedereinstellungsentscheidung berücksichtigen.
+
+Alle Werte in Euro je Bestellung. Simulation mit Post 1 kg zu 3,10 netto, 0,50 geschätztem Material, 24 €/h, fünf Minuten außer wo angegeben, 19 % USt, 12 % vom Brutto und 0,35 Gebühren. Preisstufen für absolute DB ohne zusätzliche 15-%-Vorgabe. Abweichende Portokosten in Szenarien ausgewiesen. Keine Freigabe nach Maßen oder Gewicht. Die echten Kosten der Brief-, DHL- und Hermes-Angebote sind separat zu prüfen.
+
+eBay Browse, Neuware, Festpreis, PLZ 83512, Momentaufnahme mit Versand für Zielmenge und ohne Gutscheine. Vergleich über EAN und Titel, teils mehrere Einzelpackungen beim selben Verkäufer. Vergleichspreise sind keine bestätigten Verkaufspreise. Gleiche EAN kann für mehrere Varianten oder Packungsgrößen gelten. Vor Änderungen Farbe, Menge und direkte Konkurrenzsets prüfen. Fehlender Wert bedeutet keine belastbare Zuordnung. 93 EK-Kalkulationen, 73 Vergleichspreise, 66 Überschneidungen. Davon 42 negativ und 24 positiv beim jeweiligen Vergleichspreis. 4 € als Szenario, Systemeinstellungen unverändert.
+
+Knobelblock 10167. Vergleich 358584903793 zu 12,98 je 10 + einmalig 1,80 für eine bis drei Packungen. Viererpack 267833458224 Variante 567781478397 zu 11,29, ähnliches Angebot 198283144685 ohne passende EAN zu 7,99. 20er 880209034440 mit DHL-Päckchen und 24er 880213980547 mit Hermes-Paket aktiv. Vor einer Neuauflage des Zehnerpacks verpacktes Gewicht, Außenmaße und vollständige Bearbeitungszeit messen. Bei 3,10 Versand und drei Minuten Arbeit Test zu 15,49 erwägen.
+
+## 29.12.2026 · Charge 05 veröffentlicht
+[Zehn Angebote](../../../shared/catalogs/Charge-05/index.html) mit je zwei Einheiten, GetItem bestätigt Bilder, Beschreibungen, Preise und DE_DPBuecherWarensendung zu 0 €. [Stücklisten](../../../shared/catalogs/Charge-05/Bestand.csv) im Planer geführt. In flour keine Reservierung. Bei weiteren Angeboten zusätzlich 20 × 10167, je 28 × 10648, 10703, 10162 und 10183 sowie je 2 × 10665, 10666, 10664, 10661, 10663, 10662 berücksichtigen. Live-Abgleich 311 Angebote.
+
+A5-Zehnerpack unter 880245005238 mit neuem Setfoto zu 15,49 €. Nur dieses Angebot wird stündlich bei laufendem Planer mit 358584903793 verglichen, Preis einschließlich Versand für 83512 angleichen, mindestens 15,49 €, höchstens 16,49 €, maximal eine Änderung in 24 Stunden. Drei Minuten Arbeit, DB zum Start 1,01 €. Kein automatisches Unterbieten. Die übrigen neun bleiben bei Festpreisen.
+
+## 29.12.2026 · Aktualisierte Regel für 880245005238
+Die vorherige Preisregel ist abgelöst. Gesamtpreis von 358584903793 für 83512 minus 0,10 €, begrenzt auf 14,10–16,49 €, stündliche Prüfung im laufenden Planer, höchstens eine Änderung in 24 Stunden. Live bestätigt 14,68 € bei 14,78 € Konkurrenz, kostenlose Warensendung, neues Hauptfoto mit zehn überlappenden Blöcken. Bei drei Minuten Arbeit kalkuliert 0,43 € DB, am unteren Limit rund 0,01 €. Änderungen an Kosten vorab prüfen. Die Untergrenze hat praktisch keine Reserve.

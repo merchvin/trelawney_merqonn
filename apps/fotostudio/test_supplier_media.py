@@ -76,3 +76,28 @@ class GalleryTest(unittest.TestCase):
             self.assertEqual(self.save(order).status_code,400)
         self.assertEqual(self.client.get('/api/manufacturer/123/'+self.key).status_code,404)
         self.assertEqual((self.folder/'01.webp').read_bytes(),self.original)
+
+
+class SceneSourceTest(unittest.TestCase):
+    def test_existing_and_shared_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            folder=root/'10833'
+            folder.mkdir()
+            base=root/'sources'/'10167'
+            base.mkdir(parents=True)
+            for path in (folder/'01.webp', folder/'02.webp', base/'Innenseite.jpg'):
+                Image.new('RGB',(90,100),'green').save(path)
+            with patch.multiple(app, ARTICLES_DIR=root, SCENE_SOURCES=base.parent), \
+                 patch.object(app,'lookup_flour_by_query',return_value={'bundle_ref':'10167'}), \
+                 patch.object(app,'manufacturer_images',return_value={}):
+                c=app.app.test_client()
+                url='/api/gallery/10833'
+                d=c.get(url).json
+                self.assertEqual(d['scene_sources'],['Innenseite.jpg'])
+                src=url+'/scene/'
+                self.assertEqual(c.post(src+'01.webp').status_code,404)
+                self.assertEqual(c.post(src+'02.webp?version=old').status_code,409)
+                for endpoint in ['02.webp?version='+d['snapshot']['02.webp'],'Innenseite.jpg?source=base']:
+                    self.assertTrue(c.post(src+endpoint).json['scene_only'])
+                self.assertEqual(c.get(url).json['snapshot'],d['snapshot'])

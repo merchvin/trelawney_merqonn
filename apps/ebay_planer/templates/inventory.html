@@ -25,7 +25,7 @@
 #shipDialog label {display:block;margin:12px 0;color:white}
 #invTable .bestRate {outline:1px solid #5cc5ed;outline-offset:-3px}
 </style>
-<div id="tab-3" class="tab-pane">
+<div id="tab-3" class="tab-pane active">
  <div class="card">
   <div class="row">
    <button id="invLoad" class="btn btn-blue" onclick="loadInventory()">eBay-Bestand abrufen</button>
@@ -35,10 +35,11 @@
    </select>
    <span id="invCount"></span>
   </div>
+  <p id="blockPrice" style="color:#7edbc9"></p>
   <p id="invStatus" role="status">Nur lesend · Titelzuordnungen und Bestände bitte prüfen.</p>
   <div class="row">
    <strong>Filter und Mindestpreis für</strong>
-   <select id="invMode" onchange="showInventory()"><option value="ebay_ship_gross">Hermes</option><option value="warensendung">Warensendung 1 kg</option><option value="ware2kg">Warensendung 2 kg</option><option value="kleinpaket">DHL-Kleinpaket</option></select>
+   <select id="invMode" onchange="showInventory()"><option value="ebay_ship_gross">Hermes</option><option value="warensendung" selected>Warensendung 1 kg</option><option value="ware2kg">Warensendung 2 kg</option><option value="kleinpaket">DHL-Kleinpaket</option></select>
    <label>Post 1 kg € <input type="number" step=".01" min="0" style="width:82px" id="warensendung" placeholder="offen"></label>
    <label>Post 2 kg € <input type="number" step=".01" min="0" style="width:82px" id="ware2kg"></label>
    <label>DHL-Kleinpaket netto € <input type="number" step=".01" min="0" style="width:82px" id="kleinpaket" placeholder="offen"></label>
@@ -74,7 +75,7 @@
   <p style="color:#bbb">Mehrfachtreffer möglich. Ohne Versandprüfung ist der günstigste Tarif eine Simulation. Mindestpreise inklusive Käuferporto. Größere Bundles mit doppelter Menge und gleichem Stückpreis erneut wiegen.</p>
   <div class="table-wrap" style="margin-top:14px;max-height:55vh"><table id="invTable">
    <colgroup><col style="width:22%"><col style="width:19%"><col style="width:12%"><col><col><col><col><col style="width:9%"><col style="width:8%"></colgroup>
-   <thead><tr><th>Aktives Angebot</th><th>flour · Zuordnung</th><th>Preis + Porto<br>Profil heute</th><th>DB Post<br>bis 1 kg</th><th>DB Post<br>bis 2 kg</th><th>DB DHL<br>Kleinpaket</th><th>DB Hermes</th><th>Min. gesamt</th><th>Aktion</th></tr></thead>
+   <thead><tr><th>Aktives Angebot</th><th>flour · Zuordnung</th><th>Preis + Porto<br>Dienst laut eBay</th><th>DB Post<br>bis 1 kg</th><th>DB Post<br>bis 2 kg</th><th>DB DHL<br>Kleinpaket</th><th>DB Hermes</th><th>Min. gesamt</th><th>Aktion</th></tr></thead>
    <tbody id="invRows"></tbody>
   </table></div>
  </div>

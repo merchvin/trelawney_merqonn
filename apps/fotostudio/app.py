@@ -1754,7 +1754,7 @@ async function uploadExtraFile(input) {
 
 function showExtraCandidate(d) {
   if (!d.success) { document.getElementById('extraStatus').textContent = ''; alert(d.error); return; }
-  document.getElementById('directSave').style.display = d.manufacturer ? 'none' : '';
+  document.getElementById('directSave').style.display = (d.manufacturer || d.scene_only) ? 'none' : '';
   pendingExtraId = d.shot_id;
   pendingAiId = null;
   document.getElementById('extraEmpty').style.display = 'none';
@@ -2103,7 +2103,7 @@ if (document.readyState === 'loading') {
 }
 </script>
 <link rel="stylesheet" href="/stage2.css">
-<script src="/static/supplier_media.js"></script>
+<script src="/static/supplier_media.js?v=scene2"></script>
 <script src="/stage2.js"></script>
 </body>
 </html>
@@ -2322,6 +2322,41 @@ def manufacturer_scene(nr, filename):
                    image_b64=base64.b64encode(jpg).decode("ascii"))
 
 
+SCENE_SOURCES = SHARED_DIR / "catalogs" / "scene_sources"
+
+
+def scene_sources(nr):
+    base = (lookup_flour_by_query(nr) or {}).get("bundle_ref") or nr
+    if not base or sanitize_id(base) != base:
+        return {}
+    return {f.name: f for f in (SCENE_SOURCES / base).glob("*")
+            if f.is_file() and not f.is_symlink() and f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}}
+
+
+@app.route("/api/gallery/<nr>/scene/<filename>", methods=["GET", "POST"])
+def gallery_scene(nr, filename):
+    if not nr or sanitize_id(nr) != nr:
+        abort(404)
+    with media.gallery_lock:
+        if request.args.get("source") == "base":
+            path = scene_sources(nr).get(filename)
+            if not path:
+                abort(404)
+        else:
+            if filename == "01.webp" or filename not in list_article_images(nr):
+                abort(404)
+            path = ARTICLES_DIR / nr / filename
+            if path.is_symlink():
+                abort(404)
+            if media.snapshot(path.parent, [filename])[filename] != request.args.get("version"):
+                return jsonify(error="Bild geändert. Bitte Galerie neu laden."), 409
+        if request.method == "GET":
+            return Response(media.converted(path, 340, "JPEG"), mimetype="image/jpeg")
+        jpg = media.converted(path, 1600, "JPEG")
+    return jsonify(success=True, scene_only=True, shot_id=store_pending(jpg),
+                   image_b64=base64.b64encode(jpg).decode("ascii"))
+
+
 @app.route("/api/gallery/<nr>", methods=["GET", "POST"])
 def article_gallery(nr):
     if not nr or sanitize_id(nr) != nr:
@@ -2341,7 +2376,7 @@ def article_gallery(nr):
             existing = media.snapshot(folder, list_article_images(nr))
         sources = media.metadata(folder).get("supplier_media", {})
         qty = int((lookup_flour_by_query(nr) or {}).get("bundle_menge") or 0)
-        return jsonify(snapshot=existing, images=list(allowed.values()), bundle_qty=qty,
+        return jsonify(snapshot=existing, scene_sources=sorted(scene_sources(nr)), images=list(allowed.values()), bundle_qty=qty,
                        details=media.detail_sources(allowed) if qty > 1 else [],
                        sources={name:sources.get(digest) for name,digest in existing.items()})
 

@@ -13,9 +13,9 @@
   },
   {
     "id": "ebay_planer",
-    "name": "Omnichannel-Kalkulator & eBay-Planer",
+    "name": "eBay-Planer · Angebotskontrolle",
     "icon": "📊",
-    "description": "Laden-VK kalkulieren, Einzel- vs. Bundle-Rentabilität gegen Konkurrenz prüfen und flour-CSVs (VK-Update & neue Bundles) erzeugen.",
+    "description": "Aktive Angebote, Versanddienste, Stücklisten und Margen prüfen. Sortiment und Entwürfe verwalten.",
     "port": 5002,
     "workdir": "../apps/ebay_planer",
     "command": [
