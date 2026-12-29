@@ -137,3 +137,6 @@ A5-Zehnerpack unter 880245005238 mit neuem Setfoto zu 15,49 €. Nur dieses Ange
 
 ## 29.12.2026 · Aktualisierte Regel für 880245005238
 Die vorherige Preisregel ist abgelöst. Gesamtpreis von 358584903793 für 83512 minus 0,10 €, begrenzt auf 14,10–16,49 €, stündliche Prüfung im laufenden Planer, höchstens eine Änderung in 24 Stunden. Live bestätigt 14,68 € bei 14,78 € Konkurrenz, kostenlose Warensendung, neues Hauptfoto mit zehn überlappenden Blöcken. Bei drei Minuten Arbeit kalkuliert 0,43 € DB, am unteren Limit rund 0,01 €. Änderungen an Kosten vorab prüfen. Die Untergrenze hat praktisch keine Reserve.
+
+## 29.12.2026 · Knobelblock-Fotos
+10er 880245005238 und 20er 880209034440 jeweils sieben Bilder live bestätigt. Bestehende Bilder 1–3 erhalten. Positionen 4, 6, 8, 9 aus dem 24er 880213980547 angehängt. 24er unverändert. Rekonstruktion aus lokaler Fotogalerie allein würde Bilder verlieren, daher vor Aktualisierungen immer aktuellen Live-Stand einlesen. Zwei neue [Vorschauen](../../../shared/catalogs/Knobelblock/index.html) wegen geänderter Druckdetails nur lokal gespeichert.

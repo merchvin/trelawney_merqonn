@@ -28,6 +28,7 @@ SHARED_DIR = TRELAWNEY_DIR / "shared"
 sys.path.insert(0, str(SHARED_DIR))
 import inventory
 import blockpreis
+import product_gallery
 from merqonn_listing import COPY_RULE, render_listing
 
 ARTICLES_DIR = SHARED_DIR / "articles"
@@ -2664,7 +2665,7 @@ async function saveGpsrProfile() {
 }
 
 </script>
-<script src="/static/inventory.js?v=control7"></script>
+<script src="/static/inventory.js?v=library1"></script>
 <script>
 (async function init() {
   await loadBootstrap();
@@ -2706,6 +2707,7 @@ def api_inventory():
     rows = inventory.compare(active, articles, cfg, sets)
     for row in rows:
         row.update(inventory.assess(row, cfg, shipping.get(row['item_id'])))
+        row['gallery'] = product_gallery.planner_gallery(row)
     return jsonify(rows=rows, blockpreis=blockpreis.status())
 
 
@@ -3276,6 +3278,12 @@ def _ensure_fotostudio_running():
         if _port_open(5000):
             return True, "automatisch gestartet"
     return False, "Start dauert länger – bitte kurz im Hub (Port 8000) prüfen"
+
+
+@app.post("/api/inventory/studio")
+def inventory_studio():
+    started, message = _ensure_fotostudio_running()
+    return jsonify(success=started, message=message), 200 if started else 503
 
 
 @app.route("/api/offers/send_to_fotostudio", methods=["POST"])

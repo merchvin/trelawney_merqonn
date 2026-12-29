@@ -7,3 +7,10 @@
 - Bundles:
   - #10835 (Heftzwecken) & #10834 (Verschluss-Clips): CSV-Testlauf scheiterte an eBay-Kategorien (107/87) bzw. Telefonnummer (2191421); gültige Blatt-Kategorien offen.
   - #10833 (Spielblöcke): Szenenfotos ausstehend (Bildlimit im Chat erreicht).
+
+## 29.12.2026 · Gemeinsame Szenenvorlagen
+In Schritt 1 eBay-Nummer aus scene_articles.json, SKU oder flour-Artikel eingeben. Schritt 3 bietet gespeicherte Zusatzfotos und die Originalvorlagen in shared/catalogs/scene_sources/<Basisnummer> als KI-Vorlage an. Erst die KI-Schaltfläche sendet das Bild an Gemini. Das Speichern einer neuen KI-Szene erfordert ein vorhandenes Hauptbild. Lokale Galerie und eBay-Bilderfolge bleiben getrennt. Vor einem Update aktuelle Live-Bilder erneut abgleichen und manuell ergänzte Fotos erhalten.
+
+## 29.12.2026 · Gemeinsame Zusatzbilder
+
+Schritt 3 zeigt die Bildbibliothek des Basisartikels. „Für alle Größen teilen“ gibt ein gespeichertes Zusatzfoto nach Bestätigung frei. „Als Zusatzbild übernehmen“ hängt es lokal an die gewählte Galerie an. Hauptbilder bleiben je Packung separat. Neue KI-Motive erst nach Sichtprüfung freigeben. Die Dateien unter shared/catalogs/product_gallery sind lokale Daten außerhalb von Git und gehören in die Datensicherung.

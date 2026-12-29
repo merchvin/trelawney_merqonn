@@ -14,7 +14,7 @@ async function loadSupplierGallery(article) {
     const data = await response.json();
     if (revision !== galleryRequest || currentArt !== article) return;
     const existing = Object.keys(data.snapshot).sort();
-    if (!data.scene_sources.length && !data.images.length && existing.length < 2 && data.bundle_qty < 2) return;
+    if (!data.library.images.length && !data.library.variants.length && !data.scene_sources.length && !data.images.length && existing.length < 2 && data.bundle_qty < 2) return;
     const catalog = new Map(data.images.map(i => [i.file, i]));
     const original = key => '/api/manufacturer/' + encodeURIComponent(article) + '/' + encodeURIComponent(key);
     const used = Object.values(data.sources);
@@ -46,14 +46,14 @@ async function loadSupplierGallery(article) {
       el.onclick = action;
       return el;
     };
-    function tile(parent, key, title) {
+    function tile(parent, key, title, url) {
       const source = catalog.get(key);
       const card = label('div', '', parent);
       card.style.cssText = 'flex:0 0 202px;padding:10px;border:1px solid #44444a;border-radius:12px;background:#17171b;overflow-wrap:anywhere';
       const link = label('a', '', card);
       link.target = '_blank';
       link.rel = 'noopener';
-      link.href = source ? original(key) : '/article_img/' + article + '/' + key + '?v=' + data.snapshot[key];
+      link.href = url || (source ? original(key) : '/article_img/' + article + '/' + key + '?v=' + data.snapshot[key]);
       const img = document.createElement('img');
       img.alt = title;
       img.loading = 'lazy';
@@ -94,6 +94,21 @@ async function loadSupplierGallery(article) {
         await refreshGallery();
       } catch (e) { alert(e.message); }
       finally { box.inert = false; button.textContent = 'Bildfolge speichern'; }
+    }
+    const shared = key => data.library.images.some(img => img.key === data.snapshot[key]);
+    async function updateLibrary(operation, key) {
+      if (galleryDirty || revision !== galleryRequest || currentArt !== article || box.inert) return;
+      if (operation === 'share' && !confirm('Ist das Motiv für alle Packungsgrößen freigegeben und ohne Mengen- oder Preisangabe?')) return;
+      box.inert = true;
+      try {
+        const res = await fetch(endpoint+'/library', {method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({base:data.library.base, operation, key, snapshot:data.snapshot})});
+        if (!res.ok) throw Error((await res.json().catch(()=>({}))).error || 'Bitte Galerie neu laden.');
+        if (revision !== galleryRequest || currentArt !== article) return;
+        if (operation === 'append') document.getElementById('sftpStatus').textContent = 'Zusatzbild lokal ergänzt. Upload auf 1&1 offen.';
+        await refreshGallery();
+      } catch (e) { alert(e.message); }
+      finally { box.inert = false; }
     }
     function render() {
       galleryDirty = order.join('|') !== existing.join('|');
@@ -158,14 +173,37 @@ async function loadSupplierGallery(article) {
         const controls = tile(strip,key,(i===0?'★ Hauptbild': 'Bild '+(i+1))+' · '+(catalog.has(key)?'Pica':key));
         const move = pos=>{order.splice(i,1);order.splice(pos,0,key);render();};
         if (i) {
-          btn(controls,'Als Hauptbild festlegen',()=>move(0),'blue');
-          btn(controls,'←',()=>move(i-1)).title='Nach links';
+          if (!shared(key)) btn(controls,'Als Hauptbild festlegen',()=>move(0),'blue');
+          if (i > 1 || !shared(key)) btn(controls,'←',()=>move(i-1)).title='Nach links';
         }
-        if (i<order.length-1) btn(controls,'→',()=>move(i+1)).title='Nach rechts';
+        if (i<order.length-1 && (i || !shared(order[1]))) btn(controls,'→',()=>move(i+1)).title='Nach rechts';
         if (i && key !== '01.webp' && !catalog.has(key)) {
+          if (!shared(key)) btn(controls,'Für alle Größen teilen',()=>updateLibrary('share',key)).disabled = galleryDirty;
           btn(controls,'KI-Vorlage',()=>scene(key,endpoint+'/scene/'+encodeURIComponent(key)+'?version='+data.snapshot[key]));
         }
         if (catalog.has(key)) btn(controls,'Abwählen',()=>{order.splice(i,1);render();});
+      });
+      const lib = data.library;
+      label('strong','Gemeinsame Bildbibliothek · #'+lib.base,box);
+      const sizes = label('div','',box);
+      sizes.className = 'row';
+      lib.variants.forEach(v=>{
+        const active = v.article === article;
+        const el = label(active?'strong':'a',v.qty+'er-Pack',sizes);
+        if (!active) {
+          el.href = '/?gallery='+encodeURIComponent(v.article);
+          el.target = '_blank';
+          el.rel = 'noopener';
+          el.style.color = '#8bcaff';
+        }
+      });
+      label('p','Nur freigegebene, mengenunabhängige Zusatzbilder teilen. Änderungen bleiben lokal. Vor dem Upload mit eBay abgleichen.',box).className='info';
+      const library = label('div','',box);
+      library.style.cssText = strip.style.cssText;
+      lib.images.forEach(({key,selected},i)=>{
+        const controls = tile(library,key,'Zusatzbild '+(i+1),endpoint+'/library/'+key);
+        btn(controls,selected?'Lokal übernommen':'Als Zusatzbild übernehmen',()=>updateLibrary('append',key),'blue')
+          .disabled = selected || !data.snapshot['01.webp'] || galleryDirty;
       });
       if (data.scene_sources.length) {
         label('strong','Szenenvorlagen für alle Packungsgrößen',box);
@@ -225,3 +263,12 @@ async function tenMarkerFile(url) {
   if (!blob) throw Error('Bild konnte nicht erstellt werden.');
   return new File([blob],'10er-Set.png',{type:blob.type});
 }
+
+window.addEventListener('load',async()=>{
+  const nr = new URLSearchParams(location.search).get('gallery');
+  if (!nr || !/^[a-zA-Z0-9_-]+$/.test(nr)) return;
+  document.getElementById('artQuery').value = nr;
+  try {
+    if (await checkArticle(nr)) goStep(3);
+  } catch (e) { alert('Galerie konnte nicht geöffnet werden. '+e.message); }
+});

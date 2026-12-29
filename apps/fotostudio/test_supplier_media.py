@@ -101,3 +101,14 @@ class SceneSourceTest(unittest.TestCase):
                 for endpoint in ['02.webp?version='+d['snapshot']['02.webp'],'Innenseite.jpg?source=base']:
                     self.assertTrue(c.post(src+endpoint).json['scene_only'])
                 self.assertEqual(c.get(url).json['snapshot'],d['snapshot'])
+
+    def test_ai_cannot_replace_or_become_main(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(app,'ARTICLES_DIR',Path(tmp)):
+            import io
+            buf=io.BytesIO()
+            Image.new('RGB',(32,32),'green').save(buf,'JPEG')
+            sid=app.store_pending(buf.getvalue(),is_ai=True)
+            for main in (False,True):
+                result=app.app.test_client().post('/api/save_shot',json=dict(artikel_nr='104',shot_id=sid,force_main=main))
+                self.assertFalse(result.json['success'])
+            self.assertEqual(app.list_article_images('104'),[])

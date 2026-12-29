@@ -1,4 +1,5 @@
 import base64
+import sys
 from functools import lru_cache
 import csv
 import io
@@ -1224,6 +1225,9 @@ async function checkArticle(expected = null) {
       '<div class="status" style="margin-top:12px;">✓ Neuer Artikel #' + esc(d.artikel_nr) + ' – noch keine Fotos vorhanden.</div>' +
       '<div class="row" style="margin-top:10px;"><button class="btn btn-green" onclick="goStep(2)">➡️ Weiter zu Schritt 2: Hauptfoto aufnehmen</button></div>';
   }
+  if (d.scene_count) {
+    box.insertAdjacentHTML('beforeend', '<button class="btn btn-blue" style="margin-top:12px" onclick="goStep(3)">Szenenvorlagen öffnen (' + d.scene_count + ')</button>');
+  }
   if (d.manufacturer_count) {
     box.insertAdjacentHTML('beforeend', '<button class="btn btn-blue" style="margin-top:12px" onclick="goStep(3)">Pica-Herstellerbilder auswählen (' + d.manufacturer_count + ')</button>');
   }
@@ -2103,7 +2107,7 @@ if (document.readyState === 'loading') {
 }
 </script>
 <link rel="stylesheet" href="/stage2.css">
-<script src="/static/supplier_media.js?v=scene2"></script>
+<script src="/static/supplier_media.js?v=library1"></script>
 <script src="/stage2.js"></script>
 </body>
 </html>
@@ -2325,8 +2329,88 @@ def manufacturer_scene(nr, filename):
 SCENE_SOURCES = SHARED_DIR / "catalogs" / "scene_sources"
 
 
+sys.path.insert(0, str(SHARED_DIR))
+import product_gallery
+SCENE_ARTICLES = product_gallery.GROUPS
+LIBRARY_DIR = product_gallery.LIBRARY
+
+def library_base(nr):
+    record = next((v for v in SCENE_ARTICLES.values() if v["article"] == nr), {})
+    return record.get("base") or (lookup_flour_by_query(nr) or {}).get("bundle_ref") or nr
+
+
+def library_info(base, existing):
+    return dict(base=base, variants=product_gallery.variants(base),
+                images=[dict(key=key, selected=key in existing.values())
+                        for key in product_gallery.assets(base, LIBRARY_DIR)])
+
+
+@app.get("/api/gallery/<nr>/library/<key>")
+def library_image(nr, key):
+    if sanitize_id(nr) != nr:
+        abort(404)
+    path = product_gallery.assets(library_base(nr), LIBRARY_DIR).get(key)
+    if not path:
+        abort(404)
+    return send_from_directory(path.parent, path.name)
+
+
+@app.post("/api/gallery/<nr>/library")
+def update_library(nr):
+    if sanitize_id(nr) != nr:
+        abort(404)
+    base = library_base(nr)
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict) or base != body.get('base') or not base or sanitize_id(base) != base:
+        abort(400)
+    folder = ARTICLES_DIR / nr
+    with media.gallery_lock:
+        existing = media.snapshot(folder, list_article_images(nr))
+        if existing != body.get("snapshot"):
+            return jsonify(error="Bildfolge geändert. Bitte neu laden."), 409
+        operation = body.get('operation')
+        key = body.get('key')
+        if not isinstance(key, str):
+            abort(400)
+        if operation == 'share':
+            if key not in existing or key == '01.webp' or (folder / key).is_symlink():
+                return jsonify(error="Nur Zusatzbilder können geteilt werden."), 400
+            target = LIBRARY_DIR / base
+            if target.is_symlink():
+                abort(400)
+            target.mkdir(parents=True, exist_ok=True)
+            dest = target / (existing[key] + '.webp')
+            if not dest.exists():
+                with tempfile.TemporaryDirectory(dir=target) as tmp:
+                    staged = Path(tmp) / dest.name
+                    staged.write_bytes((folder / key).read_bytes())
+                    staged.replace(dest)
+        elif operation == 'append':
+            path = product_gallery.assets(base, LIBRARY_DIR).get(key)
+            if not path:
+                abort(404)
+            if not existing.get('01.webp') or key in existing.values():
+                return jsonify(error="Hauptbild fehlt oder Zusatzbild ist schon vorhanden."), 409
+            index = max(int(Path(name).stem) for name in existing) + 1
+            if index > 99:
+                return jsonify(error="Bildfolge voll."), 409
+            with tempfile.TemporaryDirectory(dir=folder) as tmp:
+                staged = Path(tmp) / path.name
+                staged.write_bytes(path.read_bytes())
+                if media.snapshot(Path(tmp), [path.name])[path.name] != key:
+                    return jsonify(error="Bibliotheksbild wurde verändert."), 409
+                staged.replace(folder / f'{index:02}.webp')
+            _touch_meta(nr, {"uploaded_1und1_at": ""})
+        else:
+            abort(400)
+    return jsonify(success=True)
+
+
+
+
+
 def scene_sources(nr):
-    base = (lookup_flour_by_query(nr) or {}).get("bundle_ref") or nr
+    base = library_base(nr)
     if not base or sanitize_id(base) != base:
         return {}
     return {f.name: f for f in (SCENE_SOURCES / base).glob("*")
@@ -2369,6 +2453,11 @@ def article_gallery(nr):
             b = request.get_json(silent=True) or {}
             if existing != b.get("snapshot"):
                 return jsonify(error="Die Galerie wurde geändert. Bitte Artikel neu laden."), 409
+            order = b.get('order')
+            if isinstance(order, list) and order and isinstance(order[0], str) and order[0] != "01.webp":
+                shared = product_gallery.assets(library_base(nr), LIBRARY_DIR)
+                if existing.get(order[0]) in shared:
+                    return jsonify(error="Bibliotheksbilder bleiben Zusatzbilder."), 400
             try:
                 media.save(folder, PICA_DIR, allowed, existing, b.get("order"))
             except (ValueError, OSError) as exc:
@@ -2376,7 +2465,7 @@ def article_gallery(nr):
             existing = media.snapshot(folder, list_article_images(nr))
         sources = media.metadata(folder).get("supplier_media", {})
         qty = int((lookup_flour_by_query(nr) or {}).get("bundle_menge") or 0)
-        return jsonify(snapshot=existing, scene_sources=sorted(scene_sources(nr)), images=list(allowed.values()), bundle_qty=qty,
+        return jsonify(snapshot=existing, library=library_info(library_base(nr), existing), scene_sources=sorted(scene_sources(nr)), images=list(allowed.values()), bundle_qty=qty,
                        details=media.detail_sources(allowed) if qty > 1 else [],
                        sources={name:sources.get(digest) for name,digest in existing.items()})
 
@@ -2384,9 +2473,10 @@ def article_gallery(nr):
 @app.route("/api/article/check")
 def api_article_check():
     raw = request.args.get("q", "").strip()
-    flour = lookup_flour_by_query(raw)
-    art_nr = sanitize_id(flour["artikel_nr"] if flour else raw)
-    return jsonify({"artikel_nr": art_nr, "flour": flour, "images": list_article_images(art_nr), "manufacturer_count": len(media.catalog(PICA_DIR, art_nr, flour))})
+    query = SCENE_ARTICLES.get(raw, {}).get("article", raw)
+    flour = lookup_flour_by_query(query)
+    art_nr = sanitize_id(flour["artikel_nr"] if flour else query)
+    return jsonify({"artikel_nr": art_nr, "flour": flour, "scene_count": len(scene_sources(art_nr)), "images": list_article_images(art_nr), "manufacturer_count": len(media.catalog(PICA_DIR, art_nr, flour))})
 
 
 @app.route("/api/cam/zoom", methods=["POST"])
@@ -2702,6 +2792,8 @@ def api_save_shot():
             if not item.get("badge_handled"):
                 pil_img = add_ai_badge(pil_img)
         with media.gallery_lock:
+            if item.get("is_ai") and (force_main or not (ARTICLES_DIR / art_nr / "01.webp").is_file()):
+                return jsonify(success=False, error="KI-Szenen sind Zusatzbilder. Bitte zuerst ein Original als Hauptbild speichern.")
             fname, fpath = next_webp_filename(art_nr, force_main=force_main)
             if force_main and b.get("keep_main") and fpath.is_file():
                 with tempfile.TemporaryDirectory() as tmp:

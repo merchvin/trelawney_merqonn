@@ -103,6 +103,7 @@ function showInventory() {
       <td>${esc(r.match)} ${esc(r.nr)}${setInfo} ${r.duplicate?'⚠ Doppelverdacht':''}<br>${esc(r.match==='Set prüfen'&&!r.components.length?'Bestandteile prüfen · EK offen':r.name||r.sku)}</td>
       <td title="${esc(r.profile)}">${money(r.price)}<br>+ ${money(r.shipping)}<br>${esc(serviceName(r))}${r.flags.includes('mismatch')?'<br><strong style="color:#ff9966">⚠ Versandkonflikt</strong>':''}</td>
       ${margins}<td>${money(m?.floor_vk)}</td><td>
+      ${r.gallery ? `<button class="btn btn-dark" onclick="openStudioGallery(${i})" title="Gemeinsame Zusatzbilder im Fotostudio">Bilder · ${r.gallery.count}</button>` : ''}
       <button class="btn btn-dark" onclick="editShipping(${i})">Versand</button>
       <button class="btn btn-dark" onclick="compareRow(${i})">eBay</button>
       ${r.ek>0?'<button class="btn btn-dark" onclick="packRow('+i+')">Bundle</button>':''}
@@ -285,4 +286,21 @@ async function saveParts(remove) {
     inv('invFilter').value='';
     await loadInventory();
   } catch { inv('partStatus').textContent='Speichern fehlgeschlagen.'; }
+}
+
+async function openStudioGallery(i) {
+  const gallery = stockRows[i].gallery;
+  const child = window.open('about:blank', '_blank');
+  if (!child) return alert('Bitte Pop-ups für das Fotostudio erlauben.');
+  try {
+    const result = await (await fetch('/api/inventory/studio', {method:'POST'})).json();
+    if (!result.success) throw Error(result.message);
+    const url = new URL('/', location.href);
+    url.port = '5000';
+    url.searchParams.set('gallery', gallery.article);
+    child.location.replace(url.href);
+  } catch (e) {
+    child.close();
+    alert('Fotostudio konnte nicht geöffnet werden. ' + e.message);
+  }
 }
