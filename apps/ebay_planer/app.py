@@ -2691,6 +2691,22 @@ def index():
     return render_template_string(HTML)
 
 
+@app.get("/preiswatch")
+def price_report():
+    path = SHARED_DIR / "catalogs" / "Preiswatch" / "index.html"
+    warning = ""
+    try:
+        subprocess.run([BASE_DIR.parent / "fotostudio/venv/bin/python", BASE_DIR / "preiswatch_sync.py"],
+                       check=True, timeout=15, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        warning = "<p>1&amp;1-Abruf fehlgeschlagen. Letzte lokale Kopie, bitte Zeitstempel prüfen.</p>"
+    if not path.is_file():
+        return "Noch kein Preisvergleich verfügbar.", 503
+    body = path.read_text(encoding="utf-8").replace("</h1>", "</h1>" + warning, 1)
+    return Response(body, headers={"Cache-Control": "no-store",
+                                   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"})
+
+
 @app.get("/api/inventory")
 def api_inventory():
     init_db()
@@ -3552,7 +3568,6 @@ def api_export_ebay_csv():
 
 if __name__ == "__main__":
     sync_flour_csv(force=False)
-    import threading
-    threading.Thread(target=blockpreis.monitor, name='Knobelpreis', daemon=True).start()
+    # Der Preiswächter auf IONOS verwaltet auch den A5-Zehnerpack.
     import os
     app.run(host=os.environ.get("PLANER_HOST", "0.0.0.0"), port=PORT, threaded=True, use_reloader=False)

@@ -41,3 +41,7 @@ snapshots/
 *.tar.gz
 *.tgz
 *.7z
+!/projekte/01_handel/ebay_ausbau/Charge-11/Kalkulation.csv
+
+*.db-shm
+*.db-wal

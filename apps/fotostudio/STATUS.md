@@ -14,3 +14,9 @@ In Schritt 1 eBay-Nummer aus scene_articles.json, SKU oder flour-Artikel eingebe
 ## 29.12.2026 · Gemeinsame Zusatzbilder
 
 Schritt 3 zeigt die Bildbibliothek des Basisartikels. „Für alle Größen teilen“ gibt ein gespeichertes Zusatzfoto nach Bestätigung frei. „Als Zusatzbild übernehmen“ hängt es lokal an die gewählte Galerie an. Hauptbilder bleiben je Packung separat. Neue KI-Motive erst nach Sichtprüfung freigeben. Die Dateien unter shared/catalogs/product_gallery sind lokale Daten außerhalb von Git und gehören in die Datensicherung.
+
+## 30.12.2026 · Mengenbilder
+
+Für Mengenbilder ausschließlich 02.webp mit einem Einzelstück verwenden. Niemals das bisherige Hauptbild oder den gespeicherten Freisteller vervielfältigen. Nach dem Speichern bleibt Bild 02 an seiner Position. Die Warteschlange setzt die Anzahl für die Hauptbildvorschau. 20 Stück ergeben vier Reihen zu fünf, andere Stückzahlen werden automatisch verteilt. Bei fertigen Sets und Mischungen 1 wählen. Nicht die Packungsinhaltzahl mit der Zahl der Packungen verwechseln. Keine zusätzlichen Texte oder Grafiken für eBay verwenden.
+
+332 aktive eBay-Angebote gesichtet, 35 Galerien per GetItem nach Änderung geprüft. Sicherungen und Protokoll unter shared/catalogs/Bildpruefung. Charge 12 nur lokal vorbereitet.

@@ -23,11 +23,7 @@ async function loadInventory() {
     const d = await (await fetch('/api/inventory',{cache:'no-store'})).json();
     if (!d.rows) throw Error();
     stockRows = d.rows;
-    const bp=d.blockpreis;
-    inv('blockPrice').textContent=bp?.ts ?
-      'Knobelblock 10er · '+(bp.paused?'pausiert':bp.result)+' · '+new Date(bp.ts*1000).toLocaleString('de-DE')+
-      ' · Konkurrenz inkl. Porto '+money(bp.market)+' · Ziel '+money(bp.target)+
-      ' · 0,10 € unter Vergleich · Preisband 14,10–16,49 € unabhängig von der allgemeinen DB-Warnung.' : '';
+    inv('blockPrice').textContent='Preisautomatik auf 1&1 · Ziel 2,5 % unter dem Vergleichspreis inklusive Porto. Details und Sperren im Preiswächter.';
     inv('invStatus').textContent = 'Stand '+new Date().toLocaleString('de-DE')+' · Dienstprüfung für freigegebene Angebote und Warensendungsprofile. Profilname per Mauszeiger.';
     showInventory();
   } catch {

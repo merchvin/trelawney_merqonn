@@ -627,8 +627,11 @@ def render_main_overlay(
     info_style="merqonn",
     info_y=None,
     return_boxes=False,
+    copies=1,
 ):
     pil_img = ImageOps.exif_transpose(Image.open(io.BytesIO(clean_bytes))).convert("RGB")
+    from mengenbild import layout
+    pil_img = layout(pil_img, int(copies))
     boxes = {"badge": None, "info": None}
     if (badge_text or "").strip():
         pil_img, bmeta = add_bundle_badge(
@@ -875,6 +878,13 @@ WIZARD_HTML = r"""<!DOCTYPE html>
 
       <div class="card">
         <strong>Vorschau Hauptfoto (01.webp)</strong>
+        <div style="padding:12px 0">
+          <button class="btn btn-blue" onclick="loadSavedCleanMain()">Vorschau aus Bild 02 ab 2 Stück</button>
+          <label>Identische Artikel im Hauptbild
+            <input id="photoCopies" type="number" min="1" max="100" step="1" value="1" autocomplete="off" style="width:85px" oninput="scheduleMainRender()">
+          </label>
+          <div class="info">Für Mengenbilder muss Bild 02 genau ein Stück zeigen. Das neue Bild ersetzt Bild 01. Bild 02 bleibt erhalten. Bei 20 Stück entstehen vier Reihen zu fünf.</div>
+        </div>
         <div class="preview-box" style="margin-top:10px;">
           <div id="mainEmpty" class="info">
             Produkt mittig auflegen und <strong>Hauptfoto aufnehmen</strong>.
@@ -893,11 +903,11 @@ WIZARD_HTML = r"""<!DOCTYPE html>
         </div>
 
         <div style="margin-top:12px; padding:12px; border-radius:10px; background:#25252a; border:1px solid #3c3c44;">
-          <div style="font-weight:600; font-size:13px; margin-bottom:8px;">Stempel &amp; Hinweis (vor und nach der Aufnahme live anpassbar)</div>
+          <div style="font-weight:600; font-size:13px; margin-bottom:8px;">Für eBay ohne Einblendungen fotografieren. Menge im Titel und Versand in den Versandangaben nennen.</div>
 
-          <div style="font-size:12px; color:#a1a1a6; margin-bottom:4px;">Mengen-Stempel</div>
+          <div style="font-size:12px; color:#a1a1a6; margin-bottom:4px;">Mengen-Stempel (nur für andere Kanäle)</div>
           <div class="row" style="margin-bottom:6px;">
-            <input type="text" id="badgeText" placeholder="z. B. 24× (leer = aus)" style="width:155px;" oninput="scheduleMainRender()">
+            <input type="text" id="badgeText" autocomplete="off" placeholder="z. B. 24× (leer = aus)" style="width:155px;" oninput="scheduleMainRender()">
             <select id="badgePos" onchange="onBadgePosChange()">
               <option value="top-right" selected>Oben rechts</option>
               <option value="top-left">Oben links</option>
@@ -923,9 +933,9 @@ WIZARD_HTML = r"""<!DOCTYPE html>
             </div>
           </div>
 
-          <div style="font-size:12px; color:#a1a1a6; margin-bottom:4px; margin-top:8px;">Hinweis-Balken</div>
+          <div style="font-size:12px; color:#a1a1a6; margin-bottom:4px; margin-top:8px;">Hinweis-Balken (nur für andere Kanäle)</div>
           <div class="row" style="margin-bottom:6px;">
-            <input type="text" id="infoText" value="Versand immer mit Haftung und Sendungsverfolgung" placeholder="leer = aus" style="flex:1; min-width:180px;" oninput="scheduleMainRender()">
+            <input type="text" id="infoText" value="" autocomplete="off" placeholder="leer = aus" style="flex:1; min-width:180px;" oninput="scheduleMainRender()">
             <select id="infoPos" onchange="onInfoPosChange()">
               <option value="bottom-bar" selected>Unten</option>
               <option value="top-bar">Oben</option>
@@ -949,7 +959,7 @@ WIZARD_HTML = r"""<!DOCTYPE html>
         <label id="keepMainRow" hidden><input type="checkbox" id="keepMain" checked> Bisheriges Hauptbild als Bild 2 behalten</label>
         <div id="mainStatus" class="status"></div>
         <div id="mainDecision" class="decision-box">
-          <div style="font-weight:600; margin-bottom:10px;">Soll dieses Bild mit den aktuellen Stempeln als Hauptfoto (01.webp) gespeichert werden?</div>
+          <div style="font-weight:600; margin-bottom:10px;">Soll dieses Bild als Hauptfoto (01.webp) gespeichert werden?</div>
           <div class="row">
             <button class="btn btn-green" onclick="confirmMainPhoto()">✅ Ja, speichern &amp; weiter zu Zusatzfotos</button>
             <button class="btn btn-red" onclick="discardMainPhoto()">🔄 Nein, neu aufnehmen</button>
@@ -1015,13 +1025,12 @@ WIZARD_HTML = r"""<!DOCTYPE html>
 
         <div id="extraBadgePanel" style="margin-top:10px; padding:12px; border-radius:10px; background:#25252a; border:1px solid #3c3c44;">
           <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-            <span style="font-weight:600; font-size:13px;">Hinweis-Stempel (frei mit der Maus verschiebbar)</span>
+            <span style="font-weight:600; font-size:13px;">Hinweis-Stempel (nur für andere Kanäle)</span>
             <label style="font-size:12px; color:#e5e5ea; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
-              <input type="checkbox" id="extraBadgeEnabled" checked onchange="syncExtraBadge()"> Einblenden
+              <input type="checkbox" id="extraBadgeEnabled" autocomplete="off" onchange="syncExtraBadge()"> Einblenden
             </label>
           </div>
-          <textarea id="extraBadgeText" rows="2" placeholder="Ein Hinweis pro Zeile (leer = aus)" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #44444a; background:#121214; color:#fff; font-size:13px; resize:vertical; font-family:inherit;" oninput="syncExtraBadge()">Lieferung ohne Dekoration
-MerQonn AI-Support</textarea>
+          <textarea id="extraBadgeText" rows="2" placeholder="Ein Hinweis pro Zeile (leer = aus)" style="width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid #44444a; background:#121214; color:#fff; font-size:13px; resize:vertical; font-family:inherit;" oninput="syncExtraBadge()"></textarea>
           <div class="row" style="margin-top:8px; gap:6px; flex-wrap:wrap;">
             <span style="font-size:12px; color:#a1a1a6;">Position:</span>
             <button type="button" class="chip" onclick="setExtraBadgePreset('tl')">Oben links</button>
@@ -1172,9 +1181,9 @@ async function selectQueueArticle(artNr, qty) {
   const input = document.getElementById('artQuery');
   if (input) input.value = artNr;
   await checkArticle();
-  const badgeEl = document.getElementById('badgeText');
-  if (badgeEl && !badgeEl.value.trim() && qty > 1) {
-    badgeEl.value = qty + '×';
+  if (currentArt === artNr && qty >= 1 && qty <= 100) {
+    document.getElementById('photoCopies').value = qty;
+    scheduleMainRender();
   }
   loadFotostudioQueue();
 }
@@ -1209,9 +1218,12 @@ async function checkArticle(expected = null) {
   document.getElementById('activeArticleBar').innerHTML =
     'Aktiver Artikel: <strong>#' + esc(d.artikel_nr) + '</strong>' +
     (d.flour ? (' · ' + esc(d.flour.bezeichnung) + ' (Basis-EAN: ' + esc(d.flour.ean || '—') + ')') : ' (nicht in latest_flour.csv)');
-  if (d.flour && d.flour.bundle_menge) {
-    document.getElementById('badgeText').value = d.flour.bundle_menge + '×';
-  }
+  document.getElementById('photoCopies').value = 1;
+  document.getElementById('badgeText').value = '';
+  document.getElementById('infoText').value = '';
+  document.getElementById('extraBadgeEnabled').checked = false;
+  document.getElementById('extraBadgeText').value = '';
+  syncExtraBadge();
   const box = document.getElementById('checkResult');
   if (d.images.length > 0) {
     box.innerHTML =
@@ -1413,6 +1425,8 @@ const INFO_PRESET_Y = {
 
 function getOverlayParams() {
   return {
+    copies: document.getElementById('photoCopies').value,
+    artikel_nr: currentArt,
     badgeText: document.getElementById('badgeText').value.trim(),
     badgePos: document.getElementById('badgePos').value,
     badgeStyle: document.getElementById('badgeStyle').value,
@@ -1486,6 +1500,7 @@ async function renderMainPreview() {
     document.getElementById('mainCleanImg').style.display = 'none';
     applyOverlayHandles(d.boxes);
     document.getElementById('mainStatus').textContent = 'Vorschau aktualisiert (noch nicht gespeichert).';
+    return true;
   } else if (d.error) {
     clearHandleGhostStyles();
     document.getElementById('mainCleanImg').style.display = 'none';
@@ -1502,10 +1517,15 @@ async function loadSavedCleanMain() {
     headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ artikel_nr: currentArt, ...getOverlayParams() }),
   });
-  showMainCandidate(await r.json());
+  const result = await r.json();
+  if (result.success && Number(document.getElementById('photoCopies').value)>1) {
+    document.getElementById('keepMainRow').hidden = true;
+  }
+  showMainCandidate(result);
 }
 
 async function takeMainPhoto() {
+  document.getElementById('photoCopies').value = 1;
   const article = currentArt;
   document.getElementById('mainStatus').textContent = 'Nehme Hauptfoto auf & stelle frei...';
   const r = await fetch('/api/capture/main', {
@@ -1521,6 +1541,7 @@ async function takeMainPhoto() {
 }
 
 async function uploadMainFile(input) {
+  document.getElementById('photoCopies').value = 1;
   const article = currentArt;
   if (!input.files[0]) return;
   const fd = new FormData();
@@ -1702,7 +1723,7 @@ function showMainCandidate(d) {
 async function confirmMainPhoto() {
   if (!pendingMainId || !currentArt) return;
   const article = currentArt, candidate = pendingMainId;
-  await renderMainPreview();
+  if (!await renderMainPreview()) return;
   if (currentArt !== article || pendingMainId !== candidate) return;
   const r = await fetch('/api/save_shot', {
     method: 'POST',
@@ -1809,7 +1830,7 @@ async function saveExtraNow(useAi) {
   const r = await fetch('/api/save_shot', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({ artikel_nr: currentArt, shot_id: sid, force_main: false, add_ai_badge: useAi }),
+    body: JSON.stringify({ artikel_nr: currentArt, shot_id: sid, force_main: false }),
   });
   const d = await r.json();
   if (d.success) {
@@ -2060,9 +2081,7 @@ window.setExtraBadgePreset = function(p) {
 if (typeof window.saveExtraNow === 'function' && !window.saveExtraNow._badgeWrapped) {
   const origSaveExtraNow = window.saveExtraNow;
   const wrapped = async function(isAi) {
-    const sid = (typeof pendingAiId !== 'undefined' && pendingAiId)
-      ? pendingAiId
-      : ((typeof pendingExtraId !== 'undefined') ? pendingExtraId : null);
+    const sid = isAi ? pendingAiId : pendingExtraId;
     if (sid) {
       const enEl = document.getElementById('extraBadgeEnabled');
       const txtEl = document.getElementById('extraBadgeText');
@@ -2538,8 +2557,16 @@ def api_remote_scan_ean():
     return jsonify({"success": bool(ean), "ean": ean, "error": e2})
 
 
+def second_photo(art_nr):
+    path = ARTICLES_DIR / art_nr / "02.webp"
+    if not art_nr or not path.is_file() or path.is_symlink():
+        raise ValueError("Für ein Mengenbild zuerst ein Einzelstück als Bild 02 speichern.")
+    return path.read_bytes()
+
+
 def _overlay_kwargs(src_dict):
     return {
+        "copies": 1,
         "badge_text": src_dict.get("badgeText", ""),
         "badge_pos": src_dict.get("badgePos", "top-right"),
         "badge_style": src_dict.get("badgeStyle", "merqonn"),
@@ -2602,7 +2629,15 @@ def api_render_main():
     if not item or not clean:
         return jsonify({"success": False, "error": "Freisteller nicht mehr im Speicher – bitte neu aufnehmen."})
     try:
-        out, boxes = render_main_overlay(clean, return_boxes=True, **_overlay_kwargs(b))
+        count = int(b.get("copies",1))
+        if item.get("second_article"):
+            if count < 2 or item["second_article"] != sanitize_id(b.get("artikel_nr")):
+                raise ValueError("Bitte die Vorschau aus Bild 02 erneut laden.")
+            out, boxes = render_main_overlay(clean, copies=count, return_boxes=True)
+        elif count != 1:
+            raise ValueError("Bitte die Vorschau aus Bild 02 laden. Das Hauptfoto wird nicht vervielfältigt.")
+        else:
+            out, boxes = render_main_overlay(clean, return_boxes=True, **_overlay_kwargs(b))
         with pending_lock:
             if shot_id in pending_shots:
                 pending_shots[shot_id]["bytes"] = out
@@ -2615,6 +2650,17 @@ def api_render_main():
 def api_load_clean_main():
     b = request.get_json(silent=True) or {}
     art_nr = sanitize_id(b.get("artikel_nr"))
+    if str(b.get("copies", 1)) != "1":
+        try:
+            count = int(b["copies"])
+            clean = second_photo(art_nr)
+            out, boxes = render_main_overlay(clean, copies=count, return_boxes=True)
+            sid = store_pending(out, clean_bytes=clean)
+            with pending_lock:
+                pending_shots[sid]["second_article"] = art_nr
+            return jsonify(success=True, shot_id=sid, image_b64=base64.b64encode(out).decode(), boxes=boxes)
+        except Exception as exc:
+            return jsonify(success=False, error=str(exc))
     clean_path = CLEAN_MAIN_DIR / f"{art_nr}.jpg"
     if art_nr and clean_path.exists():
         folder = ARTICLES_DIR / art_nr
@@ -2781,30 +2827,31 @@ def api_save_shot():
     art_nr = sanitize_id(b.get("artikel_nr"))
     shot_id = str(b.get("shot_id", ""))
     force_main = bool(b.get("force_main", False))
-    add_badge = bool(b.get("add_ai_badge", False))
     with pending_lock:
         item = pending_shots.get(shot_id)
     if not art_nr or not item:
         return jsonify({"success": False, "error": "Artikel-Nr. oder Bild fehlt."})
     try:
         pil_img = ImageOps.exif_transpose(Image.open(io.BytesIO(item["bytes"]))).convert("RGB")
-        if add_badge:
-            if not item.get("badge_handled"):
-                pil_img = add_ai_badge(pil_img)
+        # Visible labels require explicit rendering. Preserve AI provenance in metadata.
+        is_ai = bool(item.get("is_ai"))
         with media.gallery_lock:
             if item.get("is_ai") and (force_main or not (ARTICLES_DIR / art_nr / "01.webp").is_file()):
                 return jsonify(success=False, error="KI-Szenen sind Zusatzbilder. Bitte zuerst ein Original als Hauptbild speichern.")
             fname, fpath = next_webp_filename(art_nr, force_main=force_main)
-            if force_main and b.get("keep_main") and fpath.is_file():
+            if item.get("second_article"):
+                if not force_main or item["second_article"] != art_nr or second_photo(art_nr) != item["clean_bytes"]:
+                    raise ValueError("Bild 02 hat sich geändert. Bitte die Vorschau neu laden.")
+            if force_main and not item.get("second_article") and b.get("keep_main") and fpath.is_file():
                 with tempfile.TemporaryDirectory() as tmp:
                     photo = Path(tmp) / fname
-                    save_webp_with_copyright(pil_img, photo, art_nr, is_ai=add_badge)
+                    save_webp_with_copyright(pil_img, photo, art_nr, is_ai=is_ai)
                     existing = media.snapshot(fpath.parent, list_article_images(art_nr))
                     media.prepend_main(fpath.parent, existing, photo.read_bytes())
             else:
-                save_webp_with_copyright(pil_img, fpath, art_nr, is_ai=add_badge)
+                save_webp_with_copyright(pil_img, fpath, art_nr, is_ai=is_ai)
                 _touch_meta(art_nr, {"uploaded_1und1_at": ""})
-        if force_main and item.get("clean_bytes"):
+        if force_main and not item.get("second_article") and item.get("clean_bytes"):
             (CLEAN_MAIN_DIR / f"{art_nr}.jpg").write_bytes(item["clean_bytes"])
         return jsonify({"success": True, "filename": fname, "saved_path": f"{art_nr}/{fname}"})
     except Exception as exc:

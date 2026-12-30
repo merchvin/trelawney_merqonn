@@ -1,0 +1,178 @@
+{
+  "880245932441": {
+    "sku": "MQ-10742-20",
+    "title": "20 BUND Schulhefte DIN A5 Lineatur 2 liniert Blauer Engel",
+    "service": "DE_DEPOST_BUECHER_WAREN_MAXI2",
+    "ek": "0.28",
+    "qty": 20,
+    "postage": "4",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "24.99"
+  },
+  "880245932496": {
+    "sku": "MQ-10745-20",
+    "title": "20 BUND Schulhefte DIN A5 Lineatur 3 liniert Blauer Engel",
+    "service": "DE_DEPOST_BUECHER_WAREN_MAXI2",
+    "ek": "0.28",
+    "qty": 20,
+    "postage": "4",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "24.99"
+  },
+  "880245932564": {
+    "sku": "MQ-10743-20",
+    "title": "20 BUND Schulhefte DIN A5 Lineatur 5 kariert Blauer Engel",
+    "service": "DE_DEPOST_BUECHER_WAREN_MAXI2",
+    "ek": "0.28",
+    "qty": 20,
+    "postage": "4",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "24.99"
+  },
+  "880245987198": {
+    "sku": "MQ-10749-20",
+    "title": "20 BUND Schulhefte DIN A5 Lineatur 6 blanko Blauer Engel",
+    "service": "DE_DEPOST_BUECHER_WAREN_MAXI2",
+    "ek": "0.28",
+    "qty": 20,
+    "postage": "4",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "24.99"
+  },
+  "880245987302": {
+    "sku": "MQ-10748-20",
+    "title": "20 BUND Schulhefte DIN A5 Lineatur 7 Großkaro Blauer Engel",
+    "service": "DE_DEPOST_BUECHER_WAREN_MAXI2",
+    "ek": "0.28",
+    "qty": 20,
+    "postage": "4",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "24.99"
+  },
+  "880245987411": {
+    "sku": "MQ-10746-20",
+    "title": "20 BUND Schulhefte DIN A5 Lineatur 10 kariert mit Rand Blauer Engel",
+    "service": "DE_DEPOST_BUECHER_WAREN_MAXI2",
+    "ek": "0.28",
+    "qty": 20,
+    "postage": "4",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "24.99"
+  },
+  "880247789081": {
+    "sku": "MQ-10751-20",
+    "title": "20 BUND Schulhefte DIN A4 Lineatur 3 liniert 3. Klasse Blauer Engel",
+    "service": "DE_HERMES_PAKET_NAT_SMALL",
+    "ek": "0.48",
+    "qty": 20,
+    "postage": "4.87",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "33.74"
+  },
+  "880247789109": {
+    "sku": "MQ-10759-20",
+    "title": "20 BUND Schulhefte DIN A4 Lineatur 28 kariert mit Randlinien Blauer Engel",
+    "service": "DE_HERMES_PAKET_NAT_SMALL",
+    "ek": "0.48",
+    "qty": 20,
+    "postage": "4.87",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "33.74"
+  },
+  "880247789132": {
+    "sku": "MQ-10753-20",
+    "title": "20 BUND Schulhefte DIN A4 Lineatur 21 liniert ohne Rand Blauer Engel",
+    "service": "DE_HERMES_PAKET_NAT_SMALL",
+    "ek": "0.48",
+    "qty": 20,
+    "postage": "4.87",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "33.74"
+  },
+  "880247789141": {
+    "sku": "MQ-10757-20",
+    "title": "20 BUND Schulhefte DIN A4 Lineatur 25 liniert mit Rand Blauer Engel",
+    "service": "DE_HERMES_PAKET_NAT_SMALL",
+    "ek": "0.48",
+    "qty": 20,
+    "postage": "4.87",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "33.74"
+  },
+  "880245005238": {
+    "sku": "MQ-A5-10",
+    "title": "10 x A5 Spielblock Würfelspiel Knobelblock große Schrift 400 Blatt",
+    "service": "DE_DPBuecherWarensendung",
+    "ek": "0.5",
+    "qty": 10,
+    "postage": "3.10",
+    "minutes": 3,
+    "minimum": "14.10",
+    "maximum": "16.49"
+  },
+  "880209034440": {
+    "sku": "",
+    "title": "20 x Spielblock Würfelspiel Knobel Block große Schrift alle Blöcke = 800 Seiten",
+    "service": "DE_DHLPackchen",
+    "ek": "0.5",
+    "qty": 20,
+    "postage": "6",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "27.48"
+  },
+  "880209034447": {
+    "sku": "",
+    "title": "4 x Spielblock Würfelspiel Knobel Block große Schrift alle Blöcke = 160 Seiten",
+    "service": "DE_DPBuecherWarensendung",
+    "ek": "0.5",
+    "qty": 4,
+    "postage": "3.10",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "8.41"
+  },
+  "880213980547": {
+    "sku": "10833",
+    "title": "24x Spielblock Würfelspiel Knobel Block große Schrift insg. 960 Seiten",
+    "service": "DE_HermesPaket",
+    "ek": "0.5",
+    "qty": 24,
+    "postage": "5.05",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "37.4"
+  },
+  "880209034404": {
+    "sku": "",
+    "title": "8 x Spielblock A6 Knobelblock Knobel Würfel Block; viele Knobelspiele á 80 Blatt",
+    "service": "DE_DPBuecherWarensendung",
+    "ek": "0.49",
+    "qty": 8,
+    "postage": "3.10",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "16.49"
+  },
+  "880209034405": {
+    "sku": "",
+    "title": "10x Spielblock A6 Knobelblock Knobel Würfel Block viele Knobelspiele á 80 Blatt",
+    "service": "DE_DeutschePostBrief",
+    "ek": "0.49",
+    "qty": 10,
+    "postage": "3.10",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "19.99"
+  }
+}
