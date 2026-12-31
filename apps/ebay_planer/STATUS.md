@@ -1,6 +1,8 @@
 # eBay-Planer · Angebotskontrolle
 Stand 29.12.2026
 
+**31.12.2026 · [Charge 12](../../projekte/01_handel/ebay_ausbau/Charge-12/Fotoliste.md) ist live.** Sechs Angebote geprüft, Stücklisten erfasst, IONOS auf 25 beobachtete Angebote erweitert. Beim nächsten Bericht prüfen. Danach Filmer. Die 14 gestaffelten Live-Hauptbilder haben Vorrang vor den alten Rastern.
+
 Die Startansicht lädt aktive Angebote. Die Kontrolle ruft für Warensendungsprofile und lokal zugeordnete Versandarten den konkreten Dienst per GetItem ab. Andere Dienste bleiben ausdrücklich ungeprüft. Der Filter „Versandkonflikt“ zeigt Abweichungen. Die Kontrollansicht ändert keine eBay-Angebote.
 
 Die fünf Pica-Stücklisten aus Charge 03 und 04 werden einmalig aus pica_sets.json übernommen. Die Kalkulation enthält 0,50 € geschätztes Verpackungsmaterial für unveränderte Stücklisten. Mengen sind keine Reservierungen in flour.

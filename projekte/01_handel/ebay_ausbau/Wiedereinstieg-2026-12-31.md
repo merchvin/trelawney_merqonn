@@ -1,6 +1,8 @@
 # Übergabe 30.12.2026 · MerQonn
 
-## Morgen zuerst Charge 12
+**31.12.2026 · [Charge 12](Charge-12/Fotoliste.md) ist live.** Sechs Angebote geprüft, Stücklisten erfasst, IONOS auf 25 beobachtete Angebote erweitert. Beim nächsten Bericht prüfen. Danach Filmer. Die 14 gestaffelten Live-Hauptbilder haben Vorrang vor den alten Rastern.
+
+## Historischer Plan vom 30.12. (erledigt)
 
 [Fotoliste](Charge-12/Fotoliste.md) und [sechs Entwürfe](Charge-12/entwuerfe.json). Noch nicht veröffentlicht. 10754, 10756, 10758, 10750, 10752 und 10760. Je 20 gleichartige Hefte bestätigen, EAN, Motiv und Versandmaße prüfen. Hermes S inklusive, Preisvorschlag 26,99 €, bei Lineatur 27 26,49 €. Bestand ist im flour-Export nicht ersichtlich. Vor Freigabe Live-SKU und Preise abgleichen. Nach Freigabe 1&1, eBay-Medien, Vorschau, VerifyAddFixedPriceItem, Veröffentlichung und GetItem-Kontrolle aller Bildpositionen. Planer und Preiswächter anschließend ergänzen. Danach Filmer-Kandidaten aus der Fotoliste prüfen.
 

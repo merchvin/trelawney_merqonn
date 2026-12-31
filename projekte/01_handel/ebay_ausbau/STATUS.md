@@ -1,6 +1,8 @@
 # eBay-Ausbau – 28.12.2026
 
-**[Wiedereinstieg 31.12.2026](Wiedereinstieg-2026-12-31.md)** — Charge 11 ist live. Morgen mit Charge 12 beginnen. Bestand und Versand prüfen. Mengenbilder ausschließlich aus Bild 02 erstellen.
+**31.12.2026 · [Charge 12](Charge-12/Fotoliste.md) ist live.** Sechs Angebote geprüft, Stücklisten erfasst, IONOS auf 25 beobachtete Angebote erweitert. Beim nächsten Bericht prüfen. Danach Filmer. Die 14 gestaffelten Live-Hauptbilder haben Vorrang vor den alten Rastern.
+
+**[Wiedereinstieg 31.12.2026](Wiedereinstieg-2026-12-31.md)** — Charge 12 abgeschlossen.
 
 
 ## Ausgangslage

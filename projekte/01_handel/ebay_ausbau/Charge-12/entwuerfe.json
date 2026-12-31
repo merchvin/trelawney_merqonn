@@ -8,8 +8,10 @@
     "ean_einzelheft": "4015290470200",
     "price": 26.99,
     "method": "DE_HERMES_PAKET_NAT_SMALL",
-    "status": "Entwurf",
-    "quantity": null
+    "status": "Aktiv",
+    "quantity": 1,
+    "motiv": "Raufußkauz",
+    "item_id": "880250574204"
   },
   {
     "sku": "MQ-10756-20",
@@ -20,8 +22,10 @@
     "ean_einzelheft": "4015290470262",
     "price": 26.99,
     "method": "DE_HERMES_PAKET_NAT_SMALL",
-    "status": "Entwurf",
-    "quantity": null
+    "status": "Aktiv",
+    "quantity": 1,
+    "motiv": "Laubfrosch",
+    "item_id": "880250574293"
   },
   {
     "sku": "MQ-10758-20",
@@ -32,8 +36,10 @@
     "ean_einzelheft": "4015290470224",
     "price": 26.99,
     "method": "DE_HERMES_PAKET_NAT_SMALL",
-    "status": "Entwurf",
-    "quantity": null
+    "status": "Aktiv",
+    "quantity": 1,
+    "motiv": "Europäischer Wolf",
+    "item_id": "880250574341"
   },
   {
     "sku": "MQ-10750-20",
@@ -44,8 +50,10 @@
     "ean_einzelheft": "4015290470477",
     "price": 26.99,
     "method": "DE_HERMES_PAKET_NAT_SMALL",
-    "status": "Entwurf",
-    "quantity": null
+    "status": "Aktiv",
+    "quantity": 1,
+    "motiv": "Fischotter",
+    "item_id": "880250574479"
   },
   {
     "sku": "MQ-10752-20",
@@ -56,8 +64,10 @@
     "ean_einzelheft": "4015290470422",
     "price": 26.99,
     "method": "DE_HERMES_PAKET_NAT_SMALL",
-    "status": "Entwurf",
-    "quantity": null
+    "status": "Aktiv",
+    "quantity": 1,
+    "motiv": "Luchsgeschwister",
+    "item_id": "880250574631"
   },
   {
     "sku": "MQ-10760-20",
@@ -68,7 +78,9 @@
     "ean_einzelheft": "4015290470279",
     "price": 26.49,
     "method": "DE_HERMES_PAKET_NAT_SMALL",
-    "status": "Entwurf",
-    "quantity": null
+    "status": "Aktiv",
+    "quantity": 1,
+    "motiv": "Prachtlibelle",
+    "item_id": "880250574686"
   }
 ]

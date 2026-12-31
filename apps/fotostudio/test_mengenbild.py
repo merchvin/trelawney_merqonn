@@ -45,3 +45,19 @@ class TestLayout(unittest.TestCase):
             with Image.open(folder/'01.webp') as im:
                 self.assertGreater(im.getpixel((1000,250))[2],200)
             app.pending_shots.pop(sid)
+
+    def test_stack(self):
+        from mengenbild import stack
+        from unittest.mock import patch
+        for shape, count in [((70,100),20), ((100,70),48), ((70,100),5)]:
+            image = Image.new("RGB",shape,"navy")
+            with patch.object(Image.Image, "paste", autospec=True, side_effect=Image.Image.paste) as paste:
+                result = stack(image,count,500)
+            self.assertEqual(paste.call_count,count)
+            tile, (x,y) = paste.call_args.args[1:]
+            self.assertGreater(max(tile.size),350)
+            self.assertEqual(result.size,(500,500))
+            self.assertGreaterEqual(min(x,y),0)
+            self.assertLessEqual(max(x+tile.width,y+tile.height),500)
+        with self.assertRaises(ValueError):
+            stack(Image.new("RGB",(20,20),"white"),48)

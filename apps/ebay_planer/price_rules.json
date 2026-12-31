@@ -174,5 +174,71 @@
     "minutes": 5,
     "minimum": "0",
     "maximum": "19.99"
+  },
+  "880250574204": {
+    "sku": "MQ-10754-20",
+    "title": "20 BUND Schulhefte DIN A4 Lineatur 20 blanko Blauer Engel",
+    "service": "DE_HERMES_PAKET_NAT_SMALL",
+    "ek": "0.48",
+    "qty": 20,
+    "postage": "4.87",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "33.74"
+  },
+  "880250574293": {
+    "sku": "MQ-10756-20",
+    "title": "20 BUND Schulhefte DIN A4 Lineatur 26 kariert mit Rand Blauer Engel",
+    "service": "DE_HERMES_PAKET_NAT_SMALL",
+    "ek": "0.48",
+    "qty": 20,
+    "postage": "4.87",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "33.74"
+  },
+  "880250574341": {
+    "sku": "MQ-10758-20",
+    "title": "20 BUND Schulhefte DIN A4 Lineatur 22 kariert ohne Rand Blauer Engel",
+    "service": "DE_HERMES_PAKET_NAT_SMALL",
+    "ek": "0.48",
+    "qty": 20,
+    "postage": "4.87",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "33.74"
+  },
+  "880250574479": {
+    "sku": "MQ-10750-20",
+    "title": "20 BUND Schulhefte DIN A4 Lineatur 7 Großkaro Blauer Engel",
+    "service": "DE_HERMES_PAKET_NAT_SMALL",
+    "ek": "0.48",
+    "qty": 20,
+    "postage": "4.87",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "33.74"
+  },
+  "880250574631": {
+    "sku": "MQ-10752-20",
+    "title": "20 BUND Schulhefte DIN A4 Lineatur 2 Grundschule 2. Klasse Blauer Engel",
+    "service": "DE_HERMES_PAKET_NAT_SMALL",
+    "ek": "0.48",
+    "qty": 20,
+    "postage": "4.87",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "33.74"
+  },
+  "880250574686": {
+    "sku": "MQ-10760-20",
+    "title": "20 BUND Schulhefte DIN A4 Lineatur 27 liniert mit Randlinien Blauer Engel",
+    "service": "DE_HERMES_PAKET_NAT_SMALL",
+    "ek": "0.48",
+    "qty": 20,
+    "postage": "4.87",
+    "minutes": 5,
+    "minimum": "0",
+    "maximum": "33.11"
   }
 }
