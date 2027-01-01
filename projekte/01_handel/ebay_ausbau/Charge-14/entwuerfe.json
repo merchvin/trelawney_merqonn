@@ -1,104 +1,128 @@
 [
   {
-    "sku": null,
+    "sku": "MQ-15940-5",
     "title": "5 Color Expert Lackier-Flachpinsel 30 mm mit PET-Borsten",
     "supplier": "70027",
     "supplier_no": "81 43 30 99",
     "ean_einheit": "4013307317197",
-    "flour_nr": null,
-    "parts": null,
+    "flour_nr": "15940",
+    "parts": {
+      "15940": 5
+    },
     "einheiten": 5,
-    "quantity": null,
-    "status": "Entwurf",
+    "quantity": 1,
+    "status": "Aktiv",
     "price": 15.99,
     "plan_db": 2.65,
     "vergleich": "https://www.ebay.de/itm/226181028491",
     "ek_set": 2.8,
-    "body_html": "<h3 style=\"color:#1B5352;\">5 Color Expert Lackier-Flachpinsel 30 mm mit PET-Borsten</h3><p><strong>Die schmalen Flachpinsel eignen sich für Lackierarbeiten an Leisten und kleinen Flächen.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>5 Flachpinsel mit PET-Borsten, je 30 mm breit.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>81 43 30 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Lackier-Flachpinsel PET-Borste 30 mm 6. Stärke Kunststoff</td></tr></tbody></table>"
+    "body_html": "<h3 style=\"color:#1B5352;\">5 Color Expert Lackier-Flachpinsel 30 mm mit PET-Borsten</h3><p><strong>Die schmalen Flachpinsel eignen sich für Lackierarbeiten an Leisten und kleinen Flächen.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>5 Flachpinsel mit PET-Borsten, je 30 mm breit.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>81 43 30 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Lackier-Flachpinsel PET-Borste 30 mm 6. Stärke Kunststoff</td></tr></tbody></table><!-- Szene --><div style=\"max-width:620px;margin:20px auto;text-align:center\"><img src=\"https://trelawney-group.com/media/15940/scene-clean.jpg\" alt=\"Anwendungsbeispiel\" style=\"display:block;width:100%;height:auto\"><div style=\"background:#1b2022;color:white;padding:10px;font-size:14px\">MerQonn AI-Support · Lieferung ohne Dekoration</div></div>",
+    "method": "DE_DPBuecherWarensendung",
+    "item_id": "880251165924"
   },
   {
-    "sku": null,
+    "sku": "MQ-15936-5",
     "title": "5 Color Expert Lasur-Flachpinsel 30 mm mit Mischborsten",
     "supplier": "70027",
     "supplier_no": "81 46 30 99",
     "ean_einheit": "4013307322412",
-    "flour_nr": null,
-    "parts": null,
+    "flour_nr": "15936",
+    "parts": {
+      "15936": 5
+    },
     "einheiten": 5,
-    "quantity": null,
-    "status": "Entwurf",
+    "quantity": 1,
+    "status": "Aktiv",
     "price": 15.99,
     "plan_db": 2.35,
     "vergleich": "https://www.ebay.de/itm/225797107790",
     "ek_set": 3.1,
-    "body_html": "<h3 style=\"color:#1B5352;\">5 Color Expert Lasur-Flachpinsel 30 mm mit Mischborsten</h3><p><strong>Mit den 30 mm breiten Pinseln tragen Sie Lasur auch auf schmalen Holzleisten auf.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>5 Lasurpinsel mit Mischborsten, je 30 mm breit.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>81 46 30 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Lasur-Flachpinsel Mischborste 30 mm 6. Stärke Kunststoff</td></tr></tbody></table>"
+    "body_html": "<h3 style=\"color:#1B5352;\">5 Color Expert Lasur-Flachpinsel 30 mm mit Mischborsten</h3><p><strong>Mit den 30 mm breiten Pinseln tragen Sie Lasur auch auf schmalen Holzleisten auf.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>5 Lasurpinsel mit Mischborsten, je 30 mm breit.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>81 46 30 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Lasur-Flachpinsel Mischborste 30 mm 6. Stärke Kunststoff</td></tr></tbody></table><!-- Szene --><div style=\"max-width:620px;margin:20px auto;text-align:center\"><img src=\"https://trelawney-group.com/media/15936/scene-clean.jpg\" alt=\"Anwendungsbeispiel\" style=\"display:block;width:100%;height:auto\"><div style=\"background:#1b2022;color:white;padding:10px;font-size:14px\">MerQonn AI-Support · Lieferung ohne Dekoration</div></div>",
+    "method": "DE_DPBuecherWarensendung",
+    "item_id": "880251166100"
   },
   {
-    "sku": null,
+    "sku": "MQ-15941-5",
     "title": "5 Color Expert Lackier-Flachpinsel 50 mm mit PET-Borsten",
     "supplier": "70027",
     "supplier_no": "81 43 51 99",
     "ean_einheit": "4013307317227",
-    "flour_nr": null,
-    "parts": null,
+    "flour_nr": "15941",
+    "parts": {
+      "15941": 5
+    },
     "einheiten": 5,
-    "quantity": null,
-    "status": "Entwurf",
+    "quantity": 1,
+    "status": "Aktiv",
     "price": 16.99,
     "plan_db": 2.32,
     "vergleich": "https://www.ebay.de/itm/225797109258",
     "ek_set": 3.85,
-    "body_html": "<h3 style=\"color:#1B5352;\">5 Color Expert Lackier-Flachpinsel 50 mm mit PET-Borsten</h3><p><strong>Die 50 mm breiten Flachpinsel eignen sich für ebene Lackierflächen. Verwenden Sie für verschiedene Farbtöne jeweils einen eigenen Pinsel.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>5 Flachpinsel mit PET-Borsten, je 50 mm breit.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>81 43 51 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Lackier-Flachpinsel PET-Borste 50 mm 6. Stärke Kunststoff</td></tr></tbody></table>"
+    "body_html": "<h3 style=\"color:#1B5352;\">5 Color Expert Lackier-Flachpinsel 50 mm mit PET-Borsten</h3><p><strong>Die 50 mm breiten Flachpinsel eignen sich für ebene Lackierflächen. Verwenden Sie für verschiedene Farbtöne jeweils einen eigenen Pinsel.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>5 Flachpinsel mit PET-Borsten, je 50 mm breit.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>81 43 51 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Lackier-Flachpinsel PET-Borste 50 mm 6. Stärke Kunststoff</td></tr></tbody></table><!-- Szene --><div style=\"max-width:620px;margin:20px auto;text-align:center\"><img src=\"https://trelawney-group.com/media/15941/scene-clean.jpg\" alt=\"Anwendungsbeispiel\" style=\"display:block;width:100%;height:auto\"><div style=\"background:#1b2022;color:white;padding:10px;font-size:14px\">MerQonn AI-Support · Lieferung ohne Dekoration</div></div>",
+    "method": "DE_DPBuecherWarensendung",
+    "item_id": "880251166195"
   },
   {
-    "sku": null,
+    "sku": "MQ-15931-5",
     "title": "15 Color Expert Emaillelackpinsel Gr. 10, 12 und 14 – 5 dreiteilige Sets",
     "supplier": "70027",
     "supplier_no": "82 61 02 99",
     "ean_einheit": "4013307709145",
-    "flour_nr": null,
-    "parts": null,
+    "flour_nr": "15931",
+    "parts": {
+      "15931": 5
+    },
     "einheiten": 5,
-    "quantity": null,
-    "status": "Entwurf",
+    "quantity": 1,
+    "status": "Aktiv",
     "price": 17.99,
     "plan_db": 2.64,
     "vergleich": "https://www.ebay.de/itm/364507396013",
     "ek_set": 4.25,
-    "body_html": "<h3 style=\"color:#1B5352;\">15 Color Expert Emaillelackpinsel Gr. 10, 12 und 14 – 5 dreiteilige Sets</h3><p><strong>Jedes Set enthält drei Größen. So können Sie für feine Stellen und breitere Bereiche den passenden Pinsel wählen.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>5 Sets mit je 3 Pinseln mit hellen Borsten in den Größen 10, 12 und 14.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>82 61 02 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Emaillelackpinselset 3tlg helle Borste Gr. 10/12/14</td></tr></tbody></table>"
+    "body_html": "<h3 style=\"color:#1B5352;\">15 Color Expert Emaillelackpinsel Gr. 10, 12 und 14 – 5 dreiteilige Sets</h3><p><strong>Jedes Set enthält drei Größen. So können Sie für feine Stellen und breitere Bereiche den passenden Pinsel wählen.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>5 Sets mit je 3 Pinseln mit hellen Borsten in den Größen 10, 12 und 14.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>82 61 02 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Emaillelackpinselset 3tlg helle Borste Gr. 10/12/14</td></tr></tbody></table><!-- Szene --><div style=\"max-width:620px;margin:20px auto;text-align:center\"><img src=\"https://trelawney-group.com/media/15931/scene-clean.jpg\" alt=\"Anwendungsbeispiel\" style=\"display:block;width:100%;height:auto\"><div style=\"background:#1b2022;color:white;padding:10px;font-size:14px\">MerQonn AI-Support · Lieferung ohne Dekoration</div></div>",
+    "method": "DE_DPBuecherWarensendung",
+    "item_id": "880251166306"
   },
   {
-    "sku": null,
+    "sku": "MQ-15939-4",
     "title": "8 Color Expert Lasurwalzen Nylon 10 cm – 4 Doppelpackungen ohne Bügel",
     "supplier": "70027",
     "supplier_no": "86 47 10 99",
     "ean_einheit": "4013307743118",
-    "flour_nr": null,
-    "parts": null,
+    "flour_nr": "15939",
+    "parts": {
+      "15939": 4
+    },
     "einheiten": 4,
-    "quantity": null,
-    "status": "Entwurf",
+    "quantity": 1,
+    "status": "Aktiv",
     "price": 17.99,
     "plan_db": 2.73,
     "vergleich": "https://www.ebay.de/itm/198592241335",
     "ek_set": 4.16,
-    "body_html": "<h3 style=\"color:#1B5352;\">8 Color Expert Lasurwalzen Nylon 10 cm – 4 Doppelpackungen ohne Bügel</h3><p><strong>Die 10 cm breiten Nylonwalzen sind als Ersatz für Lasurarbeiten gedacht. Bitte prüfen Sie vor dem Kauf die Aufnahme Ihres Bügels.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>4 Packungen mit je 2 Nylonwalzen, 10 cm breit, ohne Bügel.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>86 47 10 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Lasur-Walze Nylon 2 St 10 cm</td></tr></tbody></table>"
+    "body_html": "<h3 style=\"color:#1B5352;\">8 Color Expert Lasurwalzen Nylon 10 cm – 4 Doppelpackungen ohne Bügel</h3><p><strong>Die 10 cm breiten Nylonwalzen sind als Ersatz für Lasurarbeiten gedacht. Bitte prüfen Sie vor dem Kauf die Aufnahme Ihres Bügels.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>4 Packungen mit je 2 Nylonwalzen, 10 cm breit, ohne Bügel.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>86 47 10 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Lasur-Walze Nylon 2 St 10 cm</td></tr></tbody></table><!-- Szene --><div style=\"max-width:620px;margin:20px auto;text-align:center\"><img src=\"https://trelawney-group.com/media/15939/scene-clean.jpg\" alt=\"Anwendungsbeispiel\" style=\"display:block;width:100%;height:auto\"><div style=\"background:#1b2022;color:white;padding:10px;font-size:14px\">MerQonn AI-Support · Lieferung ohne Dekoration</div></div>",
+    "method": "DE_DPBuecherWarensendung",
+    "item_id": "880251166395"
   },
   {
-    "sku": null,
+    "sku": "MQ-15942-5",
     "title": "10 Color Expert Lackierwalzen Schaumstoff weiß 5 cm – 5 Doppelpacks",
     "supplier": "70027",
     "supplier_no": "86 70 30 99",
     "ean_einheit": "4013307317012",
-    "flour_nr": null,
-    "parts": null,
+    "flour_nr": "15942",
+    "parts": {
+      "15942": 5
+    },
     "einheiten": 5,
-    "quantity": null,
-    "status": "Entwurf",
+    "quantity": 1,
+    "status": "Aktiv",
     "price": 14.99,
     "plan_db": 1.83,
-    "vergleich": "https://www.ebay.de/itm/264096040770",
+    "vergleich": "https://www.ebay.de/itm/226832936755",
     "ek_set": 2.9,
-    "body_html": "<h3 style=\"color:#1B5352;\">10 Color Expert Lackierwalzen Schaumstoff weiß 5 cm – 5 Doppelpacks</h3><p><strong>Mit 5 cm Arbeitsbreite lassen sich auch schmale Flächen rollen. Bitte prüfen Sie die Aufnahme Ihres vorhandenen Bügels.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>5 Packungen mit je 2 weißen Schaumwalzen, 5 cm breit, ohne Bügel.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>86 70 30 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Lackier-Schaumwalze 2 St weiß 5 cm</td></tr></tbody></table>"
+    "body_html": "<h3 style=\"color:#1B5352;\">10 Color Expert Lackierwalzen Schaumstoff weiß 5 cm – 5 Doppelpacks</h3><p><strong>Mit 5 cm Arbeitsbreite lassen sich auch schmale Flächen rollen. Bitte prüfen Sie die Aufnahme Ihres vorhandenen Bügels.</strong></p><div class=\"mq-highlights\"><h3 style=\"color:#1B5352;\">Lieferumfang</h3><p>5 Packungen mit je 2 weißen Schaumwalzen, 5 cm breit, ohne Bügel.</p></div><h3 style=\"color:#1B5352;\">Technische Daten</h3><table class=\"mq-specs\"><tbody><tr><th scope=\"row\">Marke</th><td>Color Expert</td></tr><tr><th scope=\"row\">Ciret-Artikelnummer</th><td>86 70 30 99</td></tr><tr><th scope=\"row\">Ausführung</th><td>Lackier-Schaumwalze 2 St weiß 5 cm</td></tr></tbody></table><!-- Szene --><div style=\"max-width:620px;margin:20px auto;text-align:center\"><img src=\"https://trelawney-group.com/media/15942/scene-clean.jpg\" alt=\"Anwendungsbeispiel\" style=\"display:block;width:100%;height:auto\"><div style=\"background:#1b2022;color:white;padding:10px;font-size:14px\">MerQonn AI-Support · Lieferung ohne Dekoration</div></div>",
+    "method": "DE_DPBuecherWarensendung",
+    "item_id": "880251166457"
   }
 ]

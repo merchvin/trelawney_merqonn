@@ -1,5 +1,9 @@
 # Fotostudio – Status (22.12.2026)
 
+**Alle KI-Szenen ab 31.12.2026** · MerQonn AI-Support · Lieferung ohne Dekoration. Beide Hinweise immer nebeneinander. Das Fotostudio ergänzt die Zeile automatisch. Auf eBay als HTML unter der Szene in der Beschreibung.
+
+**Charge 14 · Ciret / Color Expert** – [Fotostandard nach Artikel 15940](Ciret-Fotoworkflow.md) für Lieferant 70027 verwenden. Für andere Lieferanten als Vorlage nutzen.
+
 - Erledigt:
   - MerQonn-Grün (#1B5352) in gemini_studio.py, stage2.py & ebay_planer/app.py synchronisiert (inkl. Syntax-Fix).
   - Schritt 3 mit frei verschiebbarem Hinweis-Stempel (/api/render/extra_badge) erweitert.

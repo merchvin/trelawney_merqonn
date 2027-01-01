@@ -1,5 +1,13 @@
 # MerQonn / Trelawney – Projektstand & Übergabe
 
+**Nachfrage vor und nach der Wiederaufnahme getrennt bewerten.** Laut Händler am 01.01.2027 erst seit ca. drei Wochen wieder aktiv, nach mehrwöchiger Kontosperre. Historischer Bestseller war das 10er-Set A5-Spielblöcke (10 × 10167). Bei Sortimentsentscheidungen den [geschützten lokalen Vermerk zur Verkaufshistorie](shared/config/ebay_historie.md) berücksichtigen. Fehlende aktuelle Verkäufe belegen keine fehlende Nachfrage. Den 10er für eine erneute Wirtschaftlichkeitsprüfung priorisieren.
+
+**01.01.2027 · [A5 live](projekte/01_handel/ebay_ausbau/Pruefung-2027-01-01/A5-Live.md)** · 345 Angebote. 4er, 10er und 20er beendet. 24er aktualisiert, 48er zweimal zu 59,99 € verfügbar. [77 weitere Kandidaten](projekte/01_handel/ebay_ausbau/Pruefung-2027-01-01/Rest-77.csv) getrennt prüfen.
+
+**[Jahresabschluss 31.12.2026 und Wiedereinstieg](projekte/01_handel/ebay_ausbau/Wiedereinstieg-2027-01-01.md)** · Chargen 12, 13 und 14 live. Dieser Stand ersetzt die älteren Tageshinweise.
+
+**Charge 14 · Ciret / Color Expert** – [Fotostandard nach Artikel 15940](apps/fotostudio/Ciret-Fotoworkflow.md) für Lieferant 70027 verwenden. Für andere Lieferanten als Vorlage nutzen.
+
 **31.12.2026 · [Charge 12](projekte/01_handel/ebay_ausbau/Charge-12/Fotoliste.md) ist live.** Sechs Angebote geprüft, Stücklisten erfasst, IONOS auf 25 beobachtete Angebote erweitert. Beim nächsten Bericht prüfen. Danach Filmer. Die 14 gestaffelten Live-Hauptbilder haben Vorrang vor den alten Rastern.
 
 **[Wiedereinstieg 31.12.2026](projekte/01_handel/ebay_ausbau/Wiedereinstieg-2026-12-31.md)** — Charge 12 abgeschlossen.

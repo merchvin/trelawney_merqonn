@@ -54,7 +54,7 @@ HTTPS_PORT = 5443
 
 COPYRIGHT_HOLDER = "Trelawney MerQonn"
 COPYRIGHT_URL = "https://www.trelawney-group.com"
-AI_BADGE_LINES = ["Lieferung ohne Dekoration", "MerQonn AI-Support"]
+AI_BADGE_LINES = ["MerQonn AI-Support", "Lieferung ohne Dekoration"]
 AI_BADGE_TEXT = " · ".join(AI_BADGE_LINES)
 
 MIN_ZOOM = 1.0
@@ -213,8 +213,22 @@ def load_font(font_size, bold=False):
     return ImageFont.load_default()
 
 
+def label_ai_scene(image):
+    """Add the two notices below the scene without covering product details."""
+    image = image.convert("RGB")
+    width, height = image.size
+    font = load_font(max(1, min(width // 28, round(width * .024))))
+    left, top, right, bottom = font.getbbox(AI_BADGE_TEXT)
+    bar = max(round(width * .053), bottom - top + 8)
+    result = Image.new("RGB", (width, height + bar), "#1b2022")
+    result.paste(image)
+    ImageDraw.Draw(result).text((round(width * .019) - left,
+        height + (bar - (bottom - top)) // 2 - top), AI_BADGE_TEXT, font=font, fill="white")
+    return result
+
+
 def add_ai_badge(pil_img, lines=None, x_pct=None, y_pct=None, return_meta=False):
-    use_lines = AI_BADGE_LINES if lines is None else [str(s).strip() for s in lines if str(s).strip()]
+    use_lines = [AI_BADGE_TEXT] if lines is None else [str(s).strip() for s in lines if str(s).strip()]
     if not use_lines:
         return (pil_img, None) if return_meta else pil_img
     base = pil_img.convert("RGBA")
@@ -1811,6 +1825,7 @@ async function generateAiForExtra() {
     if (currentArt !== article || sourceId !== pendingExtraId) return;
     if (d.success) {
       pendingAiId = d.shot_id;
+      document.getElementById('extraBadgeEnabled').checked = false;
       document.getElementById('extraPreview').src = 'data:image/jpeg;base64,' + d.image_b64;
       document.getElementById('extraStatus').textContent = 'KI-Vorschlag bereit:';
       document.getElementById('extraDecision').style.display = 'none';
@@ -2771,6 +2786,9 @@ def api_gemini_scene_from_shot():
         pil_img.save(buf, format="JPEG", quality=92)
         jpg = buf.getvalue()
         ai_sid = store_pending(jpg, is_ai=True)
+        preview = io.BytesIO()
+        label_ai_scene(pil_img).save(preview, format="JPEG", quality=92)
+        jpg = preview.getvalue()
         return jsonify({"success": True, "shot_id": ai_sid, "image_b64": base64.b64encode(jpg).decode("utf-8")})
     except Exception as exc:
         return jsonify({"success": False, "error": str(exc)})
@@ -2791,6 +2809,9 @@ def api_render_extra_badge():
         item = pending_shots.get(shot_id)
         if not item:
             return jsonify({"success": False, "error": "Bild nicht mehr im Speicher – bitte erneut laden."})
+        if item.get("is_ai"):
+            # AI scenes receive the standard caption once at save time.
+            return jsonify(success=True)
         cur_bytes = item.get("bytes")
         if not cur_bytes:
             return jsonify({"success": False, "error": "Bilddaten fehlen."})
@@ -2833,7 +2854,8 @@ def api_save_shot():
         return jsonify({"success": False, "error": "Artikel-Nr. oder Bild fehlt."})
     try:
         pil_img = ImageOps.exif_transpose(Image.open(io.BytesIO(item["bytes"]))).convert("RGB")
-        # Visible labels require explicit rendering. Preserve AI provenance in metadata.
+        if item.get("is_ai"):
+            pil_img = label_ai_scene(pil_img)
         is_ai = bool(item.get("is_ai"))
         with media.gallery_lock:
             if item.get("is_ai") and (force_main or not (ARTICLES_DIR / art_nr / "01.webp").is_file()):

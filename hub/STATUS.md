@@ -1,5 +1,7 @@
 # Trelawney Hub – Status
-Stand: 27.12.2026
+
+**01.01.2027 · [Entscheidungen & nächste Schritte](http://localhost:8000/#entscheidungen)** · Eigene Produktionsfirma beschlossen, noch nicht gegründet. Haftungstrennung als Ziel prüfen. Notizen in `hub/entscheidungen.md`, Anfrageentwurf aus dem Projekt Eigenproduktion.
+Stand: 01.01.2027
 
 ## Aktueller Stand
 - E-Mail über IONOS unter `http://localhost:8000/mail` nur am Hub-Rechner. „Kurzanleitung vorbereiten“ lädt `Trelawney-Kurzanleitung.pdf` aus dem Projektordner (lokal, nicht in Git). Alternativ eine PDF-, CSV-, TXT- oder Markdown-Datei bis 10 MB auswählen. Vorschau prüfen, Postfachpasswort eingeben und „Jetzt senden“ wählen. Der Hub speichert das Passwort nicht.

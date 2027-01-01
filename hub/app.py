@@ -1,4 +1,5 @@
 import json
+from html import escape
 import os
 import re
 import signal
@@ -381,6 +382,34 @@ def create_new_project(ebene, title, goal, push_to_github=False):
     return True, msg
 
 
+def decision_notes():
+    """Render the curated notes and the current bindery draft as plain text."""
+    notes = HUB_DIR / "entscheidungen.md"
+    draft = BASE_DIR / "projekte/01_handel/eigenproduktion/Buchbinderei.md"
+    try:
+        lines = notes.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return "<p>Die Notizen sind derzeit nicht verfügbar.</p>"
+    parts = []
+    for line in lines:
+        if line.startswith("## "):
+            parts.append(f'<h2 class="sec">{escape(line[3:])}</h2>')
+        elif line.startswith("### "):
+            parts.append([f"<summary>{escape(line[4:])}</summary>"])
+        elif line.strip() and parts and isinstance(parts[-1], list):
+            parts[-1].append(f"<p>{escape(line)}</p>")
+    try:
+        letter = draft.read_text(encoding="utf-8").removeprefix("# ")
+        pos = next((i + 1 for i, part in enumerate(parts) if isinstance(part, list) and
+                    "Buchbinderei" in part[0]), len(parts))
+        parts.insert(pos, ["<summary>Anfrage an die Buchbinderei · Entwurf</summary>",
+                      f'<div class="letter">{escape(letter)}</div>'])
+    except OSError:
+        pass
+    return "".join(part if isinstance(part, str) else
+                   "<details>" + "".join(part) + "</details>" for part in parts)
+
+
 HTML = r"""<!DOCTYPE html>
 <html lang="de">
 <head>
@@ -438,6 +467,17 @@ HTML = r"""<!DOCTYPE html>
   .tab { background: #2a2a31; color: #b5b5bc; border: 1px solid #3e3e48; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .tab.active { background: #0a84ff; color: #fff; border-color: #0a84ff; }
   .dirty-list { background: #131317; border: 1px solid #2e2e36; border-radius: 8px; padding: 8px 10px; font-family: monospace; font-size: 12px; max-height: 140px; overflow-y: auto; color: #ffd08a; margin-bottom: 10px; white-space: pre-wrap; }
+  .hub-nav { display:flex; gap:16px; border-bottom:1px solid #393941; margin-bottom:18px; }
+  .hub-nav a { padding:10px 4px; color:#b5b5bc; text-decoration:none; font-size:14px; font-weight:600; }
+  .hub-nav a[aria-current] { color:#74c9ff; border-bottom:3px solid #0a84ff; }
+  #notes details { background:#1c1c21; border:1px solid #34343d; border-radius:12px; margin-bottom:8px; }
+  #notes summary { padding:16px; cursor:pointer; font-weight:600; }
+  #notes summary::marker { color:#74c9ff; }
+  #notes details[open] { border-color:#41759c; }
+  #notes details[open] summary { color:#74c9ff; }
+  #notes p, #notes .letter { margin:0 16px 16px; line-height:1.55; max-width:80ch; color:#dedee5; }
+  #notes .letter { white-space:pre-wrap; }
+  @media(max-width:550px) { body { padding:12px; } .hub-nav { gap:8px; } .grid { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -457,6 +497,15 @@ HTML = r"""<!DOCTYPE html>
     </div>
   </header>
 
+  <nav class="hub-nav" aria-label="Hub-Bereiche">
+    <a href="#start" aria-current="page">Übersicht</a>
+    <a href="#entscheidungen">Entscheidungen &amp; nächste Schritte</a>
+  </nav>
+  <section id="notes" aria-label="Entscheidungen und nächste Schritte" hidden>
+    <div class="sub">Stand 01.01.2027 · Zum Nachlesen einen Punkt aufklappen.</div>
+    <!-- DECISION_NOTES -->
+  </section>
+  <section id="overview" aria-label="Übersicht">
   <div class="git-bar">
     <div class="git-info">
       <span id="gitDot" class="dot dot-ok"></span>
@@ -479,6 +528,7 @@ HTML = r"""<!DOCTYPE html>
     <span class="meta">Klick auf „📦 Snapshot“ lädt die Datei direkt für Deinen neuen Gemini-Chat herunter</span>
   </h2>
   <div id="levels"></div>
+  </section>
 </div>
 
 <!-- Modal: Neues Projekt -->
@@ -816,6 +866,17 @@ async function refreshAll() {
   await Promise.all([loadApps(), loadProjects(), loadGitStatus()]);
 }
 
+function showHubSection() {
+  const notes = location.hash === "#entscheidungen";
+  document.getElementById("notes").hidden = !notes;
+  document.getElementById("overview").hidden = notes;
+  for (const link of document.querySelectorAll(".hub-nav a")) {
+    if (link.hash === (notes ? "#entscheidungen" : "#start")) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("hashchange", showHubSection);
+showHubSection();
 loadMeta();
 refreshAll();
 setInterval(loadApps, 4000);
@@ -908,7 +969,7 @@ class HubHandler(BaseHTTPRequestHandler):
             })
             return
         if path in ("/", "/index.html"):
-            raw = HTML.encode("utf-8")
+            raw = HTML.replace("<!-- DECISION_NOTES -->", decision_notes()).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))

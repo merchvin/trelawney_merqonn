@@ -1,8 +1,10 @@
 # Trelawney / MerQonn – Masterplan
 
+**01.01.2027 · [Eigenproduktion von Spielzubehör](projekte/01_handel/eigenproduktion/STATUS.md)** · Separat vorgemerkt. Laserdrucker vorhanden, Anfrage an nahe Buchbinderei vorbereitet. A5-Spielblöcke zuerst, danach Spielkartenhalter. eBay-Ausbau bleibt aktiv.
+
 **Handel · [Wiedereinstieg 30.12.2026](projekte/01_handel/ebay_ausbau/Wiedereinstieg-2026-12-30.md)** — Charge 10 abgeschlossen. Weiter mit ProNa A4 und Collegeblöcken. Filmer und Buchbutler sind vorgemerkt.
 
-Stand: 29.12.2026
+Stand: 01.01.2027
 
 > **Arbeitsregel:** Maximal **1 aktives Motor-Projekt** (Ebene 1) + **1 aktives Nebenprojekt** (Ebene 2/3). Alles andere bleibt sauber geparkt.
 
@@ -12,7 +14,8 @@ Stand: 29.12.2026
 | **Trelawney Hub** | `hub/` | Aktiv (Port 8000) | Zentrale App-Steuerung |
 | **Lieferanten- & Artikel-Importer** | `apps/importer/` | Aktiv (Port 5001) | Import-Regeln härten, Interbosch Restbilder & SQLite-Diff |
 | **MerQonn Fotostudio** | `apps/fotostudio/` | Aktiv (Port 5000) | Feintest Schritt 4 & 5 (`#10833`), eBay-CSV & 1&1-Upload |
-| **[eBay-Ausbau](projekte/01_handel/ebay_ausbau/STATUS.md)** | `apps/ebay_planer/` | Aktiv | ProNa A4 und Collegeblöcke kalkulieren, Filmer-Muster nach Eingang prüfen |
+| **[eBay-Ausbau](projekte/01_handel/ebay_ausbau/STATUS.md)** | `apps/ebay_planer/` | Aktiv | Artikelauswahl automatisieren und Ciret-Muster für Charge 15 prüfen |
+| **Eigenproduktion Spielzubehör** | `projekte/01_handel/eigenproduktion` | Gründung beschlossen | Haftungstrennung klären und Buchbinderei anfragen |
 | **Filmer-Datenimport** | `apps/importer/` | Tägliche CSV per SFTP angeboten | Serverzuständigkeit, Musterdateien und Bildrechte klären |
 | **Buchbutler – Bücher per Dropshipping** | `projekte/01_handel/` | Für später vorgemerkt, API-Freischaltung läuft | Nach Freischaltung Sortiment, Kalkulation und Bestellablauf bis zur Retoure prüfen |
 | **[Verpackungsdatenbank](projekte/01_handel/ebay_ausbau/STATUS.md#verpackungsdatenbank)** | `apps/ebay_planer/` | Geplant nach der Pica-Charge | Versandgewicht, Außenmaße und Materialkosten je Verkaufseinheit erfassen |

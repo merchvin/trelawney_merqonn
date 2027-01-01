@@ -1,38 +1,71 @@
 {
-  "updated_at": "31.12.2026 11:12",
+  "updated_at": "31.12.2026 12:12",
   "items": [
     {
-      "artikel_nr": "10887",
-      "bezeichnung": "Klebestifte 11mm, 12er, für Heißklebepistole 40 Watt",
-      "hersteller": "Filmer",
-      "ean": "4010126208019",
-      "ek_net": 0.99,
-      "ebay_qty": 3,
-      "ebay_vk": 15.99,
-      "konk_unit": null,
-      "released_at": "31.12.2026 10:33"
-    },
-    {
-      "artikel_nr": "10918",
-      "bezeichnung": "Parkscheibe City",
-      "hersteller": "Filmer",
-      "ean": "4010126380135",
-      "ek_net": 0.73,
+      "artikel_nr": "15940",
+      "bezeichnung": "Lackier-Flachpinsel PET-Borste 30 mm 6. Stärke Kunststoff",
+      "hersteller": "ciret",
+      "ean": "4013307317197",
+      "ek_net": 0.56,
       "ebay_qty": 5,
       "ebay_vk": 15.99,
       "konk_unit": null,
-      "released_at": "31.12.2026 10:33"
+      "released_at": "31.12.2026 12:12"
     },
     {
-      "artikel_nr": "10883",
-      "bezeichnung": "Eiskratzer Standard groß",
-      "hersteller": "Filmer",
-      "ean": "4010126016560",
-      "ek_net": 0.79,
+      "artikel_nr": "15936",
+      "bezeichnung": "Lasur-Flachpinsel Mischborste 30 mm 6. Stärke Kunststoff",
+      "hersteller": "ciret",
+      "ean": "4013307322412",
+      "ek_net": 0.62,
       "ebay_qty": 5,
       "ebay_vk": 15.99,
       "konk_unit": null,
-      "released_at": "31.12.2026 10:33"
+      "released_at": "31.12.2026 12:12"
+    },
+    {
+      "artikel_nr": "15941",
+      "bezeichnung": "Lackier-Flachpinsel PET-Borste 50 mm 6. Stärke Kunststoff",
+      "hersteller": "ciret",
+      "ean": "4013307317227",
+      "ek_net": 0.77,
+      "ebay_qty": 5,
+      "ebay_vk": 16.99,
+      "konk_unit": null,
+      "released_at": "31.12.2026 12:12"
+    },
+    {
+      "artikel_nr": "15931",
+      "bezeichnung": "Emaillelackpinselset 3tlg helle Borste Gr. 10/12/14 FSC",
+      "hersteller": "ciret",
+      "ean": "4013307709145",
+      "ek_net": 0.85,
+      "ebay_qty": 5,
+      "ebay_vk": 17.99,
+      "konk_unit": null,
+      "released_at": "31.12.2026 12:12"
+    },
+    {
+      "artikel_nr": "15939",
+      "bezeichnung": "Lasur-Walze Nylon 2 St 10 cm",
+      "hersteller": "ciret",
+      "ean": "4013307743118",
+      "ek_net": 1.04,
+      "ebay_qty": 4,
+      "ebay_vk": 17.99,
+      "konk_unit": null,
+      "released_at": "31.12.2026 12:12"
+    },
+    {
+      "artikel_nr": "15942",
+      "bezeichnung": "Lackier-Schaumwalze 2 St weiß 5 cm",
+      "hersteller": "ciret",
+      "ean": "4013307317012",
+      "ek_net": 0.58,
+      "ebay_qty": 5,
+      "ebay_vk": 14.99,
+      "konk_unit": null,
+      "released_at": "31.12.2026 12:12"
     },
     {
       "artikel_nr": "10833",
