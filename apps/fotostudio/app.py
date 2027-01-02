@@ -23,6 +23,7 @@ from pyzbar.pyzbar import decode
 from werkzeug.serving import make_server
 
 import gemini_studio
+import photo_queue
 import uploader
 import supplier_media as media
 
@@ -834,8 +835,8 @@ WIZARD_HTML = r"""<!DOCTYPE html>
     <div class="card">
       <div class="row" style="justify-content:space-between;">
         <div>
-          <h2 style="margin:0; font-size:18px;">📋 Freigegebene Warteschlange (aus eBay-Planer) <span id="queueCountBadge" class="badge">0</span></h2>
-          <div class="info">Nur im eBay-Planer (Port 5002) freigegebene Artikel erscheinen hier – anklicken zum direkten Laden.</div>
+          <h2 style="margin:0; font-size:18px;">📋 Fotoliste &amp; Warteschlange <span id="queueCountBadge" class="badge">0</span></h2>
+          <div class="info">Fotolisten und Freigaben aus dem Planer · Artikel zum Laden anklicken. <span id="queueStatus"></span></div>
         </div>
         <button class="btn btn-dark" style="padding:7px 12px; font-size:13px;" onclick="loadFotostudioQueue()">🔄 Warteschlange aktualisieren</button>
       </div>
@@ -1161,11 +1162,16 @@ async function loadFotostudioQueue() {
   const badge = document.getElementById('queueCountBadge');
   if (!box) return;
   try {
-    const d = await (await fetch('/api/queue')).json();
+    const status = document.getElementById('queueStatus');
+    status.textContent = 'Wird aktualisiert …';
+    const response = await fetch('/api/queue', {cache: 'no-store'});
+    const d = await response.json();
+    if (!response.ok || !d.success) throw new Error('queue');
+    status.textContent = 'Geprüft um ' + new Date().toLocaleTimeString('de-DE');
     const items = d.items || [];
     if (badge) badge.textContent = items.length + ' Artikel';
     if (!items.length) {
-      box.innerHTML = '<div class="info">Noch keine Artikel aus dem eBay-Planer (Port 5002) freigegeben.</div>';
+      box.innerHTML = '<div class="info">Keine offenen Fotoaufträge.</div>';
       return;
     }
     box.innerHTML = items.map(it => {
@@ -1187,6 +1193,7 @@ async function loadFotostudioQueue() {
         </div>`;
     }).join('');
   } catch (e) {
+    document.getElementById('queueStatus').textContent = 'Aktualisierung fehlgeschlagen.';
     box.innerHTML = '<div class="info" style="color:#ff6961;">Warteschlange konnte nicht geladen werden.</div>';
   }
 }
@@ -2291,7 +2298,11 @@ def _save_queue(queue_data):
 
 @app.route("/api/queue")
 def api_queue_list():
-    q = _load_queue()
+    try:
+        q = photo_queue.sync(TRELAWNEY_DIR)
+    except (OSError, ValueError, photo_queue.sqlite3.Error):
+        app.logger.exception("Fotoliste konnte nicht geladen werden")
+        return jsonify(success=False), 500
     enriched = []
     for item in q.get("items", []):
         art_nr = sanitize_id(item.get("artikel_nr"))
@@ -2312,7 +2323,9 @@ def api_queue_list():
             "photo_count": len(imgs),
             "has_text": has_text,
         })
-    return jsonify({"success": True, "updated_at": q.get("updated_at", ""), "items": enriched})
+    response = jsonify(success=True, updated_at=q.get("updated_at", ""), items=enriched)
+    response.cache_control.no_store = True
+    return response
 
 
 @app.route("/api/queue/remove", methods=["POST"])

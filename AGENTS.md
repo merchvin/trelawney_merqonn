@@ -1,0 +1,8 @@
+# Arbeitsablauf für Trelawney
+
+- Vor jeder Antwort einschließlich Zwischenständen das ChatGPT-/Codex-Limit mit `python3 scripts/codex_limit.py` prüfen. Beide verbleibenden Prozentsätze nennen, in Abschlussantworten auch die Rücksetzzeiten in deutscher Ortszeit. Bei fehlenden oder veralteten Daten den letzten Stand kennzeichnen. Keine Werte schätzen.
+- Jede neue Fotoliste sofort ins Fotostudio übernehmen. Unter `projekte/01_handel/ebay_ausbau/Charge-N/Fotoliste.md` die Tabelle von Charge 15 mit derselben Spaltenfolge und der Markierung `<!-- fotostudio -->` verwenden. Danach `python3 apps/fotostudio/photo_queue.py` ausführen und die Artikelnummern, Mengen und Preise über `http://localhost:5000/api/queue` kontrollieren. Erledigte Einträge und andere offene Arbeiten respektieren. Die Fotoliste erteilt keine eBay-Freigabe.
+
+## Verbindliche Preisprüfung bei eBay
+
+Vor jeder Artikelauswahl, Fotoliste, Preisempfehlung, Veröffentlichung und Preisänderung die [Marktregel](projekte/01_handel/ebay_ausbau/Marktregel.md) anwenden. Auch bei Direkt-API, Fotostudio, CSV, Fremdskripten und neuen Automatikregeln. Vor dem Schreiben die konkrete Stückliste, Versandkosten und den endgültigen Preis mit `python3 apps/ebay_planer/check_price.py GESAMTPREIS PORTO ARTIKEL=MENGE [ARTIKEL=MENGE ...]` gegen den aktuellen flour-Export prüfen. Prüfprotokoll in der Charge speichern. Bei fehlenden Daten stoppen. Auffällige Preise vorab mit Belegen und Alternativen vorlegen. Nur nach ausdrücklicher Einzelentscheidung zum genannten Preis fortfahren. Eine pauschale Uploadfreigabe ersetzt diese Entscheidung nicht.

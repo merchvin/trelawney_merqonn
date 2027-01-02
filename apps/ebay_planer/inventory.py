@@ -143,17 +143,19 @@ def read_active(approved=None):
     return rows
 
 
-def search(query, zip_code, target=1, ean=""):
-    from ebay_compare import compare_hits
+def browse_headers(zip_code):
     cfg = ebay._load_json(ebay.API_CFG_PATH, {})
     credentials = base64.b64encode((cfg['client_id']+':'+cfg['client_secret']).encode()).decode()
     data = urlencode(dict(grant_type='client_credentials',scope='https://api.ebay.com/oauth/api_scope')).encode()
     with urlopen(Request(ebay.TOKEN_URL,data,{'Authorization':'Basic '+credentials}),timeout=15) as response:
         token = json.load(response)['access_token']
-    url = 'https://api.ebay.com/buy/browse/v1/item_summary/search?'+urlencode(dict(
-        q=query, limit=50, filter='buyingOptions:{FIXED_PRICE},deliveryCountry:DE'))
-    headers = {'Authorization':'Bearer '+token,'X-EBAY-C-MARKETPLACE-ID':'EBAY_DE',
+    return {'Authorization':'Bearer '+token,'X-EBAY-C-MARKETPLACE-ID':'EBAY_DE',
                'X-EBAY-C-ENDUSERCTX':'contextualLocation=country%3DDE%2Czip%3D'+zip_code}
+
+
+def browse_rows(headers, **params):
+    url = 'https://api.ebay.com/buy/browse/v1/item_summary/search?'+urlencode(dict(
+        **params, limit=50, filter='buyingOptions:{FIXED_PRICE},deliveryCountry:DE'))
     with urlopen(Request(url,headers=headers),timeout=20) as response:
         hits = json.load(response).get('itemSummaries',[])
     rows = []
@@ -167,12 +169,22 @@ def search(query, zip_code, target=1, ean=""):
             continue
         rows.append(dict(title=hit['title'],seller=seller,item_id=item[1],variant=item[2]!='0',
                          price=float(price['value'])))
+    return rows
+
+
+def detail_reader(headers):
     def fetch(item_id, units):
         detail_url = ('https://api.ebay.com/buy/browse/v1/item/v1%7C'+item_id+
                       '%7C0?quantity_for_shipping_estimate='+str(units))
         with urlopen(Request(detail_url,headers=headers),timeout=10) as response:
             return json.load(response)
-    return compare_hits(rows, target, ean, fetch)
+    return fetch
+
+
+def search(query, zip_code, target=1, ean=""):
+    from ebay_compare import compare_hits
+    headers = browse_headers(zip_code)
+    return compare_hits(browse_rows(headers, q=query), target, ean, detail_reader(headers))
 
 METHODS = ('warensendung', 'ware2kg', 'kleinpaket', 'ebay_ship_gross')
 

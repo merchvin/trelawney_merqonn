@@ -1,5 +1,8 @@
 # Trelawney Hub – Übergabe & Projektstand
 
+**Preisprüfung vor jedem eBay-Upload und jeder Preisänderung** · [Marktregel](projekte/01_handel/ebay_ausbau/Marktregel.md) und AGENTS.md beachten. Charge 15 ist zur Nachprüfung markiert.
+**02.01.2027 · [Charge 15](projekte/01_handel/ebay_ausbau/Charge-15/Fotoliste.md) live.** Drei Ciret-Angebote mit Hermes geprüft. Stücklisten im Planer erfasst.
+
 **[Wiedereinstieg 02.01.2027](projekte/01_handel/ebay_ausbau/Wiedereinstieg-2027-01-02.md)** · Lokale Sicherung snapshots/2027-01-01-hOqjIK
 
 **01.01.2027 · [Entscheidungen & nächste Schritte](http://localhost:8000/#entscheidungen)** · Eigene Produktionsfirma beschlossen, noch nicht gegründet. Haftungstrennung als Ziel prüfen. Notizen in `hub/entscheidungen.md`, Anfrageentwurf aus dem Projekt Eigenproduktion.

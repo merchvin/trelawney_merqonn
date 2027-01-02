@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Artikelauswahl · Charge 15</title>
+<style>
+body{background:#f2f5f8;color:#183346;font:16px/1.5 system-ui;margin:3vw auto;padding:0 16px;max-width:1080px}
+section,footer{background:white;border:1px solid #d6e0e7;border-radius:14px;padding:18px;margin:16px 0;overflow:auto}
+h2{font-size:18px;margin:0}input{width:76px;padding:7px;border:1px solid #9aafbf;border-radius:6px;font:inherit}
+table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td,th{padding:10px 6px;border-bottom:1px solid #dde5ec}
+tr.pick{background:#def6ec;color:#125840}small{display:block;color:#526777}a{color:#165f86}
+footer{position:sticky;bottom:0}button{background:#10594f;color:white;font:inherit;padding:10px 20px;border:none;border-radius:8px;margin-right:20px}
+</style>
+<a href="/">← eBay-Planer</a>
+<h1>Artikelauswahl · Charge 15</h1>
+<p>Ciret · {% if report %}eBay-Abruf {{ report.checked[:16]|replace("T"," ") }} UTC · Preise ohne Link vom 01.01.2027{% else %}Marktpreise vom 01.01.2027{% endif %} inklusive Versand nach 83512. Ohne flour-Preis oder über dem Ladenpreis der gesamten Menge plus Porto gibt es keinen automatischen Vorschlag. Unter den übrigen Mengen zählt der höchste Deckungsbeitrag. Bei Gleichstand zählt die kleinere Menge.</p>
+<p><strong>Simulation ohne Freigabe.</strong> Leerer Bestand bleibt offen. Porto je fertig gepackter Sendung, standardmäßig 5,05 €. Alle Beträge in Euro. Eingaben gelten nur für diese Abfrage.</p>
+{% macro field(key, label, default='', stock=false) %}
+<input aria-label="{{ label }} {{ key }}" name="{{ key }}" inputmode="{{ 'numeric' if stock else 'decimal' }}" value="{{ request.args.get(key) or default }}" pattern="{{ '[0-9]+' if stock else '[0-9]+([.,][0-9]{1,2})?' }}">
+{% endmacro %}
+<form>
+{% for g in groups %}
+<section>
+<h2>{{ g.sku }} · {{ g.article.bezeichnung if g.article else 'Artikel fehlt' }}</h2>
+<p>Referenz-EAN {{ g.ean }} · EK je Stück {{ euro(g.article.ek_net * 100) if g.article and g.article.ek_net else '–' }} € · Bestand {{ field(g.sku,'Bestand','',true) }} {% if g.stock is none %}ungeprüft{% endif %}</p>
+<table><thead><tr><th>Set</th><th>Markt</th><th>Sofortrabatt</th><th>Gutschein</th><th>Porto</th><th>Testpreis</th><th>flour gesamt</th><th>Max. Porto</th><th>DB</th><th>Bewertung</th></tr></thead>
+{% for r in g.rows %}
+<tr class="{{ 'pick' if r == g.best else '' }}"><td>{{ r.qty }}×</td>
+<td>{{ field('market'+r.key,'Markt',euro(r.baseline)) }}{% if r.reference %}<small><a href="https://www.ebay.de/itm/{{ r.reference.item_id }}">Quelle</a></small>{% endif %}</td>
+<td>{{ field('discount'+r.key,'Sofortrabatt','0,00') }}</td>
+<td>{{ field('coupon'+r.key,'Gutschein','0,00') }}</td>
+<td>{{ field('ship'+r.key,'Porto','5,05') }}</td>
+<td>{{ euro(r.target) }}</td><td>{{ euro(r.store) }}{% if r.store %}<small>{{ (r.premium|string).replace('.', ',') }} %</small>{% endif %}</td><td>{{ euro(r.limit) }}</td><td>{{ euro(r.margin) }}</td>
+<td>{{ r.problems|join(' · ') or ('Prüfvorschlag' if r == g.best else 'Alternative') }}
+{% for n,p in r.larger %}<small>{{ n }}× für {{ euro(p) }} €</small>{% endfor %}
+{% if r.cheaper_unit %}<small>Größere Menge je Stück günstiger</small>{% endif %}</td></tr>
+{% endfor %}</table>
+{% if not g.best %}<strong>Keine passende Menge</strong>{% endif %}
+</section>
+{% endfor %}
+<p>Testpreis 0,05 € unter Markt nach Sofortrabatt. Vom Nettoumsatz gehen EK, Porto, 12 % vom Bruttopreis, 0,35 € Gebühren, 0,12 € Einstellgebühr, 0,50 € Material und 2 € Arbeit ab. Mindest-DB 2 € und 10 % vom Nettoumsatz.</p>
+<p>Vor Freigabe externe Gesamtpreise und tatsächliche Verkäufe dokumentieren. Angebotspreise allein belegen keine Nachfrage. Etikett, Lieferumfang, Bestand, Packmaße und Gewicht prüfen. Konkurrenz im Warenkorb inklusive Mengenstaffeln und Bestelllimits abgleichen, eigene Angebote ausschließen. Optionale Gutscheine als Eurobetrag separat eingeben. Sie können einen Vorschlag blockieren, der Testpreis bleibt unverändert.</p>
+<footer><button>Neu berechnen</button><a href="/artikelauswahl">Zurücksetzen</a></footer>
+</form></html>

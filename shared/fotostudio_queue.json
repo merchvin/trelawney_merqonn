@@ -1,6 +1,24 @@
 {
-  "updated_at": "31.12.2026 12:12",
-  "items": [
+  "updated_at": "02.01.2027 09:08",
+  "items": [],
+  "photo_lists": {
+    "Charge-15/15930": [
+      "4013307743286",
+      2,
+      31.72
+    ],
+    "Charge-15/15800": [
+      "4013307819943",
+      2,
+      26.92
+    ],
+    "Charge-15/15985": [
+      "4013307742968",
+      4,
+      22.5
+    ]
+  },
+  "archived": [
     {
       "artikel_nr": "15940",
       "bezeichnung": "Lackier-Flachpinsel PET-Borste 30 mm 6. Stärke Kunststoff",
@@ -77,6 +95,42 @@
       "ebay_vk": 29.92,
       "konk_unit": 0.0,
       "released_at": "23.12.2026 15:59"
+    },
+    {
+      "artikel_nr": "15930",
+      "bezeichnung": "Lasur-Flächenstreicher 30x120 mm Mischborste FSC",
+      "hersteller": "ciret",
+      "ean": "4013307743286",
+      "ek_net": 3.54,
+      "ebay_qty": 2,
+      "ebay_vk": 31.72,
+      "konk_unit": null,
+      "released_at": "02.01.2027 08:24",
+      "source": "Charge-15"
+    },
+    {
+      "artikel_nr": "15800",
+      "bezeichnung": "Bauplane Profi Blauer Engel 4x5 m = 20 qm schwarz",
+      "hersteller": "ciret",
+      "ean": "4013307819943",
+      "ek_net": 4.02,
+      "ebay_qty": 2,
+      "ebay_vk": 26.92,
+      "konk_unit": null,
+      "released_at": "02.01.2027 08:24",
+      "source": "Charge-15"
+    },
+    {
+      "artikel_nr": "15985",
+      "bezeichnung": "Lackier-Rollerset 11 cm 1K Griff mit Wanne",
+      "hersteller": "ciret",
+      "ean": "4013307742968",
+      "ek_net": 1.53,
+      "ebay_qty": 4,
+      "ebay_vk": 22.5,
+      "konk_unit": null,
+      "released_at": "02.01.2027 08:24",
+      "source": "Charge-15"
     }
   ]
 }

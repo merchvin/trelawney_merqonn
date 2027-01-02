@@ -1,3 +1,4 @@
+from selection import price_check
 import gpsr_search
 import market_research as research
 from online_pricing import labor_cost, _calc_floor_vk, _calc_offer_margin, recommend
@@ -18,7 +19,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-from flask import Flask, Response, jsonify, render_template_string, request
+from flask import render_template, Flask, Response, jsonify, render_template_string, request
 
 app = Flask(__name__)
 
@@ -482,7 +483,7 @@ def plan_prices(action):
         conn.execute("BEGIN IMMEDIATE" if action == "apply" else "BEGIN")
         cfg = _get_settings(conn)
         for item in items:
-            row = conn.execute("""SELECT o.*, a.ek_net FROM online_offers o JOIN articles a
+            row = conn.execute("""SELECT o.*, a.ek_net, a.flour_vk FROM online_offers o JOIN articles a
                 ON a.artikel_nr=o.base_artikel_nr WHERE o.id=? AND o.selected=1""",
                 (item.get("id"),)).fetchone()
             if not row or row["offer_qty"] != item.get("qty"):
@@ -494,9 +495,10 @@ def plan_prices(action):
             floor = _calc_floor_vk(row["ek_net"], qty, cfg)
             price = recommend(floor, market, cfg["ebay_undercut_pct"])
             margin = _calc_offer_margin(row["ek_net"], qty, price or 0, market / qty, cfg)
-            plan = dict(id=row["id"], qty=qty, market=market, floor=floor, price=price,
+            issue = retail_issue(row["flour_vk"], qty, price or 0, cfg)
+            plan = dict(retail_issue=issue, id=row["id"], qty=qty, market=market, floor=floor, price=price,
                         old=row["offer_vk"], db=margin["db"], state=margin["margin_state"],
-                        above=margin["above_market"], ok=margin["margin_ok"] and not margin["above_market"])
+                        above=margin["above_market"], ok=not issue and margin["margin_ok"] and not margin["above_market"])
             if action == "apply" and (plan != item or not plan["ok"]):
                 return jsonify(error="Kalkulation geändert oder Marge unzureichend. Bitte neu prüfen."), 409
             plans.append(plan)
@@ -666,10 +668,14 @@ def _load_blocked_categories():
     return set()
 
 
-def release_key(row, ek, cfg):
+def retail_issue(unit, qty, price, cfg):
+    return price_check(unit, qty, round(price * 100), round(cfg['ebay_ship_gross'] * 100))[2]
+
+
+def release_key(row, ek, cfg, unit):
     # Die Freigabe gehört ausschließlich zur geprüften Kalkulation.
     return json.dumps([row['base_artikel_nr'],row['flour_artikel_nr'],row['offer_qty'],
-                       row['offer_vk'],row['konk_unit'],ek,labor_cost(cfg),
+                       row['offer_vk'],row['konk_unit'],ek,unit,labor_cost(cfg),
                        *[cfg[k] for k in ('ebay_ship_gross','vat_pct','ebay_fee_pct',
                                           'ebay_fee_fix','ebay_target_db_pct','ebay_min_db_eur')]])
 
@@ -679,14 +685,15 @@ def release_price(offer_id):
     body = request.get_json(silent=True) or {}
     with _db() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute("""SELECT o.*,a.ek_net FROM online_offers o JOIN articles a
+        row = conn.execute("""SELECT o.*,a.ek_net,a.flour_vk FROM online_offers o JOIN articles a
             ON a.artikel_nr=o.base_artikel_nr WHERE o.id=?""",(offer_id,)).fetchone()
         if not row:
             return jsonify(error="Angebot fehlt."),404
         cfg = _get_settings(conn)
-        key = release_key(row,row['ek_net'],cfg)
+        issue = retail_issue(row['flour_vk'], row['offer_qty'], row['offer_vk'], cfg)
+        key = release_key(row,row['ek_net'],cfg,row['flour_vk'])
         m = _calc_offer_margin(row['ek_net'],row['offer_qty'],row['offer_vk'],row['konk_unit'],cfg)
-        if body.get('confirm') is not True or body.get('key') != key or not (m['margin_ok'] and m['above_market']):
+        if body.get('confirm') is not True or body.get('key') != key or not (m['margin_ok'] and (m['above_market'] or issue)):
             return jsonify(error="Kalkulation prüfen. Keine Freigabe erteilt."),409
         conn.execute("UPDATE online_offers SET price_release=? WHERE id=?", (key,offer_id))
     return jsonify(success=True)
@@ -736,11 +743,13 @@ def _evaluate_offer(offer_row, base_art, bundle_art, cfg, profiles, queued_set, 
     a2_txt = m["margin_msg"]
 
     pending_key = None
-    if a2_ok and m["above_market"]:
-        key = release_key(offer_row,ek_net,cfg)
+    unit = base_art["flour_vk"] if base_art else None
+    issue = retail_issue(unit, qty, vk, cfg)
+    if a2_ok and (m["above_market"] or issue):
+        key = release_key(offer_row,ek_net,cfg,unit)
         a2_ok = offer_row['price_release'] == key
         a2_state = "premium"
-        a2_txt += " · über Markt" + (" ✓ freigegeben" if a2_ok else "")
+        a2_txt += " · " + (issue or "über Markt") + (" ✓ freigegeben" if a2_ok else "")
         if not a2_ok:
             pending_key = key
     elif a2_ok and not konk:
@@ -2067,7 +2076,7 @@ async function calculatePrices() {
       const cell = priceBox('suggest'+p.id);
       cell.textContent = !p.floor ? 'EK / Kosten prüfen' : !p.market ? 'Marktpreis fehlt' :
         !p.price ? 'Unterbietung prüfen' : fmt(p.price) + ' € · DB ' + fmt(p.db) + ' €' +
-        (p.ok ? '' : p.above && p.state==='ok' ? ' · über Markt' : ' · Marge zu niedrig');
+        (p.ok ? '' : p.retail_issue ? ' · '+p.retail_issue : p.above && p.state==='ok' ? ' · über Markt' : ' · Marge zu niedrig');
       if (p.above && p.state==='ok') {
         const button=document.createElement('button');
         button.className='btn premium';
@@ -2119,7 +2128,7 @@ async function releasePrice(id) {
   const x=plannedComparison.get(id);
   if (!x?.pending_key || num(priceBox('market'+id).value,0)!==x.market_total)
     return alert('Geänderten Marktpreis zuerst mit dem eBay-VK speichern.');
-  if (!confirm(x.bezeichnung+' · '+fmt(x.offer_vk)+' € liegt über dem Marktpreis von '+fmt(x.market_total)+' €. Diesen Preis im Planer für den Export freigeben?')) return;
+  if (!confirm(x.bezeichnung+' · '+fmt(x.offer_vk)+' € · '+x.a2_txt+' · Sind externe Gesamtpreise und tatsächliche Nachfrage geprüft und die Ausnahme dokumentiert? Preis für den Export freigeben?')) return;
   const r=await fetch('/api/offers/'+id+'/release',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({confirm:true,key:x.pending_key})});
   if (!r.ok) alert((await r.json()).error);
@@ -2689,6 +2698,25 @@ async function saveGpsrProfile() {
 def index():
     sync_flour_csv(force=False)
     return render_template_string(HTML)
+
+
+@app.get("/artikelauswahl")
+def article_selection():
+    from selection import CHARGE15, evaluate, euro
+    with _db() as conn:
+        placeholders = ",".join("?" for _ in CHARGE15)
+        articles = {r["artikel_nr"]: r for r in conn.execute(
+            f"SELECT artikel_nr, bezeichnung, ean, ek_net, flour_vk FROM articles WHERE artikel_nr IN ({placeholders})",
+            tuple(CHARGE15))}
+    from shortlist import market_matches
+    path = SHARED_DIR / "catalogs" / "Charge-15" / "market.json"
+    report = json.loads(path.read_text()) if path.exists() else None
+    market = market_matches(report["results"]) if report else None
+    try:
+        groups = evaluate(articles, request.args, market=market)
+    except ValueError as exc:
+        return str(exc), 400
+    return render_template("selection.html", groups=groups, euro=euro, report=report)
 
 
 @app.get("/preiswatch")
@@ -3337,7 +3365,9 @@ def api_send_to_fotostudio():
         })
 
     added = len(items)
-    q = {"updated_at": now, "items": items}
+    q = _load_queue_file()
+    sent = {item["artikel_nr"] for item in items}
+    q["items"] = items + [item for item in q["items"] if item["artikel_nr"] not in sent]
     _save_queue_file(q)
     studio_ok, studio_status = _ensure_fotostudio_running()
     return jsonify({

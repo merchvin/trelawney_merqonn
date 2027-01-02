@@ -35,6 +35,11 @@ class PriceTest(unittest.TestCase):
         low = self.preview(59.90)
         self.assertEqual(low['price'], 73.86)
         self.assertEqual(self.apply(low), 409)
+        flagged = self.preview(89.90)
+        self.assertIn('flour', flagged['retail_issue'])
+        self.assertEqual(self.apply(flagged), 409)
+        with app._db() as db:
+            db.execute("UPDATE articles SET flour_vk=1.80 WHERE artikel_nr='10654'")
         high = self.preview(89.90)
         self.assertEqual(high['old'], 0)
         self.assertEqual(high['price'], 88.10)
@@ -117,4 +122,10 @@ class PriceTest(unittest.TestCase):
         self.client.post('/api/settings',json={'include_work':0})
         self.assertEqual(self.preview(70.89)['floor'],73.53)
         self.assertTrue(self.client.post(offer,json=dict(offer_vk=80,market_total=0)).json['success'])
-        self.assertTrue(evaluate()['a2_ok'])
+        # Even without a market reference a high retail premium needs separate review.
+        self.assertFalse(evaluate()['a2_ok'])
+        self.assertIn('flour', evaluate()['a2_txt'])
+        key = evaluate()['pending_key']
+        with app._db() as db:
+            db.execute("UPDATE articles SET flour_vk=2 WHERE artikel_nr='10654'")
+        self.assertEqual(release(key),409)

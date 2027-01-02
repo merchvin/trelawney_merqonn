@@ -9,6 +9,8 @@ PACK = re.compile(r'(?<![\w.,/])(\d{1,4})\s*(?:[x×](?!\d)|er\b|stück\b|stk\b|p
 def pack_size(title):
     if re.search(r'\bset\b|\+|ersatzminen|refills|\bminen\b|\bwahl\b|\bvarianten?\b', title, re.I):
         return None
+    # Dimensions such as "4 x 5 m" describe one sheet, not four packs.
+    title = re.sub(r'\b\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*(?:mm|cm|m)\b', '', title, flags=re.I)
     sizes = {int(n) for n in PACK.findall(title)}
     if len(sizes) > 1 or 0 in sizes:
         return None

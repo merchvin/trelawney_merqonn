@@ -3,6 +3,10 @@ from ebay_compare import compare_hits, pack_size
 
 
 class ComparisonTest(unittest.TestCase):
+    def test_dimensions(self):
+        self.assertEqual(pack_size("Bauplane 4 x 5 m = 20 m²"), 1)
+        self.assertEqual(pack_size("2 Stück Bauplane 4 × 5 m"), 2)
+
     def detail(self, sku, quantity):
         return dict(conditionId='1000',seller={'username':'shop'},lotSize=0,
                     gtin='4260056154966',price=dict(currency='EUR',value='1.48'),
