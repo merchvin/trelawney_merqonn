@@ -1,6 +1,9 @@
 # Trelawney Hub – Übergabe & Projektstand
 
-**02.01.2027 · [2D-Katalog live](https://trelawney-group.com/shop/)** · Kauf über eBay, Betreiber Verwaltungs GmbH. Lokale Dateien in projekte/02_plattform/eigener_shop/shop/. Vor Werbung Charge 15 nachprüfen.
+**Pause 02.01.2027 · [Wiedereinstieg Shop und Zahlungsanbieter](projekte/02_plattform/eigener_shop/STATUS.md)** · Zuerst SSL-Status prüfen und IONOS-Postfach für PayPal klären. Keine Änderung am alten PayPal-Konto.
+
+**02.01.2027 · eBay unverändert lassen.** Keine Änderungen an Konto, Angeboten oder Automatik veranlassen. Schließung geplant, erst auf ausdrücklichen Auftrag durchführen. Vorher die eBay-Kauflinks im Shop durch einen eigenen Bestellweg ersetzen.
+**02.01.2027 · [2D-Katalog live](https://trelawney-group.com/shop/)** · Kauf über eBay, Betreiberin Trelawney MerQonn GmbH & Co. KG. Lokale Dateien in projekte/02_plattform/eigener_shop/shop/. Vor Werbung Charge 15 nachprüfen.
 **02.01.2027 · [Eigener Shop](projekte/02_plattform/eigener_shop/STATUS.md) hat Vorrang vor Charge 16.** Lokaler Prototyp mit JavaScript-Anbindung für das spätere eigene 3D-Frontend.
 **Preisprüfung vor jedem eBay-Upload und jeder Preisänderung** · [Marktregel](projekte/01_handel/ebay_ausbau/Marktregel.md) und AGENTS.md beachten. Charge 15 ist zur Nachprüfung markiert.
 **02.01.2027 · [Charge 15](projekte/01_handel/ebay_ausbau/Charge-15/Fotoliste.md) live.** Drei Ciret-Angebote mit Hermes geprüft. Stücklisten im Planer erfasst.

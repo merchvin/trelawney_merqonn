@@ -45,3 +45,8 @@ snapshots/
 
 *.db-shm
 *.db-wal
+
+# Produktbilder für den eigenständig nutzbaren Shop und die lokalen Vorschauen
+!/projekte/02_plattform/eigener_shop/shop/*.webp
+!/projekte/02_plattform/eigener_shop/demo/*.webp
+!/projekte/02_plattform/eigener_shop/anfrage/*.webp
